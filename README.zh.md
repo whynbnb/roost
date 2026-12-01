@@ -32,3 +32,11 @@ flutter test
 - [功能开关](docs/FEATURES.md)
 - [Markdown](docs/MARKDOWN.md)
 - [多设备同步](docs/SYNC.md)
+
+## 开源协议
+
+Roost 使用 [MIT License](LICENSE) 开源，版权归 © 2026 0x574859 所有。
+
+你可以自由使用、复制、修改、合并、发布、分发、再许可和销售本软件，但需在
+所有副本或主要部分中保留版权声明与许可声明。软件按“现状”提供，不附带任何
+明示或默示担保。

@@ -35,3 +35,12 @@ flutter test
 - [Feature flags](docs/FEATURES.md) *(中文)*
 - [Markdown](docs/MARKDOWN.md) *(中文)*
 - [Multi-device sync](docs/SYNC.md) *(中文)*
+
+## License
+
+Roost is released under the [MIT License](LICENSE), © 2026 0x574859.
+
+You are free to use, copy, modify, merge, publish, distribute, sublicense and
+sell copies of the software, provided the copyright notice and permission
+notice are included in all copies or substantial portions. The software is
+provided “as is”, without warranty of any kind.
