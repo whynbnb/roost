@@ -107,6 +107,43 @@ func drawCircleIcon(_ ctx: CGContext, _ size: CGFloat) {
     ctx.restoreGState()
 }
 
+func featheredMask(_ size: CGFloat, content: CGFloat, feather: CGFloat) -> CGImage {
+    let px = Int(size)
+    let cs = CGColorSpaceCreateDeviceGray()
+    let m = CGContext(
+        data: nil,
+        width: px,
+        height: px,
+        bitsPerComponent: 8,
+        bytesPerRow: px,
+        space: cs,
+        bitmapInfo: CGImageAlphaInfo.none.rawValue
+    )!
+    m.setFillColor(CGColor(gray: 0, alpha: 1))
+    m.fill(CGRect(x: 0, y: 0, width: size, height: size))
+    m.setShadow(
+        offset: .zero,
+        blur: feather,
+        color: CGColor(gray: 1, alpha: 1)
+    )
+    m.setFillColor(CGColor(gray: 1, alpha: 1))
+    let rect = CGRect(
+        x: (size - content) / 2,
+        y: (size - content) / 2,
+        width: content,
+        height: content
+    ).insetBy(dx: feather * 0.5, dy: feather * 0.5)
+    let radius = rect.width * 0.18
+    m.addPath(CGPath(
+        roundedRect: rect,
+        cornerWidth: radius,
+        cornerHeight: radius,
+        transform: nil
+    ))
+    m.fillPath()
+    return m.makeImage()!
+}
+
 func drawMacIcon(_ ctx: CGContext, _ size: CGFloat) {
     let pad = size * 0.098
     let shapeSize = size - pad * 2
@@ -134,7 +171,21 @@ func drawMacIcon(_ ctx: CGContext, _ size: CGFloat) {
     ctx.saveGState()
     ctx.addPath(path)
     ctx.clip()
+    // macOS icons sit inside a standard 824/1024 shape; scale the artwork
+    // down a little so it does not feel cramped against the rounded edge.
+    drawGradient(ctx, size)
+    let content = size * 0.88
+    let feather = max(1.0, size * 0.018)
+    let dx = (size - content) / 2
+    ctx.saveGState()
+    ctx.clip(
+        to: CGRect(x: 0, y: 0, width: size, height: size),
+        mask: featheredMask(size, content: content, feather: feather)
+    )
+    ctx.translateBy(x: dx, y: dx)
+    ctx.scaleBy(x: content / size, y: content / size)
     drawFullBleed(ctx, size)
+    ctx.restoreGState()
     ctx.restoreGState()
 }
 
