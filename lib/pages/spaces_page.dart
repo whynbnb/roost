@@ -269,6 +269,18 @@ class SpacesPage extends StatelessWidget {
                                       .whereType<String>()
                                       .join(' · '),
                             ),
+                            if (view.filter.isActive)
+                              Text(
+                                _viewFilterSummary(context, view),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                              ),
                             Text(
                               _createdAtText(context, view.createdAt),
                               style: Theme.of(context)
@@ -313,6 +325,28 @@ class SpacesPage extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _viewFilterSummary(BuildContext context, RoostView view) {
+    final l = AppLocalizations.of(context)!;
+    final f = view.filter;
+    final parts = <String>[];
+    if (f.starredOnly) parts.add(l.filterStarred);
+    if (f.weekdays.length == 2 &&
+        f.weekdays.contains(6) &&
+        f.weekdays.contains(7)) {
+      parts.add(l.filterWeekend);
+    } else if (f.weekdays.isNotEmpty) {
+      final locale = Localizations.localeOf(context).toString();
+      parts.add(f.weekdays
+          .map((d) => DateFormat.E(locale).format(DateTime(2024, 1, d)))
+          .join(' '));
+    }
+    if (f.keyword.trim().isNotEmpty) parts.add('“${f.keyword.trim()}”');
+    if (f.fromDay != null || f.toDay != null) {
+      parts.add('${f.fromDay ?? '…'} → ${f.toDay ?? '…'}');
+    }
+    return l.filterSummary(parts.join(' · '));
   }
 
   Widget _sectionHeader(
@@ -368,16 +402,41 @@ class _ViewEditorDialog extends StatefulWidget {
 class _ViewEditorDialogState extends State<_ViewEditorDialog> {
   late final TextEditingController _name =
       TextEditingController(text: widget.initialName);
+  late final TextEditingController _keyword =
+      TextEditingController(text: widget.initialFilter.keyword);
   late final Set<String> _spaceIds = {...widget.initialSpaceIds};
   late bool _starred = widget.initialFilter.starredOnly;
   late bool _weekend = widget.initialFilter.weekdays.length == 2 &&
       widget.initialFilter.weekdays.contains(6) &&
       widget.initialFilter.weekdays.contains(7);
+  late String? _fromDay = widget.initialFilter.fromDay;
+  late String? _toDay = widget.initialFilter.toDay;
 
   @override
   void dispose() {
     _name.dispose();
+    _keyword.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickDay({required bool isFrom}) async {
+    final current = isFrom ? _fromDay : _toDay;
+    final initial = current == null ? DateTime.now() : DateTime.parse(current);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1970),
+      lastDate: DateTime(2200),
+    );
+    if (picked == null) return;
+    setState(() {
+      final day = DateFormat('yyyy-MM-dd').format(picked);
+      if (isFrom) {
+        _fromDay = day;
+      } else {
+        _toDay = day;
+      }
+    });
   }
 
   @override
@@ -421,8 +480,28 @@ class _ViewEditorDialogState extends State<_ViewEditorDialog> {
               ],
             ),
             const SizedBox(height: 16),
-            Text(l.viewFilterHint,
-                style: Theme.of(context).textTheme.labelLarge),
+            Row(
+              children: [
+                Text(l.viewFilterHint,
+                    style: Theme.of(context).textTheme.labelLarge),
+                const Spacer(),
+                if (_starred ||
+                    _weekend ||
+                    _keyword.text.trim().isNotEmpty ||
+                    _fromDay != null ||
+                    _toDay != null)
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _starred = false;
+                      _weekend = false;
+                      _keyword.clear();
+                      _fromDay = null;
+                      _toDay = null;
+                    }),
+                    child: Text(l.clearFilter),
+                  ),
+              ],
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
@@ -436,6 +515,47 @@ class _ViewEditorDialogState extends State<_ViewEditorDialog> {
               title: Text(l.filterStarred),
               value: _starred,
               onChanged: (v) => setState(() => _starred = v),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _keyword,
+              decoration: InputDecoration(
+                labelText: l.viewKeywordLabel,
+                hintText: l.viewKeywordHint,
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(l.filterDateRange,
+                style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _pickDay(isFrom: true),
+                    icon: const Icon(Icons.event_outlined, size: 18),
+                    label: Text(
+                      _fromDay == null
+                          ? '${l.filterFromDate} · ${l.filterAnyDate}'
+                          : _fromDay!,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _pickDay(isFrom: false),
+                    icon: const Icon(Icons.event_available_outlined, size: 18),
+                    label: Text(
+                      _toDay == null
+                          ? '${l.filterToDate} · ${l.filterAnyDate}'
+                          : _toDay!,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -462,6 +582,9 @@ class _ViewEditorDialogState extends State<_ViewEditorDialog> {
                 ViewFilter(
                   weekdays: _weekend ? const {6, 7} : const {},
                   starredOnly: _starred,
+                  keyword: _keyword.text.trim(),
+                  fromDay: _fromDay,
+                  toDay: _toDay,
                 ),
               ),
             );

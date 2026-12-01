@@ -1107,4 +1107,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get normalTagsSection => 'Tags';
+
+  @override
+  String get viewKeywordLabel => 'Keyword';
+
+  @override
+  String get viewKeywordHint => 'Only keep thoughts containing this text';
+
+  @override
+  String get filterDateRange => 'Date range';
+
+  @override
+  String get filterFromDate => 'From';
+
+  @override
+  String get filterToDate => 'To';
+
+  @override
+  String get filterAnyDate => 'Any';
+
+  @override
+  String get clearFilter => 'Clear filters';
+
+  @override
+  String filterSummary(String summary) {
+    return 'Filtered: $summary';
+  }
 }

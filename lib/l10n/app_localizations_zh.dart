@@ -1068,4 +1068,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get normalTagsSection => '普通标签';
+
+  @override
+  String get viewKeywordLabel => '关键词';
+
+  @override
+  String get viewKeywordHint => '只保留包含这段文字的思绪';
+
+  @override
+  String get filterDateRange => '日期范围';
+
+  @override
+  String get filterFromDate => '起始日期';
+
+  @override
+  String get filterToDate => '结束日期';
+
+  @override
+  String get filterAnyDate => '不限';
+
+  @override
+  String get clearFilter => '清除条件';
+
+  @override
+  String filterSummary(String summary) {
+    return '筛选：$summary';
+  }
 }

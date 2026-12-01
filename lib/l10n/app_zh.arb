@@ -344,5 +344,14 @@
   "deleteTagCategory": "删除标签组",
   "deleteTagCategoryBody": "将删除「{name}」及其全部选项，相关思绪上的该组标签值也会一并移除。",
   "@deleteTagCategoryBody": { "placeholders": { "name": { "type": "String" } } },
-  "normalTagsSection": "普通标签"
+  "normalTagsSection": "普通标签",
+  "viewKeywordLabel": "关键词",
+  "viewKeywordHint": "只保留包含这段文字的思绪",
+  "filterDateRange": "日期范围",
+  "filterFromDate": "起始日期",
+  "filterToDate": "结束日期",
+  "filterAnyDate": "不限",
+  "clearFilter": "清除条件",
+  "filterSummary": "筛选：{summary}",
+  "@filterSummary": { "placeholders": { "summary": { "type": "String" } } }
 }

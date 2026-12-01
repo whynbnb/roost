@@ -351,5 +351,14 @@
   "deleteTagCategory": "Delete tag group",
   "deleteTagCategoryBody": "Deletes \"{name}\" and all its options; those values are removed from thoughts.",
   "@deleteTagCategoryBody": { "placeholders": { "name": { "type": "String" } } },
-  "normalTagsSection": "Tags"
+  "normalTagsSection": "Tags",
+  "viewKeywordLabel": "Keyword",
+  "viewKeywordHint": "Only keep thoughts containing this text",
+  "filterDateRange": "Date range",
+  "filterFromDate": "From",
+  "filterToDate": "To",
+  "filterAnyDate": "Any",
+  "clearFilter": "Clear filters",
+  "filterSummary": "Filtered: {summary}",
+  "@filterSummary": { "placeholders": { "summary": { "type": "String" } } }
 }

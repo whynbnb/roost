@@ -2107,6 +2107,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tags'**
   String get normalTagsSection;
+
+  /// No description provided for @viewKeywordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyword'**
+  String get viewKeywordLabel;
+
+  /// No description provided for @viewKeywordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only keep thoughts containing this text'**
+  String get viewKeywordHint;
+
+  /// No description provided for @filterDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Date range'**
+  String get filterDateRange;
+
+  /// No description provided for @filterFromDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get filterFromDate;
+
+  /// No description provided for @filterToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get filterToDate;
+
+  /// No description provided for @filterAnyDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get filterAnyDate;
+
+  /// No description provided for @clearFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilter;
+
+  /// No description provided for @filterSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Filtered: {summary}'**
+  String filterSummary(String summary);
 }
 
 class _AppLocalizationsDelegate
