@@ -272,7 +272,6 @@
   "eventTitleHint": "Title (optional, defaults to type name)",
   "startDateLabel": "Start date",
   "endDateLabel": "End date (optional, long-press to clear)",
-  "annualRecur": "Repeat yearly",
   "recordAsThought": "Also save as thought",
   "deleteType": "Delete type",
   "deleteTypeBody": "Deletes \"{name}\" and all its events.",
@@ -431,5 +430,10 @@
   "remindAtNine": "On the day at 9:00",
   "remindDayBefore": "1 day before",
   "remindThreeDays": "3 days before",
-  "remindWeekBefore": "1 week before"
+  "remindWeekBefore": "1 week before",
+  "repeatLabel": "Repeat",
+  "repeatNone": "Does not repeat",
+  "repeatWeekly": "Weekly",
+  "repeatMonthly": "Monthly",
+  "repeatYearly": "Yearly"
 }

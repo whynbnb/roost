@@ -265,7 +265,6 @@
   "eventTitleHint": "标题（可选，默认用类型名）",
   "startDateLabel": "开始日期",
   "endDateLabel": "结束日期（可选，长按清除）",
-  "annualRecur": "每年循环",
   "recordAsThought": "同时记录为思绪",
   "deleteType": "删除类型",
   "deleteTypeBody": "将删除\"{name}\"及其下全部事件。",
@@ -424,5 +423,10 @@
   "remindAtNine": "当天 09:00",
   "remindDayBefore": "提前 1 天",
   "remindThreeDays": "提前 3 天",
-  "remindWeekBefore": "提前 1 周"
+  "remindWeekBefore": "提前 1 周",
+  "repeatLabel": "重复",
+  "repeatNone": "不重复",
+  "repeatWeekly": "每周",
+  "repeatMonthly": "每月",
+  "repeatYearly": "每年"
 }

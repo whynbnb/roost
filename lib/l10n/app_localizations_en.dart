@@ -862,9 +862,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get endDateLabel => 'End date (optional, long-press to clear)';
 
   @override
-  String get annualRecur => 'Repeat yearly';
-
-  @override
   String get recordAsThought => 'Also save as thought';
 
   @override
@@ -1342,4 +1339,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindWeekBefore => '1 week before';
+
+  @override
+  String get repeatLabel => 'Repeat';
+
+  @override
+  String get repeatNone => 'Does not repeat';
+
+  @override
+  String get repeatWeekly => 'Weekly';
+
+  @override
+  String get repeatMonthly => 'Monthly';
+
+  @override
+  String get repeatYearly => 'Yearly';
 }

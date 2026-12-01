@@ -194,11 +194,8 @@ class _CalendarPageState extends State<CalendarPage> {
                       : (eventsByDay[_selectedDay!] ?? const <CalendarEvent>[])
                           .where((e) => !(typeById[e.typeId]?.counter ?? false))
                           .toList();
-                  // 每年循环的事件已包含在 eventsByDay 中
-                  final annualMds = <String>{
-                    for (final e in evSnap.data ?? const <CalendarEvent>[])
-                      if (e.annual) e.startDate.substring(5),
-                  };
+                  // 重复事件已按年份展开进 eventsByDay
+                  final eventDays = eventsByDay.keys.toSet();
                   return Center(
                         child: SizedBox(
                           width: 900,
@@ -233,9 +230,9 @@ class _CalendarPageState extends State<CalendarPage> {
                               ),
                               const SizedBox(height: 12),
                               narrow
-                                  ? _monthCard(context, counts, annualMds,
+                                  ? _monthCard(context, counts, eventDays,
                                       badgesByDay, dotsByDay, locale)
-                                  : _heatmap(context, counts, annualMds,
+                                  : _heatmap(context, counts, eventDays,
                                       badgesByDay, dotsByDay, locale),
                               const SizedBox(height: 24),
                               if (_selectedDay != null) ...[
@@ -454,7 +451,7 @@ class _CalendarPageState extends State<CalendarPage> {
             : Text(subtitleParts.join(' · '),
                 style: Theme.of(context).textTheme.labelSmall),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (e.annual)
+          if (e.recurrence != EventRecurrence.none)
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: Icon(Icons.repeat,
@@ -491,7 +488,7 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget _monthCard(
     BuildContext context,
     Map<String, int> counts,
-    Set<String> annualMds,
+    Set<String> eventDays,
     Map<String, EventStatus> badgesByDay,
     Map<String, List<Color>> dotsByDay,
     String locale,
@@ -513,7 +510,7 @@ class _CalendarPageState extends State<CalendarPage> {
       final color = _heatColor(context, level, date.isAfter(DateTime.now()));
       final badge = badgesByDay[dayStr];
       final isWeekend = date.weekday >= DateTime.saturday;
-      final hasEvent = annualMds.contains(dayStr.substring(5));
+      final hasEvent = eventDays.contains(dayStr);
       final dots = dotsByDay[dayStr] ?? const <Color>[];
 
       Border? border;
@@ -725,7 +722,7 @@ class _CalendarPageState extends State<CalendarPage> {
   /// 宽屏：GitHub 年度热力图。格子尺寸按视口宽度自适应缩放，
   /// 保证整年（含 12 月）完整显示、无需滚动。
   Widget _heatmap(BuildContext context, Map<String, int> counts,
-      Set<String> annualMds,
+      Set<String> eventDays,
       Map<String, EventStatus> badgesByDay, Map<String, List<Color>> dotsByDay,
       String locale) {
     final now = DateTime.now();
@@ -795,7 +792,7 @@ class _CalendarPageState extends State<CalendarPage> {
                         dotColor: (dotsByDay[formatDay(date)] ??
                                 const <Color>[])
                             .firstOrNull,
-                        hasEvent: annualMds
+                        hasEvent: eventDays
                             .contains(formatDay(date).substring(5)),
                         locale: locale,
                         cellSize: cell,

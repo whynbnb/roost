@@ -4644,19 +4644,18 @@ class $CalendarEventsTable extends CalendarEvents
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _annualMeta = const VerificationMeta('annual');
   @override
-  late final GeneratedColumn<bool> annual = GeneratedColumn<bool>(
-    'annual',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("annual" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
+  late final GeneratedColumnWithTypeConverter<EventRecurrence, int> recurrence =
+      GeneratedColumn<int>(
+        'recurrence',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      ).withConverter<EventRecurrence>(
+        $CalendarEventsTable.$converterrecurrence,
+      );
   static const VerificationMeta _countMeta = const VerificationMeta('count');
   @override
   late final GeneratedColumn<int> count = GeneratedColumn<int>(
@@ -4699,7 +4698,7 @@ class $CalendarEventsTable extends CalendarEvents
     title,
     startDate,
     endDate,
-    annual,
+    recurrence,
     count,
     statusId,
     remindMinutes,
@@ -4745,12 +4744,6 @@ class $CalendarEventsTable extends CalendarEvents
       context.handle(
         _endDateMeta,
         endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
-      );
-    }
-    if (data.containsKey('annual')) {
-      context.handle(
-        _annualMeta,
-        annual.isAcceptableOrUnknown(data['annual']!, _annualMeta),
       );
     }
     if (data.containsKey('count')) {
@@ -4803,10 +4796,12 @@ class $CalendarEventsTable extends CalendarEvents
         DriftSqlType.string,
         data['${effectivePrefix}end_date'],
       ),
-      annual: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}annual'],
-      )!,
+      recurrence: $CalendarEventsTable.$converterrecurrence.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}recurrence'],
+        )!,
+      ),
       count: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}count'],
@@ -4826,6 +4821,9 @@ class $CalendarEventsTable extends CalendarEvents
   $CalendarEventsTable createAlias(String alias) {
     return $CalendarEventsTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<EventRecurrence, int, int> $converterrecurrence =
+      const EnumIndexConverter<EventRecurrence>(EventRecurrence.values);
 }
 
 class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
@@ -4834,7 +4832,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
   final String? title;
   final String startDate;
   final String? endDate;
-  final bool annual;
+  final EventRecurrence recurrence;
   final int count;
   final int? statusId;
   final int? remindMinutes;
@@ -4844,7 +4842,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     this.title,
     required this.startDate,
     this.endDate,
-    required this.annual,
+    required this.recurrence,
     required this.count,
     this.statusId,
     this.remindMinutes,
@@ -4861,7 +4859,11 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     if (!nullToAbsent || endDate != null) {
       map['end_date'] = Variable<String>(endDate);
     }
-    map['annual'] = Variable<bool>(annual);
+    {
+      map['recurrence'] = Variable<int>(
+        $CalendarEventsTable.$converterrecurrence.toSql(recurrence),
+      );
+    }
     map['count'] = Variable<int>(count);
     if (!nullToAbsent || statusId != null) {
       map['status_id'] = Variable<int>(statusId);
@@ -4883,7 +4885,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       endDate: endDate == null && nullToAbsent
           ? const Value.absent()
           : Value(endDate),
-      annual: Value(annual),
+      recurrence: Value(recurrence),
       count: Value(count),
       statusId: statusId == null && nullToAbsent
           ? const Value.absent()
@@ -4905,7 +4907,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       title: serializer.fromJson<String?>(json['title']),
       startDate: serializer.fromJson<String>(json['startDate']),
       endDate: serializer.fromJson<String?>(json['endDate']),
-      annual: serializer.fromJson<bool>(json['annual']),
+      recurrence: $CalendarEventsTable.$converterrecurrence.fromJson(
+        serializer.fromJson<int>(json['recurrence']),
+      ),
       count: serializer.fromJson<int>(json['count']),
       statusId: serializer.fromJson<int?>(json['statusId']),
       remindMinutes: serializer.fromJson<int?>(json['remindMinutes']),
@@ -4920,7 +4924,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       'title': serializer.toJson<String?>(title),
       'startDate': serializer.toJson<String>(startDate),
       'endDate': serializer.toJson<String?>(endDate),
-      'annual': serializer.toJson<bool>(annual),
+      'recurrence': serializer.toJson<int>(
+        $CalendarEventsTable.$converterrecurrence.toJson(recurrence),
+      ),
       'count': serializer.toJson<int>(count),
       'statusId': serializer.toJson<int?>(statusId),
       'remindMinutes': serializer.toJson<int?>(remindMinutes),
@@ -4933,7 +4939,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     Value<String?> title = const Value.absent(),
     String? startDate,
     Value<String?> endDate = const Value.absent(),
-    bool? annual,
+    EventRecurrence? recurrence,
     int? count,
     Value<int?> statusId = const Value.absent(),
     Value<int?> remindMinutes = const Value.absent(),
@@ -4943,7 +4949,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     title: title.present ? title.value : this.title,
     startDate: startDate ?? this.startDate,
     endDate: endDate.present ? endDate.value : this.endDate,
-    annual: annual ?? this.annual,
+    recurrence: recurrence ?? this.recurrence,
     count: count ?? this.count,
     statusId: statusId.present ? statusId.value : this.statusId,
     remindMinutes: remindMinutes.present
@@ -4957,7 +4963,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       title: data.title.present ? data.title.value : this.title,
       startDate: data.startDate.present ? data.startDate.value : this.startDate,
       endDate: data.endDate.present ? data.endDate.value : this.endDate,
-      annual: data.annual.present ? data.annual.value : this.annual,
+      recurrence: data.recurrence.present
+          ? data.recurrence.value
+          : this.recurrence,
       count: data.count.present ? data.count.value : this.count,
       statusId: data.statusId.present ? data.statusId.value : this.statusId,
       remindMinutes: data.remindMinutes.present
@@ -4974,7 +4982,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           ..write('title: $title, ')
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
-          ..write('annual: $annual, ')
+          ..write('recurrence: $recurrence, ')
           ..write('count: $count, ')
           ..write('statusId: $statusId, ')
           ..write('remindMinutes: $remindMinutes')
@@ -4989,7 +4997,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     title,
     startDate,
     endDate,
-    annual,
+    recurrence,
     count,
     statusId,
     remindMinutes,
@@ -5003,7 +5011,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           other.title == this.title &&
           other.startDate == this.startDate &&
           other.endDate == this.endDate &&
-          other.annual == this.annual &&
+          other.recurrence == this.recurrence &&
           other.count == this.count &&
           other.statusId == this.statusId &&
           other.remindMinutes == this.remindMinutes);
@@ -5015,7 +5023,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
   final Value<String?> title;
   final Value<String> startDate;
   final Value<String?> endDate;
-  final Value<bool> annual;
+  final Value<EventRecurrence> recurrence;
   final Value<int> count;
   final Value<int?> statusId;
   final Value<int?> remindMinutes;
@@ -5025,7 +5033,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.title = const Value.absent(),
     this.startDate = const Value.absent(),
     this.endDate = const Value.absent(),
-    this.annual = const Value.absent(),
+    this.recurrence = const Value.absent(),
     this.count = const Value.absent(),
     this.statusId = const Value.absent(),
     this.remindMinutes = const Value.absent(),
@@ -5036,7 +5044,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.title = const Value.absent(),
     required String startDate,
     this.endDate = const Value.absent(),
-    this.annual = const Value.absent(),
+    this.recurrence = const Value.absent(),
     this.count = const Value.absent(),
     this.statusId = const Value.absent(),
     this.remindMinutes = const Value.absent(),
@@ -5048,7 +5056,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Expression<String>? title,
     Expression<String>? startDate,
     Expression<String>? endDate,
-    Expression<bool>? annual,
+    Expression<int>? recurrence,
     Expression<int>? count,
     Expression<int>? statusId,
     Expression<int>? remindMinutes,
@@ -5059,7 +5067,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       if (title != null) 'title': title,
       if (startDate != null) 'start_date': startDate,
       if (endDate != null) 'end_date': endDate,
-      if (annual != null) 'annual': annual,
+      if (recurrence != null) 'recurrence': recurrence,
       if (count != null) 'count': count,
       if (statusId != null) 'status_id': statusId,
       if (remindMinutes != null) 'remind_minutes': remindMinutes,
@@ -5072,7 +5080,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Value<String?>? title,
     Value<String>? startDate,
     Value<String?>? endDate,
-    Value<bool>? annual,
+    Value<EventRecurrence>? recurrence,
     Value<int>? count,
     Value<int?>? statusId,
     Value<int?>? remindMinutes,
@@ -5083,7 +5091,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       title: title ?? this.title,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
-      annual: annual ?? this.annual,
+      recurrence: recurrence ?? this.recurrence,
       count: count ?? this.count,
       statusId: statusId ?? this.statusId,
       remindMinutes: remindMinutes ?? this.remindMinutes,
@@ -5108,8 +5116,10 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     if (endDate.present) {
       map['end_date'] = Variable<String>(endDate.value);
     }
-    if (annual.present) {
-      map['annual'] = Variable<bool>(annual.value);
+    if (recurrence.present) {
+      map['recurrence'] = Variable<int>(
+        $CalendarEventsTable.$converterrecurrence.toSql(recurrence.value),
+      );
     }
     if (count.present) {
       map['count'] = Variable<int>(count.value);
@@ -5131,7 +5141,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
           ..write('title: $title, ')
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
-          ..write('annual: $annual, ')
+          ..write('recurrence: $recurrence, ')
           ..write('count: $count, ')
           ..write('statusId: $statusId, ')
           ..write('remindMinutes: $remindMinutes')
@@ -10635,7 +10645,7 @@ typedef $$CalendarEventsTableCreateCompanionBuilder =
       Value<String?> title,
       required String startDate,
       Value<String?> endDate,
-      Value<bool> annual,
+      Value<EventRecurrence> recurrence,
       Value<int> count,
       Value<int?> statusId,
       Value<int?> remindMinutes,
@@ -10647,7 +10657,7 @@ typedef $$CalendarEventsTableUpdateCompanionBuilder =
       Value<String?> title,
       Value<String> startDate,
       Value<String?> endDate,
-      Value<bool> annual,
+      Value<EventRecurrence> recurrence,
       Value<int> count,
       Value<int?> statusId,
       Value<int?> remindMinutes,
@@ -10725,9 +10735,10 @@ class $$CalendarEventsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<bool> get annual => $composableBuilder(
-    column: $table.annual,
-    builder: (column) => ColumnFilters(column),
+  ColumnWithTypeConverterFilters<EventRecurrence, EventRecurrence, int>
+  get recurrence => $composableBuilder(
+    column: $table.recurrence,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<int> get count => $composableBuilder(
@@ -10816,8 +10827,8 @@ class $$CalendarEventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get annual => $composableBuilder(
-    column: $table.annual,
+  ColumnOrderings<int> get recurrence => $composableBuilder(
+    column: $table.recurrence,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -10899,8 +10910,11 @@ class $$CalendarEventsTableAnnotationComposer
   GeneratedColumn<String> get endDate =>
       $composableBuilder(column: $table.endDate, builder: (column) => column);
 
-  GeneratedColumn<bool> get annual =>
-      $composableBuilder(column: $table.annual, builder: (column) => column);
+  GeneratedColumnWithTypeConverter<EventRecurrence, int> get recurrence =>
+      $composableBuilder(
+        column: $table.recurrence,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<int> get count =>
       $composableBuilder(column: $table.count, builder: (column) => column);
@@ -10990,7 +11004,7 @@ class $$CalendarEventsTableTableManager
                 Value<String?> title = const Value.absent(),
                 Value<String> startDate = const Value.absent(),
                 Value<String?> endDate = const Value.absent(),
-                Value<bool> annual = const Value.absent(),
+                Value<EventRecurrence> recurrence = const Value.absent(),
                 Value<int> count = const Value.absent(),
                 Value<int?> statusId = const Value.absent(),
                 Value<int?> remindMinutes = const Value.absent(),
@@ -11000,7 +11014,7 @@ class $$CalendarEventsTableTableManager
                 title: title,
                 startDate: startDate,
                 endDate: endDate,
-                annual: annual,
+                recurrence: recurrence,
                 count: count,
                 statusId: statusId,
                 remindMinutes: remindMinutes,
@@ -11012,7 +11026,7 @@ class $$CalendarEventsTableTableManager
                 Value<String?> title = const Value.absent(),
                 required String startDate,
                 Value<String?> endDate = const Value.absent(),
-                Value<bool> annual = const Value.absent(),
+                Value<EventRecurrence> recurrence = const Value.absent(),
                 Value<int> count = const Value.absent(),
                 Value<int?> statusId = const Value.absent(),
                 Value<int?> remindMinutes = const Value.absent(),
@@ -11022,7 +11036,7 @@ class $$CalendarEventsTableTableManager
                 title: title,
                 startDate: startDate,
                 endDate: endDate,
-                annual: annual,
+                recurrence: recurrence,
                 count: count,
                 statusId: statusId,
                 remindMinutes: remindMinutes,

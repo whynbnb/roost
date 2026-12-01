@@ -38,7 +38,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   ThoughtsDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   /// 回收站保留天数：超期由 [purgeExpiredTrash] 永久清除
   static const int trashRetentionDays = 7;
@@ -477,7 +477,7 @@ class ThoughtsDb extends _$ThoughtsDb {
               'title': e.title,
               'startDate': e.startDate,
               'endDate': e.endDate,
-              'annual': e.annual,
+              'recurrence': e.recurrence.value,
               'remindMinutes': e.remindMinutes,
               'count': e.count,
               'status': e.statusId,
@@ -740,7 +740,7 @@ class ThoughtsDb extends _$ThoughtsDb {
             title: Value(m['title'] as String?),
             startDate: start,
             endDate: Value(m['endDate'] as String?),
-            annual: Value((m['annual'] as bool?) ?? false),
+            recurrence: Value(_parseRecurrence(m['recurrence'])),
             remindMinutes: Value((m['remindMinutes'] as num?)?.toInt()),
             count: Value((m['count'] as num?)?.toInt() ?? 1),
             statusId:
@@ -953,7 +953,7 @@ class ThoughtsDb extends _$ThoughtsDb {
     required String startDate,
     String? endDate,
     String? title,
-    bool annual = false,
+    EventRecurrence recurrence = EventRecurrence.none,
     int? statusId,
     int? remindMinutes,
   }) {
@@ -963,7 +963,7 @@ class ThoughtsDb extends _$ThoughtsDb {
         title: Value(title),
         startDate: startDate,
         endDate: Value(endDate),
-        annual: Value(annual),
+        recurrence: Value(recurrence),
         count: const Value(1),
         statusId: Value(statusId),
         remindMinutes: Value(remindMinutes),
@@ -976,7 +976,7 @@ class ThoughtsDb extends _$ThoughtsDb {
     required String startDate,
     String? endDate,
     String? title,
-    required bool annual,
+    EventRecurrence recurrence = EventRecurrence.none,
     int? statusId,
     int? remindMinutes,
   }) {
@@ -985,7 +985,7 @@ class ThoughtsDb extends _$ThoughtsDb {
         title: Value(title),
         startDate: Value(startDate),
         endDate: Value(endDate),
-        annual: Value(annual),
+        recurrence: Value(recurrence),
         statusId: Value(statusId),
         remindMinutes: Value(remindMinutes),
       ),
@@ -1051,13 +1051,12 @@ class ThoughtsDb extends _$ThoughtsDb {
 
   /// 事件在某年覆盖的日期（yyyy-MM-dd 升序）
   static List<String> eventDaysInYear(CalendarEvent e, int year) {
-    if (e.annual) {
-      final start = DateTime.parse(e.startDate);
-      final month = start.month.toString().padLeft(2, '0');
-      final day = start.day.toString().padLeft(2, '0');
-      return ['${year.toString().padLeft(4, '0')}-$month-$day'];
-    }
     final start = DateTime.parse(e.startDate);
+    if (e.recurrence != EventRecurrence.none) {
+      return [
+        for (final d in recurringDays(e, year)) formatDay(d),
+      ];
+    }
     final end = DateTime.parse(e.endDate ?? e.startDate);
     final yearStart = DateTime(year, 1, 1);
     final yearEnd = DateTime(year, 12, 31);
@@ -1069,6 +1068,93 @@ class ThoughtsDb extends _$ThoughtsDb {
       days.add(formatDay(d));
     }
     return days;
+  }
+
+  /// 某个重复事件在指定年份内发生的日期
+  static List<DateTime> recurringDays(CalendarEvent e, int year) {
+    final start = DateTime.parse(e.startDate);
+    final recEnd =
+        e.endDate == null ? null : DateTime.parse(e.endDate ?? e.startDate);
+    final yearStart = DateTime(year, 1, 1);
+    final yearEnd = DateTime(year, 12, 31);
+    final out = <DateTime>[];
+    switch (e.recurrence) {
+      case EventRecurrence.weekly:
+        var d = start;
+        if (d.isBefore(yearStart)) {
+          final weeks = yearStart.difference(d).inDays ~/ 7;
+          d = d.add(Duration(days: weeks * 7));
+          while (d.isBefore(yearStart)) {
+            d = d.add(const Duration(days: 7));
+          }
+        }
+        while (!d.isAfter(yearEnd)) {
+          if (recEnd != null && d.isAfter(recEnd)) break;
+          out.add(d);
+          d = d.add(const Duration(days: 7));
+        }
+      case EventRecurrence.monthly:
+        for (var m = 1; m <= 12; m++) {
+          final d = DateTime(year, m, start.day);
+          if (d.month != m) continue; // 该月没有这一天
+          if (d.isBefore(start)) continue;
+          if (recEnd != null && d.isAfter(recEnd)) break;
+          if (d.isBefore(yearStart) || d.isAfter(yearEnd)) continue;
+          out.add(d);
+        }
+      case EventRecurrence.yearly:
+        if (start.day <= DateTime(year, start.month + 1, 0).day) {
+          final d = DateTime(year, start.month, start.day);
+          if (!d.isBefore(start) &&
+              (recEnd == null || !d.isAfter(recEnd)) &&
+              !d.isBefore(yearStart) &&
+              !d.isAfter(yearEnd)) {
+            out.add(d);
+          }
+        }
+      case EventRecurrence.none:
+        break;
+    }
+    return out;
+  }
+
+  /// 下一次发生（提醒排期用）；没有未来发生则返回 null
+  static DateTime? nextOccurrence(CalendarEvent e, DateTime from) {
+    final start = DateTime.parse(e.startDate);
+    final today = DateTime(from.year, from.month, from.day);
+    if (e.recurrence == EventRecurrence.none) {
+      return start.isBefore(today) ? null : start;
+    }
+    final recEnd =
+        e.endDate == null ? null : DateTime.parse(e.endDate ?? e.startDate);
+    for (var i = 0; i < 400; i++) {
+      DateTime? d;
+      switch (e.recurrence) {
+        case EventRecurrence.weekly:
+          d = start.add(Duration(days: 7 * i));
+        case EventRecurrence.monthly:
+          final m = DateTime(start.year, start.month + i, start.day);
+          d = m.month == ((start.month + i - 1) % 12) + 1 ? m : null;
+        case EventRecurrence.yearly:
+          final y = DateTime(start.year + i, start.month, start.day);
+          d = y.month == start.month ? y : null;
+        case EventRecurrence.none:
+          d = null;
+      }
+      if (d == null) continue;
+      if (recEnd != null && d.isAfter(recEnd)) return null;
+      if (d.isBefore(today)) continue;
+      return d;
+    }
+    return null;
+  }
+
+  static EventRecurrence _parseRecurrence(dynamic raw) {
+    final v = (raw as num?)?.toInt() ?? 0;
+    if (v < 0 || v >= EventRecurrence.values.length) {
+      return EventRecurrence.none;
+    }
+    return EventRecurrence.values[v];
   }
 
   static QueryExecutor _open(String name) {

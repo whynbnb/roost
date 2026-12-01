@@ -296,11 +296,45 @@ void main() {
         typeId: typeId,
         startDate: '2020-03-08',
         title: '生日',
-        annual: true,
+        recurrence: EventRecurrence.yearly,
       );
       final event = (await cal.select(cal.calendarEvents).get()).single;
       expect(ThoughtsDb.eventDaysInYear(event, 2026), ['2026-03-08']);
       expect(id, greaterThan(0));
+    });
+
+    test('每周/每月重复展开与下次发生', () async {
+      final typeId = await cal.createEventType(
+        name: '例行',
+        color: 0xFF5C7C6D,
+      );
+      await cal.insertEvent(
+        typeId: typeId,
+        startDate: '2026-01-05',
+        title: '每周',
+        recurrence: EventRecurrence.weekly,
+      );
+      await cal.insertEvent(
+        typeId: typeId,
+        startDate: '2026-01-31',
+        title: '每月',
+        recurrence: EventRecurrence.monthly,
+      );
+      final events = await cal.select(cal.calendarEvents).get();
+      final weekly = events.firstWhere((e) => e.title == '每周');
+      final monthly = events.firstWhere((e) => e.title == '每月');
+      final weekDays = ThoughtsDb.eventDaysInYear(weekly, 2026);
+      expect(weekDays.first, '2026-01-05');
+      expect(weekDays[1], '2026-01-12');
+      expect(weekDays.length, 52);
+      // 1 月 31 日起每月只有 1/3/5/7/8/10/12 月有 31 号
+      final monthDays = ThoughtsDb.eventDaysInYear(monthly, 2026);
+      expect(monthDays.first, '2026-01-31');
+      expect(monthDays.contains('2026-02-28'), isFalse);
+      expect(monthDays.contains('2026-03-31'), isTrue);
+      // 下一次发生
+      final next = ThoughtsDb.nextOccurrence(weekly, DateTime(2026, 2, 1));
+      expect(next, DateTime(2026, 2, 2));
     });
 
     test('日期设置独立存放', () async {

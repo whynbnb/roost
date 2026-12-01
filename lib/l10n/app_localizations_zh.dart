@@ -830,9 +830,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get endDateLabel => '结束日期（可选，长按清除）';
 
   @override
-  String get annualRecur => '每年循环';
-
-  @override
   String get recordAsThought => '同时记录为思绪';
 
   @override
@@ -1300,4 +1297,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remindWeekBefore => '提前 1 周';
+
+  @override
+  String get repeatLabel => '重复';
+
+  @override
+  String get repeatNone => '不重复';
+
+  @override
+  String get repeatWeekly => '每周';
+
+  @override
+  String get repeatMonthly => '每月';
+
+  @override
+  String get repeatYearly => '每年';
 }

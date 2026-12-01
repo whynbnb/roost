@@ -478,7 +478,10 @@ class CalendarManagePage extends StatelessWidget {
     DateTime? end = existing?.endDate == null
         ? null
         : DateTime.parse(existing!.endDate!);
-    var annual = existing?.annual ?? (type.kind == EventTypeKind.birthday);
+    var recurrence = existing?.recurrence ??
+      (type.kind == EventTypeKind.birthday
+          ? EventRecurrence.yearly
+          : EventRecurrence.none);
     // -1 = 不提醒
     var remind = existing?.remindMinutes ?? -1;
     final statuses = await appDb.statusesFor(type.id);
@@ -572,11 +575,28 @@ class CalendarManagePage extends StatelessWidget {
                     ],
                   ),
                 ],
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l.annualRecur),
-                  value: annual,
-                  onChanged: (v) => setState(() => annual = v),
+                DropdownButtonFormField<EventRecurrence>(
+                  initialValue: recurrence,
+                  decoration: InputDecoration(
+                    labelText: l.repeatLabel,
+                    prefixIcon: const Icon(Icons.repeat, size: 20),
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                        value: EventRecurrence.none,
+                        child: Text(l.repeatNone)),
+                    DropdownMenuItem(
+                        value: EventRecurrence.weekly,
+                        child: Text(l.repeatWeekly)),
+                    DropdownMenuItem(
+                        value: EventRecurrence.monthly,
+                        child: Text(l.repeatMonthly)),
+                    DropdownMenuItem(
+                        value: EventRecurrence.yearly,
+                        child: Text(l.repeatYearly)),
+                  ],
+                  onChanged: (v) => setState(
+                      () => recurrence = v ?? EventRecurrence.none),
                 ),
                 DropdownButtonFormField<int>(
                   initialValue: remind,
@@ -623,7 +643,7 @@ class CalendarManagePage extends StatelessWidget {
         title: titleText,
         startDate: formatDay(start),
         endDate: endDateStr,
-        annual: annual,
+        recurrence: recurrence,
         statusId: selStatus,
         remindMinutes: remind < 0 ? null : remind,
       );
@@ -633,7 +653,7 @@ class CalendarManagePage extends StatelessWidget {
         title: titleText,
         startDate: formatDay(start),
         endDate: endDateStr,
-        annual: annual,
+        recurrence: recurrence,
         statusId: selStatus,
         remindMinutes: remind < 0 ? null : remind,
       );
@@ -704,7 +724,7 @@ class CalendarManagePage extends StatelessWidget {
           statuses.isEmpty
               ? '${l.restLabel} / ${l.workLabel}'
               : statuses.map((s) => s.name).join(' / '),
-        EventTypeKind.birthday => l.annualRecur,
+        EventTypeKind.birthday => l.repeatYearly,
         _ => statuses.isEmpty
             ? l.markNone
             : statuses.map((s) => s.name).join(' / '),
@@ -819,7 +839,7 @@ class CalendarManagePage extends StatelessWidget {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (e.annual)
+                              if (e.recurrence != EventRecurrence.none)
                                 Padding(
                                   padding:
                                       const EdgeInsets.only(right: 4),

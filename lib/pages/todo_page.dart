@@ -122,7 +122,7 @@ class TodoPage extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (item.event.annual) ...[
+                        if (item.event.recurrence != EventRecurrence.none) ...[
                           const SizedBox(width: 4),
                           Icon(Icons.repeat,
                               size: 14, color: scheme.onSurfaceVariant),

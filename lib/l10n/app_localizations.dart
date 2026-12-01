@@ -1664,12 +1664,6 @@ abstract class AppLocalizations {
   /// **'End date (optional, long-press to clear)'**
   String get endDateLabel;
 
-  /// No description provided for @annualRecur.
-  ///
-  /// In en, this message translates to:
-  /// **'Repeat yearly'**
-  String get annualRecur;
-
   /// No description provided for @recordAsThought.
   ///
   /// In en, this message translates to:
@@ -2515,6 +2509,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'1 week before'**
   String get remindWeekBefore;
+
+  /// No description provided for @repeatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get repeatLabel;
+
+  /// No description provided for @repeatNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not repeat'**
+  String get repeatNone;
+
+  /// No description provided for @repeatWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get repeatWeekly;
+
+  /// No description provided for @repeatMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get repeatMonthly;
+
+  /// No description provided for @repeatYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get repeatYearly;
 }
 
 class _AppLocalizationsDelegate

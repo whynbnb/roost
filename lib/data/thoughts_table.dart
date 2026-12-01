@@ -195,6 +195,17 @@ class Reactions extends Table {
   IntColumn get createdAt => integer()();
 }
 
+/// 事件重复规则
+enum EventRecurrence {
+  none(0),
+  weekly(1),
+  monthly(2),
+  yearly(3);
+
+  final int value;
+  const EventRecurrence(this.value);
+}
+
 /// 类型种类：自定义 / 法定节假日 / 调休补班 / 生日。
 /// 节假日与生日是"特殊类型"：创建走专属流程，
 /// 节假日自带 放假/补班 两个内置状态，生日下的事件默认每年循环
@@ -262,8 +273,9 @@ class CalendarEvents extends Table {
   TextColumn get startDate => text()();
   // null = 单日
   TextColumn get endDate => text().nullable()();
-  // 每年循环（按 startDate 的月-日）
-  BoolColumn get annual => boolean().withDefault(const Constant(false))();
+  // 重复规则；endDate 对重复事件表示重复截止日（null = 长期）
+  IntColumn get recurrence =>
+      intEnum<EventRecurrence>().withDefault(const Constant(0))();
   // 计数器当日次数（非计数器事件恒为 1）
   IntColumn get count => integer().withDefault(const Constant(1))();
   // 选中的状态（所属类型的状态之一）；null = 无状态

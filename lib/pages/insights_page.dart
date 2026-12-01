@@ -570,7 +570,7 @@ class _InsightsViewState extends State<InsightsView> {
                 byType[t.id] = (byType[t.id] ?? 0) + 1;
               }
             }
-            final specialDays = events.where((e) => e.annual).length;
+            final specialDays = events.where((e) => e.recurrence != EventRecurrence.none).length;
             final typeIds = byType.keys.toList()
               ..sort((a, b) => byType[b]!.compareTo(byType[a]!));
             final maxType = typeIds.isEmpty ? 1 : byType[typeIds.first]!;

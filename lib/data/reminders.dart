@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'database_provider.dart';
+import 'thoughts_db.dart';
 
 /// 日历事件提醒：按事件开始日 09:00 提前 N 分钟推送本地通知。
 /// 每次同步会取消旧通知并按当前数据重排，避免残留。
@@ -82,7 +83,6 @@ class ReminderService {
       await _plugin.cancelAll();
     } catch (_) {}
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     for (final meta in DataStore.instance.spaces) {
       try {
         final db = DataStore.instance.handleFor(meta.id).db;
@@ -98,16 +98,8 @@ class ReminderService {
               (statusById[e.statusId]?.isDone ?? false)) {
             continue;
           }
-          final start = DateTime.parse(e.startDate);
-          var date = DateTime(start.year, start.month, start.day);
-          if (e.annual) {
-            date = DateTime(now.year, start.month, start.day);
-            if (date.isBefore(today)) {
-              date = DateTime(now.year + 1, start.month, start.day);
-            }
-          } else if (date.isBefore(today)) {
-            continue;
-          }
+          final date = ThoughtsDb.nextOccurrence(e, now);
+          if (date == null) continue;
           final at = DateTime(date.year, date.month, date.day, 9)
               .subtract(Duration(minutes: offset));
           if (!at.isAfter(now)) continue;
@@ -128,8 +120,16 @@ class ReminderService {
               ),
             ),
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-            matchDateTimeComponents:
-                e.annual ? DateTimeComponents.dateAndTime : null,
+            matchDateTimeComponents: e.endDate == null
+                ? switch (e.recurrence) {
+                    EventRecurrence.weekly =>
+                      DateTimeComponents.dayOfWeekAndTime,
+                    EventRecurrence.monthly =>
+                      DateTimeComponents.dayOfMonthAndTime,
+                    EventRecurrence.yearly => DateTimeComponents.dateAndTime,
+                    EventRecurrence.none => null,
+                  }
+                : null,
           );
         }
       } catch (_) {}
