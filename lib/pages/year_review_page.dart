@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/database_provider.dart';
+import '../markdown/markdown.dart';
 import '../data/views.dart';
 import '../l10n/app_localizations.dart';
 
@@ -181,9 +182,7 @@ class _YearReviewPageState extends State<YearReviewPage> {
                     context,
                     l.reviewLongestEntry,
                     Text(
-                      longest.entry.content.length > 160
-                          ? '${longest.entry.content.substring(0, 160)}…'
-                          : longest.entry.content,
+                      _preview(longest.entry.content),
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ),
@@ -327,4 +326,10 @@ class _YearReviewPageState extends State<YearReviewPage> {
     }
     return best;
   }
+}
+
+/// 年度回顾里的摘要：去掉 Markdown 标记，避免出现星号与井号
+String _preview(String content) {
+  final plain = Markdown.parse(content).plainText.replaceAll('\n', ' ');
+  return plain.length > 160 ? '${plain.substring(0, 160)}…' : plain;
 }

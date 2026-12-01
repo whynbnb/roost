@@ -509,5 +509,18 @@
   "syncFailed": "同步失败",
   "syncUnsupported": "当前平台不支持目录同步",
   "syncConflictHint": "冲突按最后修改时间合并；删除会传播到其他设备。",
-  "syncNeedFolder": "先选择一个共享目录"
+  "syncNeedFolder": "先选择一个共享目录",
+  "markdownLabel": "Markdown 渲染",
+  "markdownHint": "标题、粗体、列表、代码块等语法会渲染成排版样式",
+  "markdownPreview": "预览",
+  "markdownEdit": "编辑",
+  "mdHeading": "标题",
+  "mdBold": "粗体",
+  "mdItalic": "斜体",
+  "mdStrike": "删除线",
+  "mdHighlight": "高亮",
+  "mdCode": "行内代码",
+  "mdList": "列表",
+  "mdQuote": "引用",
+  "mdLink": "链接"
 }

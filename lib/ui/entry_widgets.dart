@@ -12,6 +12,7 @@ import '../data/spaces.dart';
 import '../data/thoughts_db.dart';
 import '../data/views.dart';
 import '../l10n/app_localizations.dart';
+import '../markdown/markdown_view.dart';
 import '../pages/templates_page.dart';
 import '../settings/app_settings.dart';
 import '../settings/lock_session.dart';
@@ -219,11 +220,22 @@ class EntryCard extends StatelessWidget {
                       ),
                 )
               else ...[
-                Text.rich(
-                  TextSpan(
-                    children: _highlightSpans(context, entry.content),
+                if (AppSettings.instance.markdown)
+                  MarkdownView(
+                    data: entry.content,
+                    compact: true,
+                    highlight: highlight,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyLarge
+                        ?.copyWith(height: AppSettings.instance.lineHeight),
+                  )
+                else
+                  Text.rich(
+                    TextSpan(
+                      children: _highlightSpans(context, entry.content),
+                    ),
                   ),
-                ),
                 AttachmentStrip(thoughtId: entry.id, thumbSize: 64),
                 if (otherAdvanced.isNotEmpty)
                   AdvancedTagChips(
@@ -747,10 +759,24 @@ Future<void> showEntryEditor(
 
   controller.addListener(scheduleDraftSave);
 
+  // Markdown 预览：开关打开时随输入实时刷新
+  var mdPreview = false;
+  var rebuild = () {};
+  controller.addListener(() {
+    if (mdPreview) rebuild();
+  });
+
   // 窄屏用整页编辑器（手机上对话框太小）；宽屏保留对话框
   final wide = MediaQuery.sizeOf(context).width >= 720;
 
   Widget buildFields(BuildContext context, StateSetter setState) {
+    rebuild = () {
+      if (context.mounted) setState(() {});
+    };
+    final bodyStyle = Theme.of(context)
+        .textTheme
+        .bodyLarge
+        ?.copyWith(height: AppSettings.instance.lineHeight);
     // 编辑器内可见的全部图片（已入库 + 待新增），供查看器翻页
     final keptImages =
         kept.where((k) => k.kind == AttachmentKind.image).toList();
@@ -834,20 +860,65 @@ Future<void> showEntryEditor(
           ],
         ),
         const SizedBox(height: 12),
-        TextFormField(
-          controller: controller,
-          autofocus: current == null,
-          maxLines: 6,
-          minLines: 3,
-          style: Theme.of(context)
-              .textTheme
-              .bodyLarge
-              ?.copyWith(height: AppSettings.instance.lineHeight),
-          decoration: InputDecoration(
-            hintText: l.thoughtHint,
-            border: const OutlineInputBorder(),
-          ),
+        // Markdown 工具条 + 编辑/预览切换
+        Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: _MarkdownToolbar(
+                  controller: controller,
+                  onChanged: () => setState(() {}),
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => setState(() => mdPreview = !mdPreview),
+              icon: Icon(
+                mdPreview ? Icons.edit_outlined : Icons.visibility_outlined,
+                size: 18,
+              ),
+              label: Text(mdPreview ? l.markdownEdit : l.markdownPreview),
+            ),
+          ],
         ),
+        const SizedBox(height: 4),
+        if (mdPreview)
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 120),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: controller.text.trim().isEmpty
+                ? Text(
+                    l.thoughtHint,
+                    style: bodyStyle?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                : MarkdownView(
+                    data: controller.text,
+                    style: bodyStyle,
+                  ),
+          )
+        else
+          TextFormField(
+            controller: controller,
+            autofocus: current == null,
+            maxLines: 6,
+            minLines: 3,
+            style: bodyStyle,
+            decoration: InputDecoration(
+              hintText: l.thoughtHint,
+              border: const OutlineInputBorder(),
+            ),
+          ),
         // 模板：从预设文本一键插入（如"今日三问"）
         Align(
           alignment: Alignment.centerLeft,
@@ -1465,6 +1536,109 @@ Future<void> showEntryEditor(
   if (saved && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.saved)));
   }
+}
+
+/// Markdown 工具条：对当前选区做包裹/行首前缀，保持光标位置
+class _MarkdownToolbar extends StatelessWidget {
+  const _MarkdownToolbar({required this.controller, required this.onChanged});
+
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+
+  void _wrap(String prefix, String suffix, String placeholder) {
+    _wrapMarkdownSelection(controller, prefix, suffix, placeholder);
+    onChanged();
+  }
+
+  void _lines(String prefix) {
+    _prefixMarkdownLines(controller, prefix);
+    onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    Widget button(IconData icon, String tooltip, VoidCallback onTap) {
+      return IconButton(
+        icon: Icon(icon, size: 18),
+        tooltip: tooltip,
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+        onPressed: onTap,
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        button(Icons.title, l.mdHeading, () => _lines('# ')),
+        button(Icons.format_bold, l.mdBold, () => _wrap('**', '**', l.mdBold)),
+        button(Icons.format_italic, l.mdItalic, () => _wrap('*', '*', l.mdItalic)),
+        button(Icons.format_strikethrough, l.mdStrike,
+            () => _wrap('~~', '~~', l.mdStrike)),
+        button(Icons.highlight, l.mdHighlight, () => _wrap('==', '==', l.mdHighlight)),
+        button(Icons.code, l.mdCode, () => _wrap('`', '`', 'code')),
+        button(Icons.format_list_bulleted, l.mdList, () => _lines('- ')),
+        button(Icons.format_quote, l.mdQuote, () => _lines('> ')),
+        button(Icons.link, l.mdLink, () => _wrap('[', '](https://)', l.mdLink)),
+      ],
+    );
+  }
+}
+
+/// 在选区两侧插入标记；无选区时插入占位文本并选中占位
+void _wrapMarkdownSelection(
+  TextEditingController c,
+  String prefix,
+  String suffix,
+  String placeholder,
+) {
+  final text = c.text;
+  final sel = c.selection;
+  if (!sel.isValid) {
+    final offset = text.length;
+    final inserted = '$prefix$placeholder$suffix';
+    c.value = TextEditingValue(
+      text: '$text$inserted',
+      selection: TextSelection(
+        baseOffset: offset + prefix.length,
+        extentOffset: offset + prefix.length + placeholder.length,
+      ),
+    );
+    return;
+  }
+  final selected = text.substring(sel.start, sel.end);
+  final inner = selected.isEmpty ? placeholder : selected;
+  final replaced = '$prefix$inner$suffix';
+  c.value = TextEditingValue(
+    text: text.replaceRange(sel.start, sel.end, replaced),
+    selection: TextSelection(
+      baseOffset: sel.start + prefix.length,
+      extentOffset: sel.start + prefix.length + inner.length,
+    ),
+  );
+}
+
+/// 给选区覆盖的每一行加前缀（标题/列表/引用）；无选区时作用于当前行
+void _prefixMarkdownLines(TextEditingController c, String prefix) {
+  final text = c.text;
+  final sel = c.selection;
+  final start = sel.isValid ? sel.start : text.length;
+  final end = sel.isValid ? sel.end : text.length;
+  final lineStart =
+      start == 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1;
+  var lineEnd = text.indexOf('\n', end);
+  if (lineEnd < 0) lineEnd = text.length;
+  final block = text.substring(lineStart, lineEnd);
+  final updated = block
+      .split('\n')
+      .map((line) => line.startsWith(prefix) ? line : '$prefix$line')
+      .join('\n');
+  c.value = TextEditingValue(
+    text: text.replaceRange(lineStart, lineEnd, updated),
+    selection: TextSelection.collapsed(offset: lineStart + updated.length),
+  );
 }
 
 void _addTagsFromField(

@@ -516,5 +516,18 @@
   "syncFailed": "Sync failed",
   "syncUnsupported": "Folder sync is not supported on this platform",
   "syncConflictHint": "Conflicts merge by last-modified time; deletions propagate to other devices.",
-  "syncNeedFolder": "Choose a shared folder first"
+  "syncNeedFolder": "Choose a shared folder first",
+  "markdownLabel": "Markdown rendering",
+  "markdownHint": "Headings, bold, lists and code blocks are rendered with styles",
+  "markdownPreview": "Preview",
+  "markdownEdit": "Edit",
+  "mdHeading": "Heading",
+  "mdBold": "Bold",
+  "mdItalic": "Italic",
+  "mdStrike": "Strikethrough",
+  "mdHighlight": "Highlight",
+  "mdCode": "Inline code",
+  "mdList": "List",
+  "mdQuote": "Quote",
+  "mdLink": "Link"
 }

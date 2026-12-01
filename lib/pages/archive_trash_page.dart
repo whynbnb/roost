@@ -6,6 +6,7 @@ import '../data/spaces.dart';
 import '../data/thoughts_db.dart';
 import '../data/views.dart';
 import '../l10n/app_localizations.dart';
+import '../markdown/markdown.dart';
 import '../settings/lock_session.dart';
 import '../ui/entry_widgets.dart';
 import '../ui/lock_widgets.dart';
@@ -277,7 +278,7 @@ class _EntryManagementCard extends StatelessWidget {
                   ),
                 )
               : Text(
-                  entry.content,
+                  Markdown.parse(entry.content).plainText,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),

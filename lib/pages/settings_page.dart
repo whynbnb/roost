@@ -556,6 +556,15 @@ class _SettingsPageState extends State<SettingsPage>
         selected: {settings.editorWidth},
         onSelectionChanged: (s) => settings.setEditorWidth(s.first),
       ),
+      const SizedBox(height: 16),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: Text(l.markdownLabel),
+        subtitle: Text(l.markdownHint),
+        value: settings.markdown,
+        onChanged: (v) => settings.setMarkdown(v),
+      ),
     ]);
   }
 

@@ -53,6 +53,9 @@ class AppSettings extends ChangeNotifier {
   double lineHeight = 1.5;
   double editorWidth = 640;
 
+  /// 思绪正文是否按 Markdown 渲染
+  bool markdown = true;
+
   /// 多设备同步：共享目录、设备 id、上次同步时间
   String syncFolder = '';
   String syncBookmark = '';
@@ -94,6 +97,7 @@ class AppSettings extends ChangeNotifier {
     fontScale = prefs.getDouble('fontScale') ?? 1.0;
     lineHeight = prefs.getDouble('lineHeight') ?? 1.5;
     editorWidth = prefs.getDouble('editorWidth') ?? 640;
+    markdown = prefs.getBool('markdown') ?? true;
     syncFolder = prefs.getString('syncFolder') ?? '';
     syncBookmark = prefs.getString('syncBookmark') ?? '';
     syncDeviceId = prefs.getString('syncDeviceId') ?? '';
@@ -108,6 +112,13 @@ class AppSettings extends ChangeNotifier {
     await prefs.setString('syncDeviceId', syncDeviceId);
     notifyListeners();
     return syncDeviceId;
+  }
+
+  Future<void> setMarkdown(bool value) async {
+    markdown = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('markdown', value);
   }
 
   Future<void> setSyncFolder(String value) async {

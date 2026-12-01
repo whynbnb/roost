@@ -1541,4 +1541,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncNeedFolder => '先选择一个共享目录';
+
+  @override
+  String get markdownLabel => 'Markdown 渲染';
+
+  @override
+  String get markdownHint => '标题、粗体、列表、代码块等语法会渲染成排版样式';
+
+  @override
+  String get markdownPreview => '预览';
+
+  @override
+  String get markdownEdit => '编辑';
+
+  @override
+  String get mdHeading => '标题';
+
+  @override
+  String get mdBold => '粗体';
+
+  @override
+  String get mdItalic => '斜体';
+
+  @override
+  String get mdStrike => '删除线';
+
+  @override
+  String get mdHighlight => '高亮';
+
+  @override
+  String get mdCode => '行内代码';
+
+  @override
+  String get mdList => '列表';
+
+  @override
+  String get mdQuote => '引用';
+
+  @override
+  String get mdLink => '链接';
 }

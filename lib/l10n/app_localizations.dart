@@ -2941,6 +2941,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a shared folder first'**
   String get syncNeedFolder;
+
+  /// No description provided for @markdownLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown rendering'**
+  String get markdownLabel;
+
+  /// No description provided for @markdownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Headings, bold, lists and code blocks are rendered with styles'**
+  String get markdownHint;
+
+  /// No description provided for @markdownPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get markdownPreview;
+
+  /// No description provided for @markdownEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get markdownEdit;
+
+  /// No description provided for @mdHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading'**
+  String get mdHeading;
+
+  /// No description provided for @mdBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get mdBold;
+
+  /// No description provided for @mdItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get mdItalic;
+
+  /// No description provided for @mdStrike.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikethrough'**
+  String get mdStrike;
+
+  /// No description provided for @mdHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get mdHighlight;
+
+  /// No description provided for @mdCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Inline code'**
+  String get mdCode;
+
+  /// No description provided for @mdList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get mdList;
+
+  /// No description provided for @mdQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get mdQuote;
+
+  /// No description provided for @mdLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get mdLink;
 }
 
 class _AppLocalizationsDelegate

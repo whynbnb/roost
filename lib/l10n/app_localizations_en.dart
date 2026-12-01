@@ -1587,4 +1587,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncNeedFolder => 'Choose a shared folder first';
+
+  @override
+  String get markdownLabel => 'Markdown rendering';
+
+  @override
+  String get markdownHint =>
+      'Headings, bold, lists and code blocks are rendered with styles';
+
+  @override
+  String get markdownPreview => 'Preview';
+
+  @override
+  String get markdownEdit => 'Edit';
+
+  @override
+  String get mdHeading => 'Heading';
+
+  @override
+  String get mdBold => 'Bold';
+
+  @override
+  String get mdItalic => 'Italic';
+
+  @override
+  String get mdStrike => 'Strikethrough';
+
+  @override
+  String get mdHighlight => 'Highlight';
+
+  @override
+  String get mdCode => 'Inline code';
+
+  @override
+  String get mdList => 'List';
+
+  @override
+  String get mdQuote => 'Quote';
+
+  @override
+  String get mdLink => 'Link';
 }
