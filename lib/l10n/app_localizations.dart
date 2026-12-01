@@ -2539,6 +2539,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yearly'**
   String get repeatYearly;
+
+  /// No description provided for @showLunar.
+  ///
+  /// In en, this message translates to:
+  /// **'Show lunar calendar'**
+  String get showLunar;
+
+  /// No description provided for @showLunarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show lunar dates, solar terms and lunar festivals in the calendar'**
+  String get showLunarHint;
 }
 
 class _AppLocalizationsDelegate

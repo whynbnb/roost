@@ -428,5 +428,7 @@
   "repeatNone": "不重复",
   "repeatWeekly": "每周",
   "repeatMonthly": "每月",
-  "repeatYearly": "每年"
+  "repeatYearly": "每年",
+  "showLunar": "显示农历与节气",
+  "showLunarHint": "日历格子与当日面板显示农历日期、节气与农历节日"
 }

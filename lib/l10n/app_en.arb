@@ -435,5 +435,7 @@
   "repeatNone": "Does not repeat",
   "repeatWeekly": "Weekly",
   "repeatMonthly": "Monthly",
-  "repeatYearly": "Yearly"
+  "repeatYearly": "Yearly",
+  "showLunar": "Show lunar calendar",
+  "showLunarHint": "Show lunar dates, solar terms and lunar festivals in the calendar"
 }

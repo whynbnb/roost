@@ -42,6 +42,9 @@ class AppSettings extends ChangeNotifier {
   String lockSalt = '';
   String lockHash = '';
 
+  /// 日历是否显示农历与节气
+  bool showLunar = true;
+
   /// 最近搜索词（最多 10 条，本地保存）
   List<String> searchHistory = const [];
 
@@ -73,7 +76,15 @@ class AppSettings extends ChangeNotifier {
     lockSalt = prefs.getString('lockSalt') ?? '';
     lockHash = prefs.getString('lockHash') ?? '';
     searchHistory = prefs.getStringList('searchHistory') ?? const [];
+    showLunar = prefs.getBool('showLunar') ?? true;
     notifyListeners();
+  }
+
+  Future<void> setShowLunar(bool value) async {
+    showLunar = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('showLunar', value);
   }
 
   Future<void> addSearchHistory(String query) async {

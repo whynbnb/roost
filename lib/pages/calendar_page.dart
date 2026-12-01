@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/database_provider.dart';
+import '../data/lunar_info.dart';
 import '../data/reminders.dart';
 import '../data/thoughts_db.dart';
 import '../data/dates.dart';
@@ -239,12 +240,41 @@ class _CalendarPageState extends State<CalendarPage> {
                                 Row(
                                   children: [
                                     Expanded(
-                                      child: Text(
-                                        DateFormat.yMMMMd(locale).format(
-                                            DateTime.parse(_selectedDay!)),
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            DateFormat.yMMMMd(locale).format(
+                                                DateTime.parse(_selectedDay!)),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleMedium,
+                                          ),
+                                          if (AppSettings.instance.showLunar)
+                                            Builder(builder: (context) {
+                                              final lunar = lunarLabelFor(
+                                                  DateTime.parse(_selectedDay!));
+                                              if (lunar == null) {
+                                                return const SizedBox();
+                                              }
+                                              return Text(
+                                                lunar.full,
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall
+                                                    ?.copyWith(
+                                                      color: lunar.special
+                                                          ? Theme.of(context)
+                                                              .colorScheme
+                                                              .tertiary
+                                                          : Theme.of(context)
+                                                              .colorScheme
+                                                              .onSurfaceVariant,
+                                                    ),
+                                              );
+                                            }),
+                                        ],
                                       ),
                                     ),
                                     // 补记：在该天新建一条思绪
@@ -553,12 +583,36 @@ class _CalendarPageState extends State<CalendarPage> {
                     fit: StackFit.expand,
                     children: [
                       Center(
-                        child: Text(
-                          '${date.day}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium
-                              ?.copyWith(color: fg),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${date.day}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(color: fg),
+                            ),
+                            if (AppSettings.instance.showLunar)
+                              Builder(builder: (context) {
+                                final lunar = lunarLabelFor(date);
+                                if (lunar == null) return const SizedBox();
+                                return Text(
+                                  lunar.short,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.clip,
+                                  style: TextStyle(
+                                    fontSize: 8,
+                                    height: 1.1,
+                                    color: lunar.special
+                                        ? (filled
+                                            ? scheme.onPrimary
+                                            : scheme.tertiary)
+                                        : fg.withValues(alpha: 0.55),
+                                  ),
+                                );
+                              }),
+                          ],
                         ),
                       ),
                       // 事件彩点（最多 3）+ 特殊日子圆点：底部居中一排
@@ -792,8 +846,7 @@ class _CalendarPageState extends State<CalendarPage> {
                         dotColor: (dotsByDay[formatDay(date)] ??
                                 const <Color>[])
                             .firstOrNull,
-                        hasEvent: eventDays
-                            .contains(formatDay(date).substring(5)),
+                        hasEvent: eventDays.contains(formatDay(date)),
                         locale: locale,
                         cellSize: cell,
                         left: _leftGutter + w * pitch,
@@ -881,7 +934,9 @@ class _CalendarPageState extends State<CalendarPage> {
       top: top,
       child: Tooltip(
         message:
-            '${DateFormat.yMd(locale).format(date)} · ${l.entriesCount(count)}$flagLabel',
+            '${DateFormat.yMd(locale).format(date)}'
+            '${AppSettings.instance.showLunar ? ' · ${lunarLabelFor(date)?.full ?? ''}' : ''}'
+            ' · ${l.entriesCount(count)}$flagLabel',
         child: InkWell(
           borderRadius: BorderRadius.circular(3),
           onTap: () => setState(

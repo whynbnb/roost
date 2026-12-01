@@ -487,6 +487,14 @@ class _SettingsPageState extends State<SettingsPage>
           DataStore.instance.activeDb.setWeekStartIndex(s.first.index);
         },
       ),
+      const SizedBox(height: 16),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(l.showLunar),
+        subtitle: Text(l.showLunarHint),
+        value: settings.showLunar,
+        onChanged: settings.setShowLunar,
+      ),
     ]);
   }
 

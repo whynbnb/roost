@@ -1312,4 +1312,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get repeatYearly => '每年';
+
+  @override
+  String get showLunar => '显示农历与节气';
+
+  @override
+  String get showLunarHint => '日历格子与当日面板显示农历日期、节气与农历节日';
 }

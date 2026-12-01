@@ -1354,4 +1354,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeatYearly => 'Yearly';
+
+  @override
+  String get showLunar => 'Show lunar calendar';
+
+  @override
+  String get showLunarHint =>
+      'Show lunar dates, solar terms and lunar festivals in the calendar';
 }
