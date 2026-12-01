@@ -3,6 +3,24 @@ import 'dart:async';
 import 'spaces.dart';
 import 'thoughts_db.dart';
 
+/// 视图内条目的排序方式（置顶始终优先）
+enum ViewSort {
+  day(0),
+  created(1),
+  updated(2),
+  length(3);
+
+  final int value;
+  const ViewSort(this.value);
+
+  static ViewSort fromValue(int? value) {
+    if (value == null || value < 0 || value >= ViewSort.values.length) {
+      return ViewSort.day;
+    }
+    return ViewSort.values[value];
+  }
+}
+
 /// 视图过滤条件：跨库聚合后在本机内存中筛选。
 /// 空间选择之外的条件都放在这里（周末、星标、关键词、日期范围…）
 class ViewFilter {
@@ -92,6 +110,7 @@ class RoostView {
   // 内置视图（全部）不可删除
   final bool builtin;
   final int createdAt;
+  final ViewSort sort;
 
   const RoostView({
     required this.id,
@@ -101,6 +120,7 @@ class RoostView {
     this.sortOrder = 0,
     this.builtin = false,
     this.createdAt = 0,
+    this.sort = ViewSort.day,
   });
 
   bool get spansAllSpaces => spaceIds.isEmpty;
@@ -110,6 +130,7 @@ class RoostView {
     List<String>? spaceIds,
     ViewFilter? filter,
     int? sortOrder,
+    ViewSort? sort,
   }) =>
       RoostView(
         id: id,
@@ -119,6 +140,7 @@ class RoostView {
         sortOrder: sortOrder ?? this.sortOrder,
         builtin: builtin,
         createdAt: createdAt,
+        sort: sort ?? this.sort,
       );
 
   Map<String, dynamic> toJson() => {
@@ -129,6 +151,7 @@ class RoostView {
         'sortOrder': sortOrder,
         'builtin': builtin,
         'createdAt': createdAt,
+        'sort': sort.value,
       };
 
   factory RoostView.fromJson(Map<String, dynamic> json) => RoostView(
@@ -143,6 +166,7 @@ class RoostView {
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
         builtin: (json['builtin'] as bool?) ?? false,
         createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
+        sort: ViewSort.fromValue((json['sort'] as num?)?.toInt()),
       );
 }
 

@@ -127,6 +127,7 @@ void main() {
       name: '持久化视图',
       spaceIds: [spaceId],
       filter: const ViewFilter(weekdays: {6, 7}),
+      sort: ViewSort.created,
     );
     // 直接查 meta 表：视图↔空间关系确实落在 view_space_links
     final links = await store.metaDb.select(store.metaDb.viewSpaceLinks).get();
@@ -143,8 +144,30 @@ void main() {
     final restored = store2.views.firstWhere((v) => v.name == '持久化视图');
     expect(restored.spaceIds, [spaceId]);
     expect(restored.filter.weekdays, {6, 7});
+    expect(restored.sort, ViewSort.created);
     expect(store2.activeSpace!.id, spaceId);
     await store2.closeAll();
+  });
+
+  test('视图排序按字数生效', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
+    await store.init();
+    final db = store.activeDb;
+    await db.insertThought(content: '短', day: '2026-08-01');
+    await db.insertThought(
+      content: '这一条明显更长一些',
+      day: '2026-08-02',
+    );
+    final view = await store.createView(
+      name: '按字数',
+      spaceIds: const [],
+      sort: ViewSort.length,
+    );
+    final refs = await store.watchView(view).first;
+    expect(refs.first.entry.content, '这一条明显更长一些');
+
+    await store.closeAll();
   });
 
   test('视图增删改与过滤条件', () async {

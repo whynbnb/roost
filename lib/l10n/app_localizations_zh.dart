@@ -1471,4 +1471,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trashExpired => '即将自动清除';
+
+  @override
+  String get sortLabel => '排序';
+
+  @override
+  String get sortByDay => '记录日';
+
+  @override
+  String get sortByCreated => '创建时间';
+
+  @override
+  String get sortByUpdated => '更新时间';
+
+  @override
+  String get sortByLength => '字数';
 }

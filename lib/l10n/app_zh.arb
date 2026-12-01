@@ -485,5 +485,10 @@
   "@importPreviewEvents": { "placeholders": { "count": { "type": "int" } } },
   "trashDaysLeft": "还剩 {days} 天自动清除",
   "@trashDaysLeft": { "placeholders": { "days": { "type": "int" } } },
-  "trashExpired": "即将自动清除"
+  "trashExpired": "即将自动清除",
+  "sortLabel": "排序",
+  "sortByDay": "记录日",
+  "sortByCreated": "创建时间",
+  "sortByUpdated": "更新时间",
+  "sortByLength": "字数"
 }

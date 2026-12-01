@@ -2809,6 +2809,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Will be deleted soon'**
   String get trashExpired;
+
+  /// No description provided for @sortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortLabel;
+
+  /// No description provided for @sortByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry date'**
+  String get sortByDay;
+
+  /// No description provided for @sortByCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get sortByCreated;
+
+  /// No description provided for @sortByUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get sortByUpdated;
+
+  /// No description provided for @sortByLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get sortByLength;
 }
 
 class _AppLocalizationsDelegate

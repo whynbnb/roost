@@ -203,6 +203,7 @@ class SpacesPage extends StatelessWidget {
         initialName: '',
         initialSpaceIds: const [],
         initialFilter: const ViewFilter(),
+        initialSort: ViewSort.day,
       ),
     );
     if (result == null) return;
@@ -210,6 +211,7 @@ class SpacesPage extends StatelessWidget {
       name: result.name,
       spaceIds: result.spaceIds,
       filter: result.filter,
+      sort: result.sort,
     );
   }
 
@@ -224,6 +226,7 @@ class SpacesPage extends StatelessWidget {
         initialName: view.name,
         initialSpaceIds: view.spaceIds,
         initialFilter: view.filter,
+        initialSort: view.sort,
       ),
     );
     if (result == null) return;
@@ -231,6 +234,7 @@ class SpacesPage extends StatelessWidget {
       name: result.name,
       spaceIds: result.spaceIds,
       filter: result.filter,
+      sort: result.sort,
     ));
   }
 
@@ -496,8 +500,9 @@ class _ViewDraft {
   final String name;
   final List<String> spaceIds;
   final ViewFilter filter;
+  final ViewSort sort;
 
-  const _ViewDraft(this.name, this.spaceIds, this.filter);
+  const _ViewDraft(this.name, this.spaceIds, this.filter, this.sort);
 }
 
 class _ViewEditorDialog extends StatefulWidget {
@@ -507,6 +512,7 @@ class _ViewEditorDialog extends StatefulWidget {
     required this.initialName,
     required this.initialSpaceIds,
     required this.initialFilter,
+    required this.initialSort,
   });
 
   final String title;
@@ -514,6 +520,7 @@ class _ViewEditorDialog extends StatefulWidget {
   final String initialName;
   final List<String> initialSpaceIds;
   final ViewFilter initialFilter;
+  final ViewSort initialSort;
 
   @override
   State<_ViewEditorDialog> createState() => _ViewEditorDialogState();
@@ -531,6 +538,7 @@ class _ViewEditorDialogState extends State<_ViewEditorDialog> {
       widget.initialFilter.weekdays.contains(7);
   late String? _fromDay = widget.initialFilter.fromDay;
   late String? _toDay = widget.initialFilter.toDay;
+  late ViewSort _sort = widget.initialSort;
 
   @override
   void dispose() {
@@ -637,6 +645,26 @@ class _ViewEditorDialogState extends State<_ViewEditorDialog> {
               onChanged: (v) => setState(() => _starred = v),
             ),
             const SizedBox(height: 8),
+            DropdownButtonFormField<ViewSort>(
+              initialValue: _sort,
+              decoration: InputDecoration(
+                labelText: l.sortLabel,
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: [
+                DropdownMenuItem(
+                    value: ViewSort.day, child: Text(l.sortByDay)),
+                DropdownMenuItem(
+                    value: ViewSort.created, child: Text(l.sortByCreated)),
+                DropdownMenuItem(
+                    value: ViewSort.updated, child: Text(l.sortByUpdated)),
+                DropdownMenuItem(
+                    value: ViewSort.length, child: Text(l.sortByLength)),
+              ],
+              onChanged: (v) => setState(() => _sort = v ?? ViewSort.day),
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: _keyword,
               decoration: InputDecoration(
@@ -706,6 +734,7 @@ class _ViewEditorDialogState extends State<_ViewEditorDialog> {
                   fromDay: _fromDay,
                   toDay: _toDay,
                 ),
+                _sort,
               ),
             );
           },

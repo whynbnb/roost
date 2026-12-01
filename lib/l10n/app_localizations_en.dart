@@ -1515,4 +1515,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trashExpired => 'Will be deleted soon';
+
+  @override
+  String get sortLabel => 'Sort';
+
+  @override
+  String get sortByDay => 'Entry date';
+
+  @override
+  String get sortByCreated => 'Created';
+
+  @override
+  String get sortByUpdated => 'Updated';
+
+  @override
+  String get sortByLength => 'Length';
 }

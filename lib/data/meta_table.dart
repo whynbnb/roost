@@ -29,6 +29,8 @@ class ViewRecords extends Table {
   // 逗号分隔的星期（1=周一 … 7=周日）；空 = 不限制
   TextColumn get weekdays => text().withDefault(const Constant(''))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  // 条目排序：0 记录日 / 1 创建时间 / 2 更新时间 / 3 字数
+  IntColumn get sortMode => integer().withDefault(const Constant(0))();
   IntColumn get createdAt =>
       integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 

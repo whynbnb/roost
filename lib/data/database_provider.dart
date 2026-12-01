@@ -276,6 +276,7 @@ class DataStore extends ChangeNotifier {
     required List<String> spaceIds,
     ViewFilter filter = const ViewFilter(),
     int? createdAt,
+    ViewSort sort = ViewSort.day,
   }) async {
     final valid = spaceIds.where((id) => spaces.any((s) => s.id == id)).toSet();
     final view = RoostView(
@@ -287,6 +288,7 @@ class DataStore extends ChangeNotifier {
       filter: filter,
       sortOrder: views.length,
       createdAt: createdAt ?? DateTime.now().millisecondsSinceEpoch,
+      sort: sort,
     );
     await _insertView(view);
     await _refreshFromMeta();
@@ -305,6 +307,7 @@ class DataStore extends ChangeNotifier {
         toDay: Value(view.filter.toDay),
         weekdays: Value(_encodeWeekdays(view.filter.weekdays)),
         sortOrder: Value(view.sortOrder),
+        sortMode: Value(view.sort.value),
       ),
     );
     final valid =
@@ -333,7 +336,7 @@ class DataStore extends ChangeNotifier {
       final filtered = items
           .where((r) => view.filter.matches(r.entry))
           .toList()
-        ..sort(_byDayThenCreated);
+        ..sort((a, b) => _compareEntries(view.sort, a, b));
       return filtered;
     });
   }
@@ -637,6 +640,27 @@ class DataStore extends ChangeNotifier {
   ) =>
       build(h);
 
+  static int _compareEntries(ViewSort sort, EntryRef a, EntryRef b) {
+    final pinA = a.entry.pinnedAt != null ? 1 : 0;
+    final pinB = b.entry.pinnedAt != null ? 1 : 0;
+    if (pinA != pinB) return pinB - pinA;
+    final byCreated = b.entry.createdAt.compareTo(a.entry.createdAt);
+    switch (sort) {
+      case ViewSort.day:
+        final byDay = b.entry.day.compareTo(a.entry.day);
+        return byDay != 0 ? byDay : byCreated;
+      case ViewSort.created:
+        return byCreated;
+      case ViewSort.updated:
+        final byUpdated = b.entry.updatedAt.compareTo(a.entry.updatedAt);
+        return byUpdated != 0 ? byUpdated : byCreated;
+      case ViewSort.length:
+        final byLength =
+            b.entry.content.length.compareTo(a.entry.content.length);
+        return byLength != 0 ? byLength : byCreated;
+    }
+  }
+
   static int _byDayThenCreated(EntryRef a, EntryRef b) {
     final pinA = a.entry.pinnedAt != null ? 1 : 0;
     final pinB = b.entry.pinnedAt != null ? 1 : 0;
@@ -808,6 +832,7 @@ class DataStore extends ChangeNotifier {
         spaceIds: mapped,
         filter: v.filter,
         createdAt: v.createdAt == 0 ? null : v.createdAt,
+        sort: v.sort,
       );
     }
     if (previousActive != null &&
@@ -929,6 +954,7 @@ class DataStore extends ChangeNotifier {
             toDay: Value(view.filter.toDay),
             weekdays: Value(_encodeWeekdays(view.filter.weekdays)),
             sortOrder: Value(view.sortOrder),
+            sortMode: Value(view.sort.value),
             createdAt: view.createdAt == 0
                 ? const Value.absent()
                 : Value(view.createdAt),
@@ -996,6 +1022,7 @@ class DataStore extends ChangeNotifier {
           sortOrder: v.sortOrder,
           builtin: v.builtin,
           createdAt: v.createdAt,
+          sort: ViewSort.fromValue(v.sortMode),
         ),
     ];
     if (spaces.isEmpty) return;

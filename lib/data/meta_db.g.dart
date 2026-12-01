@@ -558,6 +558,18 @@ class $ViewRecordsTable extends ViewRecords
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _sortModeMeta = const VerificationMeta(
+    'sortMode',
+  );
+  @override
+  late final GeneratedColumn<int> sortMode = GeneratedColumn<int>(
+    'sort_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -581,6 +593,7 @@ class $ViewRecordsTable extends ViewRecords
     toDay,
     weekdays,
     sortOrder,
+    sortMode,
     createdAt,
   ];
   @override
@@ -653,6 +666,12 @@ class $ViewRecordsTable extends ViewRecords
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('sort_mode')) {
+      context.handle(
+        _sortModeMeta,
+        sortMode.isAcceptableOrUnknown(data['sort_mode']!, _sortModeMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -704,6 +723,10 @@ class $ViewRecordsTable extends ViewRecords
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      sortMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_mode'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -727,6 +750,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
   final String? toDay;
   final String weekdays;
   final int sortOrder;
+  final int sortMode;
   final int createdAt;
   const ViewRecord({
     required this.id,
@@ -738,6 +762,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
     this.toDay,
     required this.weekdays,
     required this.sortOrder,
+    required this.sortMode,
     required this.createdAt,
   });
   @override
@@ -756,6 +781,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
     }
     map['weekdays'] = Variable<String>(weekdays);
     map['sort_order'] = Variable<int>(sortOrder);
+    map['sort_mode'] = Variable<int>(sortMode);
     map['created_at'] = Variable<int>(createdAt);
     return map;
   }
@@ -775,6 +801,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
           : Value(toDay),
       weekdays: Value(weekdays),
       sortOrder: Value(sortOrder),
+      sortMode: Value(sortMode),
       createdAt: Value(createdAt),
     );
   }
@@ -794,6 +821,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
       toDay: serializer.fromJson<String?>(json['toDay']),
       weekdays: serializer.fromJson<String>(json['weekdays']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      sortMode: serializer.fromJson<int>(json['sortMode']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
@@ -810,6 +838,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
       'toDay': serializer.toJson<String?>(toDay),
       'weekdays': serializer.toJson<String>(weekdays),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'sortMode': serializer.toJson<int>(sortMode),
       'createdAt': serializer.toJson<int>(createdAt),
     };
   }
@@ -824,6 +853,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
     Value<String?> toDay = const Value.absent(),
     String? weekdays,
     int? sortOrder,
+    int? sortMode,
     int? createdAt,
   }) => ViewRecord(
     id: id ?? this.id,
@@ -835,6 +865,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
     toDay: toDay.present ? toDay.value : this.toDay,
     weekdays: weekdays ?? this.weekdays,
     sortOrder: sortOrder ?? this.sortOrder,
+    sortMode: sortMode ?? this.sortMode,
     createdAt: createdAt ?? this.createdAt,
   );
   ViewRecord copyWithCompanion(ViewRecordsCompanion data) {
@@ -850,6 +881,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
       toDay: data.toDay.present ? data.toDay.value : this.toDay,
       weekdays: data.weekdays.present ? data.weekdays.value : this.weekdays,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      sortMode: data.sortMode.present ? data.sortMode.value : this.sortMode,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -866,6 +898,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
           ..write('toDay: $toDay, ')
           ..write('weekdays: $weekdays, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('sortMode: $sortMode, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -882,6 +915,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
     toDay,
     weekdays,
     sortOrder,
+    sortMode,
     createdAt,
   );
   @override
@@ -897,6 +931,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
           other.toDay == this.toDay &&
           other.weekdays == this.weekdays &&
           other.sortOrder == this.sortOrder &&
+          other.sortMode == this.sortMode &&
           other.createdAt == this.createdAt);
 }
 
@@ -910,6 +945,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
   final Value<String?> toDay;
   final Value<String> weekdays;
   final Value<int> sortOrder;
+  final Value<int> sortMode;
   final Value<int> createdAt;
   final Value<int> rowid;
   const ViewRecordsCompanion({
@@ -922,6 +958,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
     this.toDay = const Value.absent(),
     this.weekdays = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.sortMode = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -935,6 +972,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
     this.toDay = const Value.absent(),
     this.weekdays = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.sortMode = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -949,6 +987,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
     Expression<String>? toDay,
     Expression<String>? weekdays,
     Expression<int>? sortOrder,
+    Expression<int>? sortMode,
     Expression<int>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -962,6 +1001,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
       if (toDay != null) 'to_day': toDay,
       if (weekdays != null) 'weekdays': weekdays,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (sortMode != null) 'sort_mode': sortMode,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -977,6 +1017,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
     Value<String?>? toDay,
     Value<String>? weekdays,
     Value<int>? sortOrder,
+    Value<int>? sortMode,
     Value<int>? createdAt,
     Value<int>? rowid,
   }) {
@@ -990,6 +1031,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
       toDay: toDay ?? this.toDay,
       weekdays: weekdays ?? this.weekdays,
       sortOrder: sortOrder ?? this.sortOrder,
+      sortMode: sortMode ?? this.sortMode,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1025,6 +1067,9 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (sortMode.present) {
+      map['sort_mode'] = Variable<int>(sortMode.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -1046,6 +1091,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
           ..write('toDay: $toDay, ')
           ..write('weekdays: $weekdays, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('sortMode: $sortMode, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1870,6 +1916,7 @@ typedef $$ViewRecordsTableCreateCompanionBuilder =
       Value<String?> toDay,
       Value<String> weekdays,
       Value<int> sortOrder,
+      Value<int> sortMode,
       Value<int> createdAt,
       Value<int> rowid,
     });
@@ -1884,6 +1931,7 @@ typedef $$ViewRecordsTableUpdateCompanionBuilder =
       Value<String?> toDay,
       Value<String> weekdays,
       Value<int> sortOrder,
+      Value<int> sortMode,
       Value<int> createdAt,
       Value<int> rowid,
     });
@@ -1962,6 +2010,11 @@ class $$ViewRecordsTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortMode => $composableBuilder(
+    column: $table.sortMode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2050,6 +2103,11 @@ class $$ViewRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get sortMode => $composableBuilder(
+    column: $table.sortMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -2093,6 +2151,9 @@ class $$ViewRecordsTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get sortMode =>
+      $composableBuilder(column: $table.sortMode, builder: (column) => column);
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -2160,6 +2221,7 @@ class $$ViewRecordsTableTableManager
                 Value<String?> toDay = const Value.absent(),
                 Value<String> weekdays = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<int> sortMode = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ViewRecordsCompanion(
@@ -2172,6 +2234,7 @@ class $$ViewRecordsTableTableManager
                 toDay: toDay,
                 weekdays: weekdays,
                 sortOrder: sortOrder,
+                sortMode: sortMode,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -2186,6 +2249,7 @@ class $$ViewRecordsTableTableManager
                 Value<String?> toDay = const Value.absent(),
                 Value<String> weekdays = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<int> sortMode = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ViewRecordsCompanion.insert(
@@ -2198,6 +2262,7 @@ class $$ViewRecordsTableTableManager
                 toDay: toDay,
                 weekdays: weekdays,
                 sortOrder: sortOrder,
+                sortMode: sortMode,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

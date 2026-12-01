@@ -492,5 +492,10 @@
   "@importPreviewEvents": { "placeholders": { "count": { "type": "int" } } },
   "trashDaysLeft": "Auto-deletes in {days} days",
   "@trashDaysLeft": { "placeholders": { "days": { "type": "int" } } },
-  "trashExpired": "Will be deleted soon"
+  "trashExpired": "Will be deleted soon",
+  "sortLabel": "Sort",
+  "sortByDay": "Entry date",
+  "sortByCreated": "Created",
+  "sortByUpdated": "Updated",
+  "sortByLength": "Length"
 }
