@@ -15,7 +15,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Roost'), findsOneWidget);
-    expect(find.text('1.0.0+1'), findsWidgets);
+    expect(find.text('0.1'), findsWidgets);
     expect(find.text('MIT License'), findsOneWidget);
     expect(find.text('whynbnb/roost'), findsOneWidget);
 

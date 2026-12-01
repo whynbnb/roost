@@ -129,6 +129,13 @@ tool/generate_icons.sh
 - Windows 多尺寸 `app_icon.ico`
 - 供 Linux 打包使用的 `linux/roost.png`
 
+README 顶部图标（`docs/assets/icon.png`）单独生成，是裁剪干净、四角透明的圆角方块：
+
+```sh
+swift tool/generate_readme_icon.swift
+sips -Z 256 docs/assets/icon.png --out docs/assets/icon.png
+```
+
 ## 新增功能开关
 
 1. 在 `lib/data/features.dart` 增加一个 `FeatureDef`；

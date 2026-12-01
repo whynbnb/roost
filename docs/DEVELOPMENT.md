@@ -134,6 +134,14 @@ This requires macOS (AppKit/CoreGraphics) and produces:
 - Windows multi-size `app_icon.ico`
 - `linux/roost.png` for packaging
 
+The README header icon (`docs/assets/icon.png`) is generated separately as a
+tightly cropped rounded tile with transparent corners:
+
+```sh
+swift tool/generate_readme_icon.swift
+sips -Z 256 docs/assets/icon.png --out docs/assets/icon.png
+```
+
 ## Adding a feature flag
 
 1. Add a `FeatureDef` in `lib/data/features.dart`;

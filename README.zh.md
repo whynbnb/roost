@@ -1,6 +1,20 @@
-# Roost 思栖
+<p align="center">
+  <img src="docs/assets/icon.png" width="128" height="128" alt="Roost icon">
+</p>
 
-[English](README.md) · **简体中文**
+<h1 align="center">Roost 思栖</h1>
+
+<p align="center">
+  <a href="README.md">English</a> · <b>简体中文</b>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3DA639"></a>
+  <img alt="Dart 3" src="https://img.shields.io/badge/Dart-3-0175C2?logo=dart&logoColor=white">
+  <img alt="Flutter 3" src="https://img.shields.io/badge/Flutter-3-02569B?logo=flutter&logoColor=white">
+</p>
+
+> Vibe Coding而成（DeepSeek V4.1 Flash / OpenCode）
 
 Roost 是一个用 Flutter 构建的本地优先思绪与笔记应用。每个空间都是一个
 独立完整的 SQLite 数据库，思绪、标签、日历、附件和设置都保存在本机，
