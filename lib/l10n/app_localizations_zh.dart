@@ -1140,4 +1140,92 @@ class AppLocalizationsZh extends AppLocalizations {
   String searchInSpace(String name) {
     return '在「$name」中搜索';
   }
+
+  @override
+  String get backupSection => '备份与恢复';
+
+  @override
+  String get backupNow => '立即备份';
+
+  @override
+  String get backupAuto => '每日自动备份';
+
+  @override
+  String get backupAutoHint => '启动时若距上次备份超过 24 小时，自动备份一次';
+
+  @override
+  String lastBackup(String time) {
+    return '上次备份：$time';
+  }
+
+  @override
+  String get noBackups => '还没有备份';
+
+  @override
+  String get backupDone => '备份完成';
+
+  @override
+  String get backupFailed => '备份失败';
+
+  @override
+  String get backupRestore => '从备份恢复';
+
+  @override
+  String get backupRestoreBody => '将把备份中的库与思绪合并导入，重复条目会自动跳过。';
+
+  @override
+  String backupRestored(int count) {
+    return '已恢复 $count 条思绪';
+  }
+
+  @override
+  String get backupDelete => '删除备份';
+
+  @override
+  String get backupDeleteBody => '删除这份备份文件？';
+
+  @override
+  String get backupFolder => '备份位置';
+
+  @override
+  String get backupKeepHint => '最多保留 10 份备份';
+
+  @override
+  String get backupListTitle => '选择备份';
+
+  @override
+  String get exportSpace => '导出此库';
+
+  @override
+  String get importSpace => '导入到此库';
+
+  @override
+  String exportSpaceDone(String name) {
+    return '已导出「$name」';
+  }
+
+  @override
+  String importSpaceBody(String name) {
+    return '把备份导入「$name」？重复条目会自动跳过。';
+  }
+
+  @override
+  String importSpaceDone(int count) {
+    return '已导入 $count 条';
+  }
+
+  @override
+  String get recoverMeta => '尝试重建管理库';
+
+  @override
+  String get recoverMetaBody => '扫描本机现有的子库文件并重建管理库，不会删除任何思绪。';
+
+  @override
+  String get recoverMetaDone => '管理库已重建';
+
+  @override
+  String get recoverFromBackup => '从备份文件恢复';
+
+  @override
+  String get recoverDone => '恢复完成';
 }

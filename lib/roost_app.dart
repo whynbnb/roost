@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'data/backup.dart';
+import 'data/data_io.dart';
 import 'data/database_provider.dart';
 import 'l10n/app_localizations.dart';
 import 'pages/calendar_page.dart';
@@ -39,6 +43,10 @@ class _RoostAppState extends State<RoostApp> {
       await appDb.purgeExpiredTrash();
     } catch (_) {
       // 清理失败不阻塞启动
+    }
+    if (!DataStore.instance.corrupted) {
+      // 每日自动备份：失败不阻塞启动
+      await BackupService.instance.maybeAutoBackup();
     }
   }
 
@@ -265,6 +273,86 @@ class _CorruptedDataView extends StatelessWidget {
     DataStore.instance.setCorrupted(false);
   }
 
+  Future<void> _rebuildMeta(BuildContext context) async {
+    final l = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.recoverMeta),
+        content: Text(l.recoverMetaBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.recoverMeta),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await DataStore.instance.recoverFromFiles();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(DataStore.instance.corrupted
+              ? l.opFailed
+              : l.recoverMetaDone),
+        ),
+      );
+    }
+  }
+
+  Future<void> _restoreBackup(BuildContext context) async {
+    final l = AppLocalizations.of(context)!;
+    final content = await pickAndReadJson();
+    if (content == null || !context.mounted) return;
+    Map<String, dynamic> data;
+    try {
+      final decoded = jsonDecode(content);
+      if (decoded is! Map || decoded['app'] != 'roost') {
+        throw const FormatException();
+      }
+      data = Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.importInvalid)));
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.recoverFromBackup),
+        content: Text(l.backupRestoreBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.restore),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await DataStore.instance.restoreFromBackupData(data);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.recoverDone)));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.opFailed)));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -292,6 +380,18 @@ class _CorruptedDataView extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 24),
+                OutlinedButton.icon(
+                  onPressed: () => _rebuildMeta(context),
+                  icon: const Icon(Icons.build_outlined),
+                  label: Text(l.recoverMeta),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => _restoreBackup(context),
+                  icon: const Icon(Icons.restore_outlined),
+                  label: Text(l.recoverFromBackup),
+                ),
+                const SizedBox(height: 16),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: scheme.error),
                   onPressed: () => _clearData(context),

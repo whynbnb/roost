@@ -550,6 +550,69 @@ class DataStore extends ChangeNotifier {
     }
   }
 
+  /// 管理库损坏或丢失时：扫描本机子库文件并重建注册表。
+  /// 只重写 roost-meta，不删除任何子库文件。
+  Future<void> recoverFromFiles() async {
+    try {
+      await closeAll();
+    } catch (_) {}
+    corrupted = false;
+    ready = false;
+    _meta = null;
+    try {
+      if (!kIsWeb) await deleteDataFiles('roost-meta');
+    } catch (_) {}
+    try {
+      await metaDb.isHealthy();
+      final existing = await metaDb.select(metaDb.spaceRecords).get();
+      if (existing.isEmpty) {
+        final files = await listDataFiles();
+        if (files.isEmpty) {
+          await _seedMeta();
+        } else {
+          String? firstId;
+          for (var i = 0; i < files.length; i++) {
+            final file = files[i];
+            final id = _newId();
+            firstId ??= id;
+            final suffix = file.replaceFirst('roost-space-', '');
+            final name = file == 'roost-space-default'
+                ? (seedUseChinese ? '默认' : 'Default')
+                : (seedUseChinese ? '恢复的库 $suffix' : 'Recovered $suffix');
+            await metaDb.into(metaDb.spaceRecords).insert(
+                  SpaceRecordsCompanion.insert(
+                    id: id,
+                    name: name,
+                    file: file,
+                    sortOrder: Value(i),
+                  ),
+                );
+          }
+          await _insertView(RoostView(
+            id: 'all',
+            name: seedUseChinese ? '全部' : 'All',
+            builtin: true,
+          ));
+          await metaDb.setSetting(_activeSpaceSetting, firstId!);
+          await metaDb.setSetting(_activeViewSetting, 'all');
+        }
+      }
+      await _refreshFromMeta();
+      await activeDb.isHealthy();
+      ready = true;
+    } catch (_) {
+      ready = true;
+      corrupted = true;
+    }
+    notifyListeners();
+  }
+
+  /// 从备份 JSON 恢复：先重建管理库，再合并导入
+  Future<int> restoreFromBackupData(Map<String, dynamic> data) async {
+    await recoverFromFiles();
+    return importAll(data);
+  }
+
   /// 清空全部空间与日历（保留空间/视图结构），恢复预设心情
   Future<void> resetAllData() async {
     for (final meta in spaces) {

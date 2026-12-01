@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../data/data_io.dart';
 import '../data/database_provider.dart';
 import '../data/spaces.dart';
 import '../data/views.dart';
@@ -88,6 +91,79 @@ class SpacesPage extends StatelessWidget {
       ),
     );
     if (ok == true) await store.deleteSpace(space.id);
+  }
+
+  Future<void> _exportSpace(BuildContext context, SpaceMeta space) async {
+    final l = AppLocalizations.of(context)!;
+    try {
+      final db = DataStore.instance.handleFor(space.id).db;
+      final content = jsonEncode(await db.exportData());
+      final ok = await saveJsonToFile(content);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ok ? l.exportSpaceDone(space.name) : l.exportUnsupported),
+        ),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.opFailed)));
+      }
+    }
+  }
+
+  Future<void> _importSpace(BuildContext context, SpaceMeta space) async {
+    final l = AppLocalizations.of(context)!;
+    final content = await pickAndReadJson();
+    if (content == null || !context.mounted) return;
+    Map<String, dynamic> data;
+    try {
+      final decoded = jsonDecode(content);
+      if (decoded is! Map ||
+          decoded['app'] != 'roost' ||
+          decoded['thoughts'] is! List) {
+        throw const FormatException();
+      }
+      data = Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.importInvalid)));
+      }
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.importSpace),
+        content: Text(l.importSpaceBody(space.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.importSpace),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      final count =
+          await DataStore.instance.handleFor(space.id).db.importData(data);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.importSpaceDone(count))));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.opFailed)));
+      }
+    }
   }
 
   Future<void> _createView(BuildContext context) async {
@@ -219,12 +295,24 @@ class SpacesPage extends StatelessWidget {
                               _renameSpace(context, space);
                             } else if (value == 'delete') {
                               _deleteSpace(context, space);
+                            } else if (value == 'export') {
+                              _exportSpace(context, space);
+                            } else if (value == 'import') {
+                              _importSpace(context, space);
                             }
                           },
                           itemBuilder: (context) => [
                             PopupMenuItem(
                               value: 'rename',
                               child: Text(l.renameSpace),
+                            ),
+                            PopupMenuItem(
+                              value: 'export',
+                              child: Text(l.exportSpace),
+                            ),
+                            PopupMenuItem(
+                              value: 'import',
+                              child: Text(l.importSpace),
                             ),
                             PopupMenuItem(
                               value: 'delete',

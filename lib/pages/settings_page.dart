@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
+import '../data/backup.dart';
 import '../data/database_provider.dart';
 import '../data/data_io.dart';
 import '../data/tag_presets.dart';
@@ -623,6 +625,7 @@ class _SettingsPageState extends State<SettingsPage>
                 MaterialPageRoute(builder: (_) => const ArchiveTrashPage()),
               ),
             ),
+            const _BackupSection(),
             ListTile(
               leading: const Icon(Icons.save_alt_outlined),
               title: Text(l.exportData),
@@ -655,5 +658,222 @@ class _SettingsPageState extends State<SettingsPage>
         ),
       ),
     ]);
+  }
+}
+
+/// 备份与恢复：自动备份开关、立即备份、备份列表（恢复/删除/位置）
+class _BackupSection extends StatefulWidget {
+  const _BackupSection();
+
+  @override
+  State<_BackupSection> createState() => _BackupSectionState();
+}
+
+class _BackupSectionState extends State<_BackupSection> {
+  bool _auto = true;
+  bool _busy = false;
+  List<BackupEntry> _backups = const [];
+  String? _dir;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final auto = await BackupService.instance.autoBackupEnabled();
+    final backups = await BackupService.instance.list();
+    final dir = await BackupService.instance.directoryPath();
+    if (!mounted) return;
+    setState(() {
+      _auto = auto;
+      _backups = backups;
+      _dir = dir;
+    });
+  }
+
+  String _time(BuildContext context, DateTime t) => DateFormat.yMMMd(
+        Localizations.localeOf(context).toString(),
+      ).add_Hm().format(t);
+
+  String _size(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  Future<void> _backupNow(BuildContext context) async {
+    final l = AppLocalizations.of(context)!;
+    setState(() => _busy = true);
+    final entry = await BackupService.instance.create();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (entry == null) {
+      _snack(context, l.backupFailed);
+      return;
+    }
+    await _load();
+    if (mounted) _snack(context, l.backupDone);
+  }
+
+  Future<void> _showRestoreList(BuildContext context) async {
+    final l = AppLocalizations.of(context)!;
+    await _load();
+    if (!mounted) return;
+    if (_backups.isEmpty) {
+      _snack(context, l.noBackups);
+      return;
+    }
+    final picked = await showModalBottomSheet<BackupEntry>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  l.backupListTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final b in _backups)
+                    ListTile(
+                      leading: const Icon(Icons.archive_outlined),
+                      title: Text(_time(context, b.time)),
+                      subtitle: Text(
+                        '${_size(b.bytes)} · ${b.name}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: l.backupDelete,
+                        onPressed: () async {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: Text(l.backupDelete),
+                              content: Text(l.backupDeleteBody),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.pop(context, false),
+                                  child: Text(l.cancel),
+                                ),
+                                FilledButton(
+                                  onPressed: () =>
+                                      Navigator.pop(context, true),
+                                  child: Text(l.backupDelete),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok == true) {
+                            await BackupService.instance.delete(b);
+                            if (context.mounted) Navigator.pop(context);
+                          }
+                        },
+                      ),
+                      onTap: () => Navigator.pop(context, b),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.backupRestore),
+        content: Text(l.backupRestoreBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.restore),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      final count = await BackupService.instance.restore(picked);
+      if (context.mounted) {
+        _snack(context, l.backupRestored(count));
+      }
+    } catch (_) {
+      if (context.mounted) _snack(context, l.opFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return Column(
+      children: [
+        SwitchListTile(
+          secondary: const Icon(Icons.backup_outlined),
+          title: Text(l.backupAuto),
+          subtitle: Text(
+            _backups.isEmpty
+                ? l.backupAutoHint
+                : l.lastBackup(_time(context, _backups.first.time)),
+          ),
+          value: _auto,
+          onChanged: (v) async {
+            setState(() => _auto = v);
+            await BackupService.instance.setAutoBackup(v);
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.cloud_upload_outlined),
+          title: Text(l.backupNow),
+          trailing: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          onTap: _busy ? null : () => _backupNow(context),
+        ),
+        ListTile(
+          leading: const Icon(Icons.restore_outlined),
+          title: Text(l.backupRestore),
+          subtitle: Text(l.backupKeepHint),
+          trailing: _backups.isEmpty
+              ? null
+              : Text('${_backups.length}'),
+          onTap: () => _showRestoreList(context),
+        ),
+        if (_dir != null)
+          ListTile(
+            leading: const Icon(Icons.folder_open_outlined),
+            title: Text(l.backupFolder),
+            subtitle: Text(
+              _dir!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+    );
   }
 }

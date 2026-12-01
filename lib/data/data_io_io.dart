@@ -46,6 +46,28 @@ Future<bool> deleteDataFiles(String dbName) async {
   return deleted;
 }
 
+/// 列出本机存在的子库文件名（不含 .sqlite 后缀），用于重建管理库
+Future<List<String>> listDataFiles({String prefix = 'roost-space-'}) async {
+  final names = <String>{};
+  final dirs = <Directory?>[
+    await _safe(() => getApplicationDocumentsDirectory()),
+    await _safe(() => getApplicationSupportDirectory()),
+  ];
+  for (final dir in dirs) {
+    if (dir == null) continue;
+    try {
+      if (!await dir.exists()) continue;
+      await for (final entity in dir.list()) {
+        if (entity is! File) continue;
+        final name = entity.path.split(Platform.pathSeparator).last;
+        if (!name.startsWith(prefix) || !name.endsWith('.sqlite')) continue;
+        names.add(name.substring(0, name.length - '.sqlite'.length));
+      }
+    } catch (_) {}
+  }
+  return names.toList()..sort();
+}
+
 Future<Directory?> _safe(Future<Directory?> Function() fn) async {
   try {
     return await fn();

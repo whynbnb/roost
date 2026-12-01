@@ -1180,4 +1180,94 @@ class AppLocalizationsEn extends AppLocalizations {
   String searchInSpace(String name) {
     return 'Search in \"$name\"';
   }
+
+  @override
+  String get backupSection => 'Backup & restore';
+
+  @override
+  String get backupNow => 'Back up now';
+
+  @override
+  String get backupAuto => 'Daily auto backup';
+
+  @override
+  String get backupAutoHint => 'Backs up once per day when the app starts';
+
+  @override
+  String lastBackup(String time) {
+    return 'Last backup: $time';
+  }
+
+  @override
+  String get noBackups => 'No backups yet';
+
+  @override
+  String get backupDone => 'Backup complete';
+
+  @override
+  String get backupFailed => 'Backup failed';
+
+  @override
+  String get backupRestore => 'Restore from backup';
+
+  @override
+  String get backupRestoreBody =>
+      'Merges spaces and thoughts from the backup; duplicates are skipped.';
+
+  @override
+  String backupRestored(int count) {
+    return 'Restored $count thoughts';
+  }
+
+  @override
+  String get backupDelete => 'Delete backup';
+
+  @override
+  String get backupDeleteBody => 'Delete this backup file?';
+
+  @override
+  String get backupFolder => 'Backup location';
+
+  @override
+  String get backupKeepHint => 'Keeps up to 10 backups';
+
+  @override
+  String get backupListTitle => 'Choose a backup';
+
+  @override
+  String get exportSpace => 'Export this space';
+
+  @override
+  String get importSpace => 'Import into this space';
+
+  @override
+  String exportSpaceDone(String name) {
+    return 'Exported \"$name\"';
+  }
+
+  @override
+  String importSpaceBody(String name) {
+    return 'Import the backup into \"$name\"? Duplicates are skipped.';
+  }
+
+  @override
+  String importSpaceDone(int count) {
+    return 'Imported $count thoughts';
+  }
+
+  @override
+  String get recoverMeta => 'Rebuild management database';
+
+  @override
+  String get recoverMetaBody =>
+      'Scans existing space files and rebuilds the registry. No thoughts are deleted.';
+
+  @override
+  String get recoverMetaDone => 'Management database rebuilt';
+
+  @override
+  String get recoverFromBackup => 'Restore from a backup file';
+
+  @override
+  String get recoverDone => 'Restore complete';
 }

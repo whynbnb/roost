@@ -2227,6 +2227,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search in \"{name}\"'**
   String searchInSpace(String name);
+
+  /// No description provided for @backupSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & restore'**
+  String get backupSection;
+
+  /// No description provided for @backupNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get backupNow;
+
+  /// No description provided for @backupAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily auto backup'**
+  String get backupAuto;
+
+  /// No description provided for @backupAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Backs up once per day when the app starts'**
+  String get backupAutoHint;
+
+  /// No description provided for @lastBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup: {time}'**
+  String lastBackup(String time);
+
+  /// No description provided for @noBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'No backups yet'**
+  String get noBackups;
+
+  /// No description provided for @backupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup complete'**
+  String get backupDone;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup failed'**
+  String get backupFailed;
+
+  /// No description provided for @backupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get backupRestore;
+
+  /// No description provided for @backupRestoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Merges spaces and thoughts from the backup; duplicates are skipped.'**
+  String get backupRestoreBody;
+
+  /// No description provided for @backupRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored {count} thoughts'**
+  String backupRestored(int count);
+
+  /// No description provided for @backupDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete backup'**
+  String get backupDelete;
+
+  /// No description provided for @backupDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this backup file?'**
+  String get backupDeleteBody;
+
+  /// No description provided for @backupFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup location'**
+  String get backupFolder;
+
+  /// No description provided for @backupKeepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps up to 10 backups'**
+  String get backupKeepHint;
+
+  /// No description provided for @backupListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a backup'**
+  String get backupListTitle;
+
+  /// No description provided for @exportSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Export this space'**
+  String get exportSpace;
+
+  /// No description provided for @importSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Import into this space'**
+  String get importSpace;
+
+  /// No description provided for @exportSpaceDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported \"{name}\"'**
+  String exportSpaceDone(String name);
+
+  /// No description provided for @importSpaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Import the backup into \"{name}\"? Duplicates are skipped.'**
+  String importSpaceBody(String name);
+
+  /// No description provided for @importSpaceDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} thoughts'**
+  String importSpaceDone(int count);
+
+  /// No description provided for @recoverMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebuild management database'**
+  String get recoverMeta;
+
+  /// No description provided for @recoverMetaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scans existing space files and rebuilds the registry. No thoughts are deleted.'**
+  String get recoverMetaBody;
+
+  /// No description provided for @recoverMetaDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Management database rebuilt'**
+  String get recoverMetaDone;
+
+  /// No description provided for @recoverFromBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from a backup file'**
+  String get recoverFromBackup;
+
+  /// No description provided for @recoverDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore complete'**
+  String get recoverDone;
 }
 
 class _AppLocalizationsDelegate

@@ -4,3 +4,6 @@ Future<String?> pickAndReadJson() async => null;
 Future<bool> saveJsonToFile(String content) async => false;
 
 Future<bool> deleteDataFiles(String dbName) async => false;
+
+Future<List<String>> listDataFiles({String prefix = 'roost-space-'}) async =>
+    const [];
