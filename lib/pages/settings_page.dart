@@ -90,6 +90,34 @@ Future<void> _exportData(BuildContext context) async {
   }
 }
 
+Future<void> _cleanOrphans(BuildContext context) async {
+  final l = AppLocalizations.of(context)!;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l.cleanOrphans),
+      content: Text(l.cleanOrphansBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l.cleanOrphans),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    final count = await DataStore.instance.cleanupOrphanAttachments();
+    if (context.mounted) _snack(context, l.cleanOrphansDone(count));
+  } catch (_) {
+    if (context.mounted) _snack(context, l.opFailed);
+  }
+}
+
 Future<void> _exportFormatted(BuildContext context, {required bool csv}) async {
   final l = AppLocalizations.of(context)!;
   try {
@@ -722,6 +750,11 @@ class _SettingsPageState extends State<SettingsPage>
               leading: const Icon(Icons.download_outlined),
               title: Text(l.importData),
               onTap: () => _importData(context),
+            ),
+            ListTile(
+              leading: const Icon(Icons.cleaning_services_outlined),
+              title: Text(l.cleanOrphans),
+              onTap: () => _cleanOrphans(context),
             ),
             ListTile(
               leading: const Icon(Icons.restart_alt_outlined),

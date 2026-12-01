@@ -353,4 +353,23 @@ void main() {
 
     await store.closeAll();
   });
+
+  test('标签合并迁移关联并删除源标签', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
+    await store.init();
+    final db = store.activeDb;
+    final thoughtId = await db.insertThought(content: '合并测试', day: '2026-07-01');
+    final a = await db.getOrCreateTag('旧标签');
+    final b = await db.getOrCreateTag('新标签');
+    await db.setThoughtNormalTags(thoughtId, ['旧标签']);
+
+    final moved = await db.mergeTag(a.id, b.id);
+    expect(moved, 1);
+    final tags = await db.tagsFor(thoughtId);
+    expect(tags.map((t) => t.tag.name), ['新标签']);
+    expect(await db.tagByName('旧标签'), isNull);
+
+    await store.closeAll();
+  });
 }

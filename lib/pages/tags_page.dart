@@ -1060,6 +1060,65 @@ class TagDetailPage extends StatelessWidget {
               ],
             ),
             actions: [
+              if (current.category == null)
+                IconButton(
+                  icon: const Icon(Icons.merge_type),
+                  tooltip: l.mergeTag,
+                  onPressed: () async {
+                    final all = await appDb.watchTagsWithCount().first;
+                    final candidates = all
+                        .where((t) =>
+                            t.category == null && t.tag.id != current.tag.id)
+                        .toList();
+                    if (!context.mounted) return;
+                    if (candidates.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l.tagsEmpty)),
+                      );
+                      return;
+                    }
+                    final target = await showDialog<TagWithCount>(
+                      context: context,
+                      builder: (context) => SimpleDialog(
+                        title: Text(l.mergeInto),
+                        children: [
+                          for (final t in candidates)
+                            SimpleDialogOption(
+                              onPressed: () => Navigator.pop(context, t),
+                              child: Text('#${t.tag.name}'),
+                            ),
+                        ],
+                      ),
+                    );
+                    if (target == null || !context.mounted) return;
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text(l.mergeTag),
+                        content: Text(l.mergeTagBody(
+                            current.tag.name, target.tag.name)),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: Text(l.cancel),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            child: Text(l.mergeTag),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (ok != true) return;
+                    final count =
+                        await appDb.mergeTag(tagId, target.tag.id);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l.mergeDone(count))),
+                    );
+                    Navigator.pop(context);
+                  },
+                ),
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
                 // 编辑按钮必须用最新 tag 对象，否则保存后重开会显示旧值

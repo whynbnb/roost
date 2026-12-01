@@ -726,6 +726,17 @@ class DataStore extends ChangeNotifier {
     return importAll(data);
   }
 
+  /// 跨库清理孤立附件，返回清理数量
+  Future<int> cleanupOrphanAttachments() async {
+    var total = 0;
+    for (final meta in spaces) {
+      try {
+        total += await handleFor(meta.id).db.cleanupOrphanAttachments();
+      } catch (_) {}
+    }
+    return total;
+  }
+
   /// 清空全部空间与日历（保留空间/视图结构），恢复预设心情
   Future<void> resetAllData() async {
     for (final meta in spaces) {

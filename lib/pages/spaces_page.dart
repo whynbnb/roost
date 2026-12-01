@@ -9,6 +9,13 @@ import '../data/spaces.dart';
 import '../data/views.dart';
 import '../l10n/app_localizations.dart';
 
+String _formatBytes(int bytes) {
+  if (bytes <= 0) return '0 B';
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
 String _createdAtText(BuildContext context, int ms) {
   if (ms <= 0) return '';
   final locale = Localizations.localeOf(context).toString();
@@ -111,6 +118,25 @@ class SpacesPage extends StatelessWidget {
             .showSnackBar(SnackBar(content: Text(l.opFailed)));
       }
     }
+  }
+
+  Future<void> _showSpaceSize(BuildContext context, SpaceMeta space) async {
+    final l = AppLocalizations.of(context)!;
+    final bytes = await dataFileSize(space.file);
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.storageUsage),
+        content: Text(l.storageUsageBody(space.name, _formatBytes(bytes))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.confirm),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _importSpace(BuildContext context, SpaceMeta space) async {
@@ -299,6 +325,8 @@ class SpacesPage extends StatelessWidget {
                               _exportSpace(context, space);
                             } else if (value == 'import') {
                               _importSpace(context, space);
+                            } else if (value == 'size') {
+                              _showSpaceSize(context, space);
                             }
                           },
                           itemBuilder: (context) => [
@@ -313,6 +341,10 @@ class SpacesPage extends StatelessWidget {
                             PopupMenuItem(
                               value: 'import',
                               child: Text(l.importSpace),
+                            ),
+                            PopupMenuItem(
+                              value: 'size',
+                              child: Text(l.storageUsage),
                             ),
                             PopupMenuItem(
                               value: 'delete',

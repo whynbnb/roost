@@ -2629,6 +2629,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export CSV'**
   String get exportCsv;
+
+  /// No description provided for @mergeTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge tag'**
+  String get mergeTag;
+
+  /// No description provided for @mergeInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge into'**
+  String get mergeInto;
+
+  /// No description provided for @mergeTagBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Move every thought from \"{source}\" into \"{target}\", then delete \"{source}\".'**
+  String mergeTagBody(String source, String target);
+
+  /// No description provided for @mergeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged {count} thoughts'**
+  String mergeDone(int count);
+
+  /// No description provided for @cleanOrphans.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean orphan attachments'**
+  String get cleanOrphans;
+
+  /// No description provided for @cleanOrphansBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletes attachment records and blobs that no longer belong to any thought.'**
+  String get cleanOrphansBody;
+
+  /// No description provided for @cleanOrphansDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaned {count} items'**
+  String cleanOrphansDone(int count);
+
+  /// No description provided for @storageUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage usage'**
+  String get storageUsage;
+
+  /// No description provided for @storageUsageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" uses {size}'**
+  String storageUsageBody(String name, String size);
 }
 
 class _AppLocalizationsDelegate

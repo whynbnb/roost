@@ -1400,4 +1400,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportCsv => 'Export CSV';
+
+  @override
+  String get mergeTag => 'Merge tag';
+
+  @override
+  String get mergeInto => 'Merge into';
+
+  @override
+  String mergeTagBody(String source, String target) {
+    return 'Move every thought from \"$source\" into \"$target\", then delete \"$source\".';
+  }
+
+  @override
+  String mergeDone(int count) {
+    return 'Merged $count thoughts';
+  }
+
+  @override
+  String get cleanOrphans => 'Clean orphan attachments';
+
+  @override
+  String get cleanOrphansBody =>
+      'Deletes attachment records and blobs that no longer belong to any thought.';
+
+  @override
+  String cleanOrphansDone(int count) {
+    return 'Cleaned $count items';
+  }
+
+  @override
+  String get storageUsage => 'Storage usage';
+
+  @override
+  String storageUsageBody(String name, String size) {
+    return '\"$name\" uses $size';
+  }
 }

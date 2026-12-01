@@ -1357,4 +1357,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get exportCsv => '导出 CSV';
+
+  @override
+  String get mergeTag => '合并标签';
+
+  @override
+  String get mergeInto => '合并到';
+
+  @override
+  String mergeTagBody(String source, String target) {
+    return '把「$source」下的全部思绪并入「$target」，然后删除「$source」。';
+  }
+
+  @override
+  String mergeDone(int count) {
+    return '已合并 $count 条';
+  }
+
+  @override
+  String get cleanOrphans => '清理孤立附件';
+
+  @override
+  String get cleanOrphansBody => '删除数据库中已无归属的附件与附件数据，不会影响现有思绪。';
+
+  @override
+  String cleanOrphansDone(int count) {
+    return '已清理 $count 项';
+  }
+
+  @override
+  String get storageUsage => '查看占用';
+
+  @override
+  String storageUsageBody(String name, String size) {
+    return '「$name」占用 $size';
+  }
 }

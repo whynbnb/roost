@@ -443,5 +443,18 @@
   "widthMedium": "中",
   "widthWide": "宽",
   "exportMarkdown": "导出 Markdown",
-  "exportCsv": "导出 CSV"
+  "exportCsv": "导出 CSV",
+  "mergeTag": "合并标签",
+  "mergeInto": "合并到",
+  "mergeTagBody": "把「{source}」下的全部思绪并入「{target}」，然后删除「{source}」。",
+  "@mergeTagBody": { "placeholders": { "source": { "type": "String" }, "target": { "type": "String" } } },
+  "mergeDone": "已合并 {count} 条",
+  "@mergeDone": { "placeholders": { "count": { "type": "int" } } },
+  "cleanOrphans": "清理孤立附件",
+  "cleanOrphansBody": "删除数据库中已无归属的附件与附件数据，不会影响现有思绪。",
+  "cleanOrphansDone": "已清理 {count} 项",
+  "@cleanOrphansDone": { "placeholders": { "count": { "type": "int" } } },
+  "storageUsage": "查看占用",
+  "storageUsageBody": "「{name}」占用 {size}",
+  "@storageUsageBody": { "placeholders": { "name": { "type": "String" }, "size": { "type": "String" } } }
 }

@@ -1624,6 +1624,43 @@ class ThoughtsDb extends _$ThoughtsDb {
     );
   }
 
+  /// 把 source 标签下的思绪全部并入 target，然后删除 source
+  Future<int> mergeTag(int sourceId, int targetId) async {
+    if (sourceId == targetId) return 0;
+    var moved = 0;
+    await transaction(() async {
+      final joins = await (select(thoughtTags)
+            ..where((t) => t.tagId.equals(sourceId)))
+          .get();
+      for (final j in joins) {
+        await into(thoughtTags).insert(
+          ThoughtTagsCompanion.insert(
+            thoughtId: j.thoughtId,
+            tagId: targetId,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+        moved++;
+      }
+      await (delete(thoughtTags)..where((t) => t.tagId.equals(sourceId))).go();
+      await (delete(tags)..where((t) => t.id.equals(sourceId))).go();
+    });
+    return moved;
+  }
+
+  /// 清理由历史遗留/异常写入造成的孤立附件与附件数据
+  Future<int> cleanupOrphanAttachments() async {
+    final orphanAttachments = await customUpdate(
+      'DELETE FROM attachments '
+      'WHERE thought_id NOT IN (SELECT id FROM thoughts)',
+    );
+    final orphanBlobs = await customUpdate(
+      'DELETE FROM attachment_blobs '
+      'WHERE attachment_id NOT IN (SELECT id FROM attachments)',
+    );
+    return orphanAttachments + orphanBlobs;
+  }
+
   Future<void> setThoughtNormalTags(int thoughtId, List<String> names) async {
     await transaction(() async {
       final normalIds = await (select(tags)

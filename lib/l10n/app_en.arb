@@ -450,5 +450,18 @@
   "widthMedium": "Medium",
   "widthWide": "Wide",
   "exportMarkdown": "Export Markdown",
-  "exportCsv": "Export CSV"
+  "exportCsv": "Export CSV",
+  "mergeTag": "Merge tag",
+  "mergeInto": "Merge into",
+  "mergeTagBody": "Move every thought from \"{source}\" into \"{target}\", then delete \"{source}\".",
+  "@mergeTagBody": { "placeholders": { "source": { "type": "String" }, "target": { "type": "String" } } },
+  "mergeDone": "Merged {count} thoughts",
+  "@mergeDone": { "placeholders": { "count": { "type": "int" } } },
+  "cleanOrphans": "Clean orphan attachments",
+  "cleanOrphansBody": "Deletes attachment records and blobs that no longer belong to any thought.",
+  "cleanOrphansDone": "Cleaned {count} items",
+  "@cleanOrphansDone": { "placeholders": { "count": { "type": "int" } } },
+  "storageUsage": "Storage usage",
+  "storageUsageBody": "\"{name}\" uses {size}",
+  "@storageUsageBody": { "placeholders": { "name": { "type": "String" }, "size": { "type": "String" } } }
 }

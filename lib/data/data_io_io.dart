@@ -24,6 +24,25 @@ Future<bool> saveJsonToFile(String content) async {
   return true;
 }
 
+/// 某个库的磁盘占用（sqlite + wal + shm），无法读取返回 0
+Future<int> dataFileSize(String dbName) async {
+  var total = 0;
+  final dirs = <Directory?>[
+    await _safe(() => getApplicationDocumentsDirectory()),
+    await _safe(() => getApplicationSupportDirectory()),
+  ];
+  for (final dir in dirs) {
+    if (dir == null) continue;
+    for (final suffix in ['', '-wal', '-shm']) {
+      try {
+        final f = File('${dir.path}/$dbName.sqlite$suffix');
+        if (await f.exists()) total += await f.length();
+      } catch (_) {}
+    }
+  }
+  return total;
+}
+
 /// 保存任意文本文件（取消返回 false）
 Future<bool> saveTextToFile(String content, String suggestedName) async {
   final location = await getSaveLocation(suggestedName: suggestedName);
