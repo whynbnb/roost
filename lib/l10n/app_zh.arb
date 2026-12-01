@@ -482,5 +482,8 @@
   "importPreviewComments": "评论：{count} 条",
   "@importPreviewComments": { "placeholders": { "count": { "type": "int" } } },
   "importPreviewEvents": "日历事件：{count} 个",
-  "@importPreviewEvents": { "placeholders": { "count": { "type": "int" } } }
+  "@importPreviewEvents": { "placeholders": { "count": { "type": "int" } } },
+  "trashDaysLeft": "还剩 {days} 天自动清除",
+  "@trashDaysLeft": { "placeholders": { "days": { "type": "int" } } },
+  "trashExpired": "即将自动清除"
 }

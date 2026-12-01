@@ -2797,6 +2797,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Calendar events: {count}'**
   String importPreviewEvents(int count);
+
+  /// No description provided for @trashDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-deletes in {days} days'**
+  String trashDaysLeft(int days);
+
+  /// No description provided for @trashExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be deleted soon'**
+  String get trashExpired;
 }
 
 class _AppLocalizationsDelegate

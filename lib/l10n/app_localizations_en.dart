@@ -1507,4 +1507,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String importPreviewEvents(int count) {
     return 'Calendar events: $count';
   }
+
+  @override
+  String trashDaysLeft(int days) {
+    return 'Auto-deletes in $days days';
+  }
+
+  @override
+  String get trashExpired => 'Will be deleted soon';
 }

@@ -1463,4 +1463,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String importPreviewEvents(int count) {
     return '日历事件：$count 个';
   }
+
+  @override
+  String trashDaysLeft(int days) {
+    return '还剩 $days 天自动清除';
+  }
+
+  @override
+  String get trashExpired => '即将自动清除';
 }

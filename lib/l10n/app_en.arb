@@ -489,5 +489,8 @@
   "importPreviewComments": "Comments: {count}",
   "@importPreviewComments": { "placeholders": { "count": { "type": "int" } } },
   "importPreviewEvents": "Calendar events: {count}",
-  "@importPreviewEvents": { "placeholders": { "count": { "type": "int" } } }
+  "@importPreviewEvents": { "placeholders": { "count": { "type": "int" } } },
+  "trashDaysLeft": "Auto-deletes in {days} days",
+  "@trashDaysLeft": { "placeholders": { "days": { "type": "int" } } },
+  "trashExpired": "Will be deleted soon"
 }

@@ -10,6 +10,18 @@ import '../settings/lock_session.dart';
 import '../ui/entry_widgets.dart';
 import '../ui/lock_widgets.dart';
 
+String _trashCountdown(BuildContext context, EntryRef e) {
+  final l = AppLocalizations.of(context)!;
+  final deletedAt = e.entry.deletedAt;
+  if (deletedAt == null) return '';
+  final deadline = DateTime.fromMillisecondsSinceEpoch(deletedAt)
+      .add(const Duration(days: ThoughtsDb.trashRetentionDays));
+  final hours = deadline.difference(DateTime.now()).inHours;
+  final days = (hours / 24).ceil();
+  if (days <= 0) return l.trashExpired;
+  return l.trashDaysLeft(days);
+}
+
 /// 归档与回收站：
 /// - 归档 ≠ 删除，归档的思绪一直保留在归档标签页，可随时取消归档
 /// - 回收站中的思绪保留 7 天，超期在启动时自动永久清除，也可手动清空
@@ -158,8 +170,10 @@ class _TrashList extends StatelessWidget {
                         for (final e in entries)
                           _EntryManagementCard(
                             ref: e,
-                            subtitle:
-                                '${e.space.name} · ${DateFormat.yMMMd(locale).format(e.entry.dayDate)}',
+                            subtitle: [
+                              '${e.space.name} · ${DateFormat.yMMMd(locale).format(e.entry.dayDate)}',
+                              _trashCountdown(context, e),
+                            ].join('\n'),
                             actions: [
                               _actionIcon(
                                 context,
