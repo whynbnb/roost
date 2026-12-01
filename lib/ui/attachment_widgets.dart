@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:record/record.dart';
 
 import '../data/attachment_io.dart';
@@ -37,6 +38,14 @@ String guessImageMime(String? mimeType, String fileName) {
     default:
       return 'image/jpeg';
   }
+}
+
+String _createdAtText(BuildContext context, int ms) {
+  final locale = Localizations.localeOf(context).toString();
+  final date = DateFormat.yMMMd(locale)
+      .add_Hm()
+      .format(DateTime.fromMillisecondsSinceEpoch(ms));
+  return AppLocalizations.of(context)!.createdAtLabel(date);
 }
 
 /// 全局唯一播放器：同一时刻只播一条附件音频，避免叠音
@@ -225,26 +234,29 @@ class _AttachmentImageThumbState extends State<AttachmentImageThumb> {
   Widget build(BuildContext context) {
     final size = widget.size;
     final scheme = Theme.of(context).colorScheme;
-    final thumb = ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        width: size,
-        height: size,
-        color: scheme.surfaceContainerHighest,
-        alignment: Alignment.center,
-        child: _bytes == null
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Image.memory(
-                Uint8List.fromList(_bytes!),
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                cacheWidth:
-                    (size * MediaQuery.devicePixelRatioOf(context)).round(),
-              ),
+    final thumb = Tooltip(
+      message: _createdAtText(context, widget.attachment.createdAt),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: size,
+          height: size,
+          color: scheme.surfaceContainerHighest,
+          alignment: Alignment.center,
+          child: _bytes == null
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Image.memory(
+                  Uint8List.fromList(_bytes!),
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  cacheWidth:
+                      (size * MediaQuery.devicePixelRatioOf(context)).round(),
+                ),
+        ),
       ),
     );
     return Stack(
@@ -339,7 +351,9 @@ class AudioChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return ListenableBuilder(
+    return Tooltip(
+      message: _createdAtText(context, attachment.createdAt),
+      child: ListenableBuilder(
       listenable: AttachmentAudioHost.instance,
       builder: (context, _) {
         final host = AttachmentAudioHost.instance;
@@ -402,6 +416,7 @@ class AudioChip extends StatelessWidget {
           ),
         );
       },
+      ),
     );
   }
 }

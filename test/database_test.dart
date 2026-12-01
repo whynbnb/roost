@@ -144,6 +144,14 @@ void main() {
       expect(rainy.name, '雨');
     });
 
+    test('同名标签唯一：重复获取返回同一条', () async {
+      final a = await db.getOrCreateTag('同名');
+      final b = await db.getOrCreateTag('同名');
+      expect(b.id, a.id);
+      final rows = await db.select(db.tags).get();
+      expect(rows.where((t) => t.name == '同名').length, 1);
+    });
+
     test('模板排序与增删改', () async {
       final a = await db.createEntryTemplate(name: 'A', content: 'a');
       final b = await db.createEntryTemplate(name: 'B', content: 'b');

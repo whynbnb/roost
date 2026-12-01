@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/thoughts_db.dart';
 import '../data/database_provider.dart';
 import '../data/spaces.dart';
 import '../l10n/app_localizations.dart';
+
+String _createdAtText(BuildContext context, int ms) {
+  final locale = Localizations.localeOf(context).toString();
+  final date = DateFormat.yMMMd(locale)
+      .add_Hm()
+      .format(DateTime.fromMillisecondsSinceEpoch(ms));
+  return AppLocalizations.of(context)!.createdAtLabel(date);
+}
 
 /// 写作模板管理页：列表 + 新建/编辑/删除 + 上移下移排序
 class TemplatesPage extends StatelessWidget {
@@ -51,13 +60,29 @@ class TemplatesPage extends StatelessWidget {
                   return Card(
                     child: ListTile(
                       title: Text(t.name),
-                      subtitle: preview.isEmpty
-                          ? null
-                          : Text(
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (preview.isNotEmpty)
+                            Text(
                               preview,
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                             ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _createdAtText(context, t.createdAt),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
                       onTap: () => showTemplateEditor(context, existing: t, db: db),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,

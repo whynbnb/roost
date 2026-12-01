@@ -202,9 +202,9 @@ class CalendarManagePage extends StatelessWidget {
               : createKind == _CreateKind.holiday ||
                   createKind == _CreateKind.custom;
           // 节假日状态内置固定（放假/补班）：只展示不可改
-          final holidayLock = (existing?.kind == EventTypeKind.holiday ||
-                  existing?.kind == EventTypeKind.makeup) ||
-              (existing == null && createKind == _CreateKind.holiday);
+          final holidayLock =
+              existing?.kind == EventTypeKind.holiday ||
+                  (existing == null && createKind == _CreateKind.holiday);
           final showColor = !(existing == null &&
               createKind == _CreateKind.holiday);
 
@@ -361,9 +361,8 @@ class CalendarManagePage extends StatelessWidget {
     if (trimmed.isEmpty) return;
     final glyphText = glyph.text.trim();
     // 节假日状态内置固定，编辑类型本身时不动状态行
-    final touchStatuses = !(existing != null &&
-        (existing.kind == EventTypeKind.holiday ||
-            existing.kind == EventTypeKind.makeup));
+    final touchStatuses =
+        !(existing != null && existing.kind == EventTypeKind.holiday);
 
     if (existing == null) {
       // 节假日：单一类型（内置 放假/补班 状态）
@@ -674,8 +673,7 @@ class CalendarManagePage extends StatelessWidget {
     ) {
       if (type.counter) return l.totalCount(total);
       final label = switch (type.kind) {
-        EventTypeKind.holiday ||
-        EventTypeKind.makeup =>
+        EventTypeKind.holiday =>
           statuses.isEmpty
               ? '${l.restLabel} / ${l.workLabel}'
               : statuses.map((s) => s.name).join(' / '),

@@ -166,6 +166,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagEditorTitle => 'Edit tag';
 
   @override
+  String createdAtLabel(String date) {
+    return 'Created $date';
+  }
+
+  @override
   String get tagName => 'Name';
 
   @override
@@ -921,10 +926,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get typeNameSimpleHint => 'Name';
-
-  @override
-  String get holidayMakeupHint =>
-      'A \"makeup workdays\" type will be created along (color and off/work marks are set automatically).';
 
   @override
   String get instancesHint =>

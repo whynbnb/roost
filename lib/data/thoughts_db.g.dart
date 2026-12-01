@@ -610,13 +610,13 @@ class $EntryTemplatesTable extends EntryTemplates
     'createdAt',
   );
   @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
     'created_at',
     aliasedName,
     false,
-    type: DriftSqlType.dateTime,
+    type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultValue: currentDateAndTime,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -695,7 +695,7 @@ class $EntryTemplatesTable extends EntryTemplates
         data['${effectivePrefix}sort_order'],
       )!,
       createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
+        DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
     );
@@ -712,7 +712,7 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
   final String name;
   final String content;
   final int sortOrder;
-  final DateTime createdAt;
+  final int createdAt;
   const EntryTemplate({
     required this.id,
     required this.name,
@@ -727,7 +727,7 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
     map['name'] = Variable<String>(name);
     map['content'] = Variable<String>(content);
     map['sort_order'] = Variable<int>(sortOrder);
-    map['created_at'] = Variable<DateTime>(createdAt);
+    map['created_at'] = Variable<int>(createdAt);
     return map;
   }
 
@@ -751,7 +751,7 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
       name: serializer.fromJson<String>(json['name']),
       content: serializer.fromJson<String>(json['content']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
   @override
@@ -762,7 +762,7 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
       'name': serializer.toJson<String>(name),
       'content': serializer.toJson<String>(content),
       'sortOrder': serializer.toJson<int>(sortOrder),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'createdAt': serializer.toJson<int>(createdAt),
     };
   }
 
@@ -771,7 +771,7 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
     String? name,
     String? content,
     int? sortOrder,
-    DateTime? createdAt,
+    int? createdAt,
   }) => EntryTemplate(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -819,7 +819,7 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
   final Value<String> name;
   final Value<String> content;
   final Value<int> sortOrder;
-  final Value<DateTime> createdAt;
+  final Value<int> createdAt;
   const EntryTemplatesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -840,7 +840,7 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
     Expression<String>? name,
     Expression<String>? content,
     Expression<int>? sortOrder,
-    Expression<DateTime>? createdAt,
+    Expression<int>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -856,7 +856,7 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
     Value<String>? name,
     Value<String>? content,
     Value<int>? sortOrder,
-    Value<DateTime>? createdAt,
+    Value<int>? createdAt,
   }) {
     return EntryTemplatesCompanion(
       id: id ?? this.id,
@@ -883,7 +883,7 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
     if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
+      map['created_at'] = Variable<int>(createdAt.value);
     }
     return map;
   }
@@ -1000,13 +1000,13 @@ class $TagCategoriesTable extends TagCategories
     'createdAt',
   );
   @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
     'created_at',
     aliasedName,
     false,
-    type: DriftSqlType.dateTime,
+    type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultValue: currentDateAndTime,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -1127,7 +1127,7 @@ class $TagCategoriesTable extends TagCategories
         data['${effectivePrefix}sort_order'],
       )!,
       createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
+        DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
     );
@@ -1148,7 +1148,7 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
   final int? icon;
   final String? glyph;
   final int sortOrder;
-  final DateTime createdAt;
+  final int createdAt;
   const TagCategory({
     required this.id,
     required this.name,
@@ -1177,7 +1177,7 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
       map['glyph'] = Variable<String>(glyph);
     }
     map['sort_order'] = Variable<int>(sortOrder);
-    map['created_at'] = Variable<DateTime>(createdAt);
+    map['created_at'] = Variable<int>(createdAt);
     return map;
   }
 
@@ -1213,7 +1213,7 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
       icon: serializer.fromJson<int?>(json['icon']),
       glyph: serializer.fromJson<String?>(json['glyph']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
   @override
@@ -1228,7 +1228,7 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
       'icon': serializer.toJson<int?>(icon),
       'glyph': serializer.toJson<String?>(glyph),
       'sortOrder': serializer.toJson<int>(sortOrder),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'createdAt': serializer.toJson<int>(createdAt),
     };
   }
 
@@ -1241,7 +1241,7 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
     Value<int?> icon = const Value.absent(),
     Value<String?> glyph = const Value.absent(),
     int? sortOrder,
-    DateTime? createdAt,
+    int? createdAt,
   }) => TagCategory(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1319,7 +1319,7 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
   final Value<int?> icon;
   final Value<String?> glyph;
   final Value<int> sortOrder;
-  final Value<DateTime> createdAt;
+  final Value<int> createdAt;
   const TagCategoriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1351,7 +1351,7 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
     Expression<int>? icon,
     Expression<String>? glyph,
     Expression<int>? sortOrder,
-    Expression<DateTime>? createdAt,
+    Expression<int>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1375,7 +1375,7 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
     Value<int?>? icon,
     Value<String?>? glyph,
     Value<int>? sortOrder,
-    Value<DateTime>? createdAt,
+    Value<int>? createdAt,
   }) {
     return TagCategoriesCompanion(
       id: id ?? this.id,
@@ -1418,7 +1418,7 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
     if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
+      map['created_at'] = Variable<int>(createdAt.value);
     }
     return map;
   }
@@ -1512,13 +1512,13 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
     'createdAt',
   );
   @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
     'created_at',
     aliasedName,
     false,
-    type: DriftSqlType.dateTime,
+    type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultValue: currentDateAndTime,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -1617,7 +1617,7 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
         data['${effectivePrefix}color'],
       ),
       createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
+        DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
     );
@@ -1636,7 +1636,7 @@ class Tag extends DataClass implements Insertable<Tag> {
   final int? icon;
   final String? glyph;
   final int? color;
-  final DateTime createdAt;
+  final int createdAt;
   const Tag({
     required this.id,
     required this.name,
@@ -1663,7 +1663,7 @@ class Tag extends DataClass implements Insertable<Tag> {
     if (!nullToAbsent || color != null) {
       map['color'] = Variable<int>(color);
     }
-    map['created_at'] = Variable<DateTime>(createdAt);
+    map['created_at'] = Variable<int>(createdAt);
     return map;
   }
 
@@ -1697,7 +1697,7 @@ class Tag extends DataClass implements Insertable<Tag> {
       icon: serializer.fromJson<int?>(json['icon']),
       glyph: serializer.fromJson<String?>(json['glyph']),
       color: serializer.fromJson<int?>(json['color']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
   @override
@@ -1710,7 +1710,7 @@ class Tag extends DataClass implements Insertable<Tag> {
       'icon': serializer.toJson<int?>(icon),
       'glyph': serializer.toJson<String?>(glyph),
       'color': serializer.toJson<int?>(color),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'createdAt': serializer.toJson<int>(createdAt),
     };
   }
 
@@ -1721,7 +1721,7 @@ class Tag extends DataClass implements Insertable<Tag> {
     Value<int?> icon = const Value.absent(),
     Value<String?> glyph = const Value.absent(),
     Value<int?> color = const Value.absent(),
-    DateTime? createdAt,
+    int? createdAt,
   }) => Tag(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1782,7 +1782,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
   final Value<int?> icon;
   final Value<String?> glyph;
   final Value<int?> color;
-  final Value<DateTime> createdAt;
+  final Value<int> createdAt;
   const TagsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1808,7 +1808,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     Expression<int>? icon,
     Expression<String>? glyph,
     Expression<int>? color,
-    Expression<DateTime>? createdAt,
+    Expression<int>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1828,7 +1828,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     Value<int?>? icon,
     Value<String?>? glyph,
     Value<int?>? color,
-    Value<DateTime>? createdAt,
+    Value<int>? createdAt,
   }) {
     return TagsCompanion(
       id: id ?? this.id,
@@ -1863,7 +1863,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
       map['color'] = Variable<int>(color.value);
     }
     if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
+      map['created_at'] = Variable<int>(createdAt.value);
     }
     return map;
   }
@@ -2407,13 +2407,13 @@ class $AttachmentsTable extends Attachments
     'createdAt',
   );
   @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
     'created_at',
     aliasedName,
     false,
-    type: DriftSqlType.dateTime,
+    type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultValue: currentDateAndTime,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -2512,7 +2512,7 @@ class $AttachmentsTable extends Attachments
         data['${effectivePrefix}size_bytes'],
       )!,
       createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
+        DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
     );
@@ -2534,7 +2534,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
   final String mime;
   final int? durationMs;
   final int sizeBytes;
-  final DateTime createdAt;
+  final int createdAt;
   const Attachment({
     required this.id,
     required this.thoughtId,
@@ -2557,7 +2557,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       map['duration_ms'] = Variable<int>(durationMs);
     }
     map['size_bytes'] = Variable<int>(sizeBytes);
-    map['created_at'] = Variable<DateTime>(createdAt);
+    map['created_at'] = Variable<int>(createdAt);
     return map;
   }
 
@@ -2589,7 +2589,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       mime: serializer.fromJson<String>(json['mime']),
       durationMs: serializer.fromJson<int?>(json['durationMs']),
       sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
   @override
@@ -2604,7 +2604,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       'mime': serializer.toJson<String>(mime),
       'durationMs': serializer.toJson<int?>(durationMs),
       'sizeBytes': serializer.toJson<int>(sizeBytes),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'createdAt': serializer.toJson<int>(createdAt),
     };
   }
 
@@ -2615,7 +2615,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     String? mime,
     Value<int?> durationMs = const Value.absent(),
     int? sizeBytes,
-    DateTime? createdAt,
+    int? createdAt,
   }) => Attachment(
     id: id ?? this.id,
     thoughtId: thoughtId ?? this.thoughtId,
@@ -2676,7 +2676,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
   final Value<String> mime;
   final Value<int?> durationMs;
   final Value<int> sizeBytes;
-  final Value<DateTime> createdAt;
+  final Value<int> createdAt;
   const AttachmentsCompanion({
     this.id = const Value.absent(),
     this.thoughtId = const Value.absent(),
@@ -2705,7 +2705,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     Expression<String>? mime,
     Expression<int>? durationMs,
     Expression<int>? sizeBytes,
-    Expression<DateTime>? createdAt,
+    Expression<int>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2725,7 +2725,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     Value<String>? mime,
     Value<int?>? durationMs,
     Value<int>? sizeBytes,
-    Value<DateTime>? createdAt,
+    Value<int>? createdAt,
   }) {
     return AttachmentsCompanion(
       id: id ?? this.id,
@@ -2762,7 +2762,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
       map['size_bytes'] = Variable<int>(sizeBytes.value);
     }
     if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
+      map['created_at'] = Variable<int>(createdAt.value);
     }
     return map;
   }
@@ -6088,7 +6088,7 @@ typedef $$EntryTemplatesTableCreateCompanionBuilder =
       required String name,
       required String content,
       Value<int> sortOrder,
-      Value<DateTime> createdAt,
+      Value<int> createdAt,
     });
 typedef $$EntryTemplatesTableUpdateCompanionBuilder =
     EntryTemplatesCompanion Function({
@@ -6096,7 +6096,7 @@ typedef $$EntryTemplatesTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String> content,
       Value<int> sortOrder,
-      Value<DateTime> createdAt,
+      Value<int> createdAt,
     });
 
 class $$EntryTemplatesTableFilterComposer
@@ -6128,7 +6128,7 @@ class $$EntryTemplatesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+  ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
@@ -6163,7 +6163,7 @@ class $$EntryTemplatesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+  ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
@@ -6190,7 +6190,7 @@ class $$EntryTemplatesTableAnnotationComposer
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get createdAt =>
+  GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 }
 
@@ -6229,7 +6229,7 @@ class $$EntryTemplatesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> content = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
               }) => EntryTemplatesCompanion(
                 id: id,
                 name: name,
@@ -6243,7 +6243,7 @@ class $$EntryTemplatesTableTableManager
                 required String name,
                 required String content,
                 Value<int> sortOrder = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
               }) => EntryTemplatesCompanion.insert(
                 id: id,
                 name: name,
@@ -6286,7 +6286,7 @@ typedef $$TagCategoriesTableCreateCompanionBuilder =
       Value<int?> icon,
       Value<String?> glyph,
       Value<int> sortOrder,
-      Value<DateTime> createdAt,
+      Value<int> createdAt,
     });
 typedef $$TagCategoriesTableUpdateCompanionBuilder =
     TagCategoriesCompanion Function({
@@ -6298,7 +6298,7 @@ typedef $$TagCategoriesTableUpdateCompanionBuilder =
       Value<int?> icon,
       Value<String?> glyph,
       Value<int> sortOrder,
-      Value<DateTime> createdAt,
+      Value<int> createdAt,
     });
 
 final class $$TagCategoriesTableReferences
@@ -6398,7 +6398,7 @@ class $$TagCategoriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+  ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
@@ -6503,7 +6503,7 @@ class $$TagCategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+  ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
@@ -6542,7 +6542,7 @@ class $$TagCategoriesTableAnnotationComposer
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get createdAt =>
+  GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   Expression<T> tagsRefs<T extends Object>(
@@ -6633,7 +6633,7 @@ class $$TagCategoriesTableTableManager
                 Value<int?> icon = const Value.absent(),
                 Value<String?> glyph = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
               }) => TagCategoriesCompanion(
                 id: id,
                 name: name,
@@ -6655,7 +6655,7 @@ class $$TagCategoriesTableTableManager
                 Value<int?> icon = const Value.absent(),
                 Value<String?> glyph = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
               }) => TagCategoriesCompanion.insert(
                 id: id,
                 name: name,
@@ -6758,7 +6758,7 @@ typedef $$TagsTableCreateCompanionBuilder =
       Value<int?> icon,
       Value<String?> glyph,
       Value<int?> color,
-      Value<DateTime> createdAt,
+      Value<int> createdAt,
     });
 typedef $$TagsTableUpdateCompanionBuilder =
     TagsCompanion Function({
@@ -6768,7 +6768,7 @@ typedef $$TagsTableUpdateCompanionBuilder =
       Value<int?> icon,
       Value<String?> glyph,
       Value<int?> color,
-      Value<DateTime> createdAt,
+      Value<int> createdAt,
     });
 
 final class $$TagsTableReferences
@@ -6844,7 +6844,7 @@ class $$TagsTableFilterComposer extends Composer<_$ThoughtsDb, $TagsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+  ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
@@ -6931,7 +6931,7 @@ class $$TagsTableOrderingComposer extends Composer<_$ThoughtsDb, $TagsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+  ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
@@ -6983,7 +6983,7 @@ class $$TagsTableAnnotationComposer extends Composer<_$ThoughtsDb, $TagsTable> {
   GeneratedColumn<int> get color =>
       $composableBuilder(column: $table.color, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get createdAt =>
+  GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   $$TagCategoriesTableAnnotationComposer get categoryId {
@@ -7069,7 +7069,7 @@ class $$TagsTableTableManager
                 Value<int?> icon = const Value.absent(),
                 Value<String?> glyph = const Value.absent(),
                 Value<int?> color = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
               }) => TagsCompanion(
                 id: id,
                 name: name,
@@ -7087,7 +7087,7 @@ class $$TagsTableTableManager
                 Value<int?> icon = const Value.absent(),
                 Value<String?> glyph = const Value.absent(),
                 Value<int?> color = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
               }) => TagsCompanion.insert(
                 id: id,
                 name: name,
@@ -7897,7 +7897,7 @@ typedef $$AttachmentsTableCreateCompanionBuilder =
       required String mime,
       Value<int?> durationMs,
       required int sizeBytes,
-      Value<DateTime> createdAt,
+      Value<int> createdAt,
     });
 typedef $$AttachmentsTableUpdateCompanionBuilder =
     AttachmentsCompanion Function({
@@ -7907,7 +7907,7 @@ typedef $$AttachmentsTableUpdateCompanionBuilder =
       Value<String> mime,
       Value<int?> durationMs,
       Value<int> sizeBytes,
-      Value<DateTime> createdAt,
+      Value<int> createdAt,
     });
 
 final class $$AttachmentsTableReferences
@@ -7987,7 +7987,7 @@ class $$AttachmentsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+  ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
@@ -8075,7 +8075,7 @@ class $$AttachmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+  ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
@@ -8130,7 +8130,7 @@ class $$AttachmentsTableAnnotationComposer
   GeneratedColumn<int> get sizeBytes =>
       $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get createdAt =>
+  GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   $$ThoughtsTableAnnotationComposer get thoughtId {
@@ -8216,7 +8216,7 @@ class $$AttachmentsTableTableManager
                 Value<String> mime = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
                 Value<int> sizeBytes = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
               }) => AttachmentsCompanion(
                 id: id,
                 thoughtId: thoughtId,
@@ -8234,7 +8234,7 @@ class $$AttachmentsTableTableManager
                 required String mime,
                 Value<int?> durationMs = const Value.absent(),
                 required int sizeBytes,
-                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
               }) => AttachmentsCompanion.insert(
                 id: id,
                 thoughtId: thoughtId,

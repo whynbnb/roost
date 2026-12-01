@@ -37,18 +37,26 @@ class ThoughtsDb extends _$ThoughtsDb {
   ThoughtsDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 5;
 
   /// 回收站保留天数：超期由 [purgeExpiredTrash] 永久清除
   static const int trashRetentionDays = 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) => m.createAll(),
+        onCreate: (m) async {
+          await m.createAll();
+          await _createIndexes();
+        },
         onUpgrade: _wipeRebuild,
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
-          if (details.wasCreated) await _seedMoodCategory();
+          // 新建或升级（wipe/rebuild）后重新播种内置心情；
+          // 普通启动不重复播种，避免把用户删掉的预设又种回来
+          final needsSeed = details.wasCreated ||
+              (details.versionBefore != null &&
+                  details.versionBefore != details.versionNow);
+          if (needsSeed) await _seedMoodCategory();
         },
       );
 
@@ -65,6 +73,29 @@ class ThoughtsDb extends _$ThoughtsDb {
     }
     await customStatement('PRAGMA foreign_keys = ON');
     await m.createAll();
+    await _createIndexes();
+  }
+
+  /// 常用查询索引：日期、活跃态、外键反查；标签名唯一约束
+  Future<void> _createIndexes() async {
+    const statements = [
+      'CREATE INDEX IF NOT EXISTS idx_thoughts_day ON thoughts (day)',
+      'CREATE INDEX IF NOT EXISTS idx_thoughts_live ON thoughts (archived_at, deleted_at)',
+      'CREATE INDEX IF NOT EXISTS idx_thoughts_starred ON thoughts (starred) WHERE starred = 1',
+      'CREATE INDEX IF NOT EXISTS idx_thought_tags_tag ON thought_tags (tag_id)',
+      'CREATE INDEX IF NOT EXISTS idx_thought_categories_category ON thought_categories (category_id)',
+      'CREATE INDEX IF NOT EXISTS idx_attachments_thought ON attachments (thought_id)',
+      'CREATE INDEX IF NOT EXISTS idx_comments_thought ON comments (thought_id)',
+      'CREATE INDEX IF NOT EXISTS idx_reactions_thought ON reactions (thought_id)',
+      'CREATE INDEX IF NOT EXISTS idx_calendar_events_start ON calendar_events (start_date)',
+      'CREATE INDEX IF NOT EXISTS idx_calendar_events_type ON calendar_events (type_id)',
+      'CREATE INDEX IF NOT EXISTS idx_event_statuses_type ON event_statuses (type_id)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_normal_name ON tags (name) WHERE category_id IS NULL',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_category_name ON tags (category_id, name) WHERE category_id IS NOT NULL',
+    ];
+    for (final sql in statements) {
+      await customStatement(sql);
+    }
   }
 
   /// 播种内置"心情"高级标签组及其预设选项（不可删除）
@@ -127,6 +158,7 @@ class ThoughtsDb extends _$ThoughtsDb {
     required String mime,
     required List<int> bytes,
     int? durationMs,
+    int? createdAt,
   }) async {
     return transaction(() async {
       final id = await into(attachments).insert(
@@ -136,6 +168,7 @@ class ThoughtsDb extends _$ThoughtsDb {
           mime: mime,
           durationMs: Value(durationMs),
           sizeBytes: bytes.length,
+          createdAt: createdAt == null ? const Value.absent() : Value(createdAt),
         ),
       );
       await into(attachmentBlobs).insert(
@@ -229,6 +262,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   Future<int> createEntryTemplate({
     required String name,
     required String content,
+    int? createdAt,
   }) async {
     final list = await _orderedTemplates();
     return into(entryTemplates).insert(
@@ -236,6 +270,7 @@ class ThoughtsDb extends _$ThoughtsDb {
         name: name,
         content: content,
         sortOrder: Value(list.length),
+        createdAt: createdAt == null ? const Value.absent() : Value(createdAt),
       ),
     );
   }
@@ -329,6 +364,7 @@ class ThoughtsDb extends _$ThoughtsDb {
             'name': t.name,
             'content': t.content,
             'sortOrder': t.sortOrder,
+            'createdAt': t.createdAt,
           },
       ],
       'tagCategories': [
@@ -352,6 +388,7 @@ class ThoughtsDb extends _$ThoughtsDb {
             'icon': t.icon,
             'glyph': t.glyph,
             'color': t.color,
+            'createdAt': t.createdAt,
           },
       ],
       'links': [
@@ -381,6 +418,7 @@ class ThoughtsDb extends _$ThoughtsDb {
               'kind': a.kind.value,
               'mime': a.mime,
               'durationMs': a.durationMs,
+              'createdAt': a.createdAt,
               'data': base64Encode(blobById[a.id]!),
             },
       ],
@@ -500,7 +538,11 @@ class ThoughtsDb extends _$ThoughtsDb {
               ..where((t) => t.name.equals(name)))
             .getSingleOrNull();
         if (dup != null) continue;
-        await createEntryTemplate(name: name, content: content);
+        await createEntryTemplate(
+          name: name,
+          content: content,
+          createdAt: (m['createdAt'] as num?)?.toInt(),
+        );
       }
       final categoryIdByIndex = <int, int>{};
       for (var i = 0; i < categoriesIn.length; i++) {
@@ -522,6 +564,9 @@ class ThoughtsDb extends _$ThoughtsDb {
             icon: Value((m['icon'] as num?)?.toInt()),
             glyph: Value(m['glyph'] as String?),
             sortOrder: Value((m['sortOrder'] as num?)?.toInt() ?? 0),
+            createdAt: (m['createdAt'] as num?) == null
+                ? const Value.absent()
+                : Value((m['createdAt'] as num).toInt()),
           ),
         );
         categoryIdByIndex[i] = id;
@@ -537,6 +582,7 @@ class ThoughtsDb extends _$ThoughtsDb {
           icon: (m['icon'] as num?)?.toInt(),
           glyph: m['glyph'] as String?,
           color: (m['color'] as num?)?.toInt(),
+          createdAt: (m['createdAt'] as num?)?.toInt(),
         );
       }
       for (final raw in linksIn) {
@@ -576,6 +622,9 @@ class ThoughtsDb extends _$ThoughtsDb {
             mime: (m['mime'] ?? '') as String,
             durationMs: Value((m['durationMs'] as num?)?.toInt()),
             sizeBytes: bytes.length,
+            createdAt: (m['createdAt'] as num?) == null
+                ? const Value.absent()
+                : Value((m['createdAt'] as num).toInt()),
           ),
         );
         await into(attachmentBlobs).insert(
@@ -1366,20 +1415,24 @@ class ThoughtsDb extends _$ThoughtsDb {
     int? icon,
     String? glyph,
     int? color,
+    int? createdAt,
   }) async {
     final trimmed = name.trim();
     final existing = await tagByName(trimmed, categoryId: categoryId);
     if (existing != null) return existing;
-    final id = await into(tags).insert(
+    // 唯一索引兜底：并发/重入时忽略插入，再按名称取回
+    await into(tags).insert(
       TagsCompanion.insert(
         name: trimmed,
         categoryId: Value(categoryId),
         icon: Value(icon),
         glyph: Value(glyph),
         color: Value(color),
+        createdAt: createdAt == null ? const Value.absent() : Value(createdAt),
       ),
+      mode: InsertMode.insertOrIgnore,
     );
-    return (select(tags)..where((t) => t.id.equals(id))).getSingle();
+    return (await tagByName(trimmed, categoryId: categoryId))!;
   }
 
   Future<void> setThoughtNormalTags(int thoughtId, List<String> names) async {

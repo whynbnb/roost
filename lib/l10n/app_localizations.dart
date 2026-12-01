@@ -404,6 +404,12 @@ abstract class AppLocalizations {
   /// **'Edit tag'**
   String get tagEditorTitle;
 
+  /// No description provided for @createdAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Created {date}'**
+  String createdAtLabel(String date);
+
   /// No description provided for @tagName.
   ///
   /// In en, this message translates to:
@@ -1777,12 +1783,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name'**
   String get typeNameSimpleHint;
-
-  /// No description provided for @holidayMakeupHint.
-  ///
-  /// In en, this message translates to:
-  /// **'A \"makeup workdays\" type will be created along (color and off/work marks are set automatically).'**
-  String get holidayMakeupHint;
 
   /// No description provided for @instancesHint.
   ///

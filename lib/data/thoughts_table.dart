@@ -18,7 +18,8 @@ class TagCategories extends Table {
   // 单字符图标（emoji/任意字符），与 icon 互斥，glyph 优先
   TextColumn get glyph => text().nullable()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  IntColumn get createdAt =>
+      integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 纯粹的思绪：只有内容、记录日、状态与私密/星标。
@@ -58,7 +59,8 @@ class Tags extends Table {
   TextColumn get glyph => text().nullable()();
   // 自定义颜色（ARGB32），null = 使用主题默认
   IntColumn get color => integer().nullable()();
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  IntColumn get createdAt =>
+      integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 思绪 ↔ 标签 多对多联结表（普通标签与高级标签值共用）
@@ -94,7 +96,8 @@ class EntryTemplates extends Table {
   TextColumn get name => text()();
   TextColumn get content => text()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  IntColumn get createdAt =>
+      integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 附件类型
@@ -117,7 +120,8 @@ class Attachments extends Table {
   // 音频时长（毫秒）；图片为 null
   IntColumn get durationMs => integer().nullable()();
   IntColumn get sizeBytes => integer()();
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  IntColumn get createdAt =>
+      integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 附件二进制内容（与 Attachments 1:1，按需读取）
@@ -178,8 +182,7 @@ class Reactions extends Table {
 enum EventTypeKind {
   custom(0),
   holiday(1),
-  makeup(2),
-  birthday(3);
+  birthday(2);
 
   final int value;
   const EventTypeKind(this.value);

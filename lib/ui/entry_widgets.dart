@@ -1230,7 +1230,7 @@ void _addTagsFromField(
           icon: null,
           glyph: null,
           color: null,
-          createdAt: DateTime.now(),
+          createdAt: DateTime.now().millisecondsSinceEpoch,
         ));
     }
   }

@@ -11,6 +11,15 @@ import '../ui/entry_widgets.dart';
 import '../ui/tag_view.dart';
 import '../ui/vault_switcher.dart';
 
+/// 统一的创建时间展示
+String _createdAtText(BuildContext context, int ms) {
+  final locale = Localizations.localeOf(context).toString();
+  final date = DateFormat.yMMMd(locale)
+      .add_Hm()
+      .format(DateTime.fromMillisecondsSinceEpoch(ms));
+  return AppLocalizations.of(context)!.createdAtLabel(date);
+}
+
 /// 标签管理：高级标签组（内置"心情"+ 自定义组）+ 普通标签胶囊墙
 class TagsPage extends StatelessWidget {
   const TagsPage({super.key});
@@ -230,10 +239,23 @@ class CategoryPage extends StatelessWidget {
                   .toList();
               if (options.isEmpty) {
                 return Center(
-                  child: Text(
-                    l.optionsEmpty,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _createdAtText(context, category.createdAt),
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelSmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        l.optionsEmpty,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ],
                   ),
                 );
               }
@@ -243,16 +265,29 @@ class CategoryPage extends StatelessWidget {
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final item in options)
-                            _TagPill(item: item, advancedStyle: true),
-                        ],
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _createdAtText(context, category.createdAt),
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelSmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final item in options)
+                                _TagPill(item: item, advancedStyle: true),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -529,7 +564,8 @@ Future<void> showTagEditor(
                         : null,
                     glyph: _validatedGlyph(glyphController.text),
                     color: color,
-                    createdAt: tag?.createdAt ?? DateTime.now(),
+                    createdAt: tag?.createdAt ??
+                        DateTime.now().millisecondsSinceEpoch,
                   ),
                   count: 0,
                 ),
@@ -1040,9 +1076,33 @@ class TagDetailPage extends StatelessWidget {
                 return const Center(child: CircularProgressIndicator());
               }
               if (entries.isEmpty) {
-                return Center(child: Text(l.emptyDay));
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _createdAtText(context, current.tag.createdAt),
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelSmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(l.emptyDay),
+                    ],
+                  ),
+                );
               }
               final children = <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(
+                    _createdAtText(context, current.tag.createdAt),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(

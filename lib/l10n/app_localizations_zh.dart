@@ -163,6 +163,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tagEditorTitle => '编辑标签';
 
   @override
+  String createdAtLabel(String date) {
+    return '创建于 $date';
+  }
+
+  @override
   String get tagName => '名称';
 
   @override
@@ -889,9 +894,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get typeNameSimpleHint => '名称';
-
-  @override
-  String get holidayMakeupHint => '将同时创建\"调休补班\"类型（颜色与休/班标记自动设定）。';
 
   @override
   String get instancesHint => '上方为显示在日历上的实例；下方仅定义类型（如\"生日\"下建\"妈妈的生日\"实例）。';

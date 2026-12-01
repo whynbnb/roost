@@ -21,7 +21,7 @@ Widget _harness() {
               icon: null,
               glyph: null,
               color: null,
-              createdAt: DateTime(2026, 1, 1),
+              createdAt: DateTime(2026, 1, 1).millisecondsSinceEpoch,
             ),
           ),
           child: const Text('open'),
