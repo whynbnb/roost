@@ -56,6 +56,7 @@ class SyncService {
       await _importSpaces(root, applied, report);
 
       await store.ensureSpaceExists();
+      await store.reloadFeatures();
 
       // 2. 再把合并后的本地状态写成新快照（这样中转设备也能传播别人的修改）
       await _exportMeta(root, report);

@@ -357,3 +357,15 @@ class SyncStates extends Table {
   @override
   Set<Column> get primaryKey => {key};
 }
+
+/// 每个子库自己的功能开关：纯 key-value，新增功能不需要改表。
+/// 值统一按字符串保存（布尔用 1/0），updated_at 用于多设备 LWW 合并。
+@DataClassName('FeatureFlagRecord')
+class FeatureFlags extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+  IntColumn get updatedAt => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}

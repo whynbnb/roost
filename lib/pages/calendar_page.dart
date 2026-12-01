@@ -59,7 +59,7 @@ class _CalendarPageState extends State<CalendarPage> {
         title: Text(l.navCalendar),
         actions: [
           // 窄屏（手机）：洞察为独立页面，入口放在标题右侧
-          if (narrow)
+          if (narrow && DataStore.instance.feature('module.insights'))
             IconButton(
               icon: const Icon(Icons.insights_outlined),
               tooltip: l.insightsTitle,
@@ -70,13 +70,14 @@ class _CalendarPageState extends State<CalendarPage> {
               ),
             ),
           // 待办聚合：跨类型汇总未完成的事件
-          IconButton(
-            icon: const Icon(Icons.checklist),
-            tooltip: l.todosTitle,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const TodoPage()),
+          if (DataStore.instance.feature('calendar.todos'))
+            IconButton(
+              icon: const Icon(Icons.checklist),
+              tooltip: l.todosTitle,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const TodoPage()),
+              ),
             ),
-          ),
           IconButton(
             icon: const Icon(Icons.chevron_left),
             tooltip: '$_year - 1',
@@ -251,7 +252,8 @@ class _CalendarPageState extends State<CalendarPage> {
                                                 .textTheme
                                                 .titleMedium,
                                           ),
-                                          if (AppSettings.instance.showLunar)
+                                          if (AppSettings.instance.showLunar &&
+    DataStore.instance.feature('calendar.lunar'))
                                             Builder(builder: (context) {
                                               final lunar = lunarLabelFor(
                                                   DateTime.parse(_selectedDay!));
@@ -481,7 +483,8 @@ class _CalendarPageState extends State<CalendarPage> {
             : Text(subtitleParts.join(' · '),
                 style: Theme.of(context).textTheme.labelSmall),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (e.recurrence != EventRecurrence.none)
+          if (DataStore.instance.feature('calendar.recurring') &&
+              e.recurrence != EventRecurrence.none)
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: Icon(Icons.repeat,
@@ -593,7 +596,8 @@ class _CalendarPageState extends State<CalendarPage> {
                                   .labelMedium
                                   ?.copyWith(color: fg),
                             ),
-                            if (AppSettings.instance.showLunar)
+                            if (AppSettings.instance.showLunar &&
+    DataStore.instance.feature('calendar.lunar'))
                               Builder(builder: (context) {
                                 final lunar = lunarLabelFor(date);
                                 if (lunar == null) return const SizedBox();
@@ -935,7 +939,7 @@ class _CalendarPageState extends State<CalendarPage> {
       child: Tooltip(
         message:
             '${DateFormat.yMd(locale).format(date)}'
-            '${AppSettings.instance.showLunar ? ' · ${lunarLabelFor(date)?.full ?? ''}' : ''}'
+            '${AppSettings.instance.showLunar && DataStore.instance.feature('calendar.lunar') ? ' · ${lunarLabelFor(date)?.full ?? ''}' : ''}'
             ' · ${l.entriesCount(count)}$flagLabel',
         child: InkWell(
           borderRadius: BorderRadius.circular(3),

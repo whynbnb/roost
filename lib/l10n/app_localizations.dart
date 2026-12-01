@@ -3019,6 +3019,480 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Link'**
   String get mdLink;
+
+  /// No description provided for @fModuleTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get fModuleTags;
+
+  /// No description provided for @fModuleTagsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag page, management and advanced tags'**
+  String get fModuleTagsDesc;
+
+  /// No description provided for @fModuleCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get fModuleCalendar;
+
+  /// No description provided for @fModuleCalendarDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar views, events and todos'**
+  String get fModuleCalendarDesc;
+
+  /// No description provided for @fModuleInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get fModuleInsights;
+
+  /// No description provided for @fModuleInsightsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics, heatmap and yearly review'**
+  String get fModuleInsightsDesc;
+
+  /// No description provided for @fModuleWander.
+  ///
+  /// In en, this message translates to:
+  /// **'Wander'**
+  String get fModuleWander;
+
+  /// No description provided for @fModuleWanderDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Random review and browsing'**
+  String get fModuleWanderDesc;
+
+  /// No description provided for @fThoughtSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get fThoughtSearch;
+
+  /// No description provided for @fThoughtSearchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Top search bar and global search'**
+  String get fThoughtSearchDesc;
+
+  /// No description provided for @fThoughtFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get fThoughtFavorites;
+
+  /// No description provided for @fThoughtFavoritesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Star button, favorites page and filter'**
+  String get fThoughtFavoritesDesc;
+
+  /// No description provided for @fThoughtPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get fThoughtPin;
+
+  /// No description provided for @fThoughtPinDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin thoughts to the top'**
+  String get fThoughtPinDesc;
+
+  /// No description provided for @fThoughtBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch actions'**
+  String get fThoughtBatch;
+
+  /// No description provided for @fThoughtBatchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-select and batch operations'**
+  String get fThoughtBatchDesc;
+
+  /// No description provided for @fThoughtAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get fThoughtAttachments;
+
+  /// No description provided for @fThoughtAttachmentsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Images, audio and file attachments'**
+  String get fThoughtAttachmentsDesc;
+
+  /// No description provided for @fThoughtComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get fThoughtComments;
+
+  /// No description provided for @fThoughtCommentsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments under thoughts'**
+  String get fThoughtCommentsDesc;
+
+  /// No description provided for @fThoughtReactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactions'**
+  String get fThoughtReactions;
+
+  /// No description provided for @fThoughtReactionsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji reactions under thoughts'**
+  String get fThoughtReactionsDesc;
+
+  /// No description provided for @fThoughtTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates'**
+  String get fThoughtTemplates;
+
+  /// No description provided for @fThoughtTemplatesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing templates and quick insert'**
+  String get fThoughtTemplatesDesc;
+
+  /// No description provided for @fThoughtMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown'**
+  String get fThoughtMarkdown;
+
+  /// No description provided for @fThoughtMarkdownDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown rendering, toolbar and preview'**
+  String get fThoughtMarkdownDesc;
+
+  /// No description provided for @fThoughtDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts'**
+  String get fThoughtDrafts;
+
+  /// No description provided for @fThoughtDraftsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-save drafts while editing'**
+  String get fThoughtDraftsDesc;
+
+  /// No description provided for @fThoughtLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Private thoughts'**
+  String get fThoughtLock;
+
+  /// No description provided for @fThoughtLockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock individual thoughts'**
+  String get fThoughtLockDesc;
+
+  /// No description provided for @fThoughtArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get fThoughtArchive;
+
+  /// No description provided for @fThoughtArchiveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive thoughts and list'**
+  String get fThoughtArchiveDesc;
+
+  /// No description provided for @fThoughtTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash'**
+  String get fThoughtTrash;
+
+  /// No description provided for @fThoughtTrashDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash, restore and countdown'**
+  String get fThoughtTrashDesc;
+
+  /// No description provided for @fThoughtMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move across spaces'**
+  String get fThoughtMove;
+
+  /// No description provided for @fThoughtMoveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Move thoughts to another space'**
+  String get fThoughtMoveDesc;
+
+  /// No description provided for @fTagsAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced tags'**
+  String get fTagsAdvanced;
+
+  /// No description provided for @fTagsAdvancedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Categorized tag groups'**
+  String get fTagsAdvancedDesc;
+
+  /// No description provided for @fViewsSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart views'**
+  String get fViewsSmart;
+
+  /// No description provided for @fViewsSmartDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom views and filters'**
+  String get fViewsSmartDesc;
+
+  /// No description provided for @fViewsCrossSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Cross-space views'**
+  String get fViewsCrossSpace;
+
+  /// No description provided for @fViewsCrossSpaceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Aggregate multiple spaces'**
+  String get fViewsCrossSpaceDesc;
+
+  /// No description provided for @fCalendarReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get fCalendarReminders;
+
+  /// No description provided for @fCalendarRemindersDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Local notifications for events'**
+  String get fCalendarRemindersDesc;
+
+  /// No description provided for @fCalendarLunar.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunar calendar'**
+  String get fCalendarLunar;
+
+  /// No description provided for @fCalendarLunarDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunar dates and solar terms'**
+  String get fCalendarLunarDesc;
+
+  /// No description provided for @fCalendarRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring events'**
+  String get fCalendarRecurring;
+
+  /// No description provided for @fCalendarRecurringDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly, monthly and yearly repeats'**
+  String get fCalendarRecurringDesc;
+
+  /// No description provided for @fCalendarTodos.
+  ///
+  /// In en, this message translates to:
+  /// **'Todos'**
+  String get fCalendarTodos;
+
+  /// No description provided for @fCalendarTodosDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Event todos and counters'**
+  String get fCalendarTodosDesc;
+
+  /// No description provided for @fReviewYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Year review'**
+  String get fReviewYearly;
+
+  /// No description provided for @fReviewYearlyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly review page'**
+  String get fReviewYearlyDesc;
+
+  /// No description provided for @fDataExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import & export'**
+  String get fDataExport;
+
+  /// No description provided for @fDataExportDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'JSON, Markdown and CSV'**
+  String get fDataExportDesc;
+
+  /// No description provided for @fDataBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get fDataBackup;
+
+  /// No description provided for @fDataBackupDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled local backups'**
+  String get fDataBackupDesc;
+
+  /// No description provided for @fDataSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-device sync'**
+  String get fDataSync;
+
+  /// No description provided for @fDataSyncDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared-folder snapshot sync'**
+  String get fDataSyncDesc;
+
+  /// No description provided for @fSecurityLock.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get fSecurityLock;
+
+  /// No description provided for @fSecurityLockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN or password lock'**
+  String get fSecurityLockDesc;
+
+  /// No description provided for @settingsTabFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Features'**
+  String get settingsTabFeatures;
+
+  /// No description provided for @featuresTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Feature flags'**
+  String get featuresTitle;
+
+  /// No description provided for @featuresHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only affects the current database: {space}. Disabled entries disappear; data is kept.'**
+  String featuresHint(String space);
+
+  /// No description provided for @featuresCustomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom flags'**
+  String get featuresCustomTitle;
+
+  /// No description provided for @featuresCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored as key-value pairs; add keys outside the catalog and their values are preserved.'**
+  String get featuresCustomHint;
+
+  /// No description provided for @featuresAddCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Add custom flag'**
+  String get featuresAddCustom;
+
+  /// No description provided for @featuresCustomKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get featuresCustomKey;
+
+  /// No description provided for @featuresCustomKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. experiment.newEditor'**
+  String get featuresCustomKeyHint;
+
+  /// No description provided for @featuresCustomValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get featuresCustomValue;
+
+  /// No description provided for @featuresCustomValueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1 / 0 or any string'**
+  String get featuresCustomValueHint;
+
+  /// No description provided for @featuresCustomInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Key and value must not be empty'**
+  String get featuresCustomInvalid;
+
+  /// No description provided for @featuresDeleteCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get featuresDeleteCustom;
+
+  /// No description provided for @featuresGroupNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get featuresGroupNavigation;
+
+  /// No description provided for @featuresGroupThoughts.
+  ///
+  /// In en, this message translates to:
+  /// **'Thoughts'**
+  String get featuresGroupThoughts;
+
+  /// No description provided for @featuresGroupOrganize.
+  ///
+  /// In en, this message translates to:
+  /// **'Organize & views'**
+  String get featuresGroupOrganize;
+
+  /// No description provided for @featuresGroupCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get featuresGroupCalendar;
+
+  /// No description provided for @featuresGroupInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights & review'**
+  String get featuresGroupInsights;
+
+  /// No description provided for @featuresGroupData.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get featuresGroupData;
+
+  /// No description provided for @featuresGroupSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get featuresGroupSecurity;
 }
 
 class _AppLocalizationsDelegate

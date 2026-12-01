@@ -71,6 +71,21 @@ class EntryCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final time = entry.createdAtLocal;
     final masked = isEntryMasked(entry);
+    final spaceFeatures = DataStore.instance;
+    final spaceId = ref.space.id;
+    final canPin = spaceFeatures.feature('thought.pin', spaceId: spaceId);
+    final canStar =
+        spaceFeatures.feature('thought.favorites', spaceId: spaceId);
+    final canMarkdown =
+        spaceFeatures.feature('thought.markdown', spaceId: spaceId);
+    final canAttach =
+        spaceFeatures.feature('thought.attachments', spaceId: spaceId);
+    final canComment =
+        spaceFeatures.feature('thought.comments', spaceId: spaceId);
+    final canReact =
+        spaceFeatures.feature('thought.reactions', spaceId: spaceId);
+    final canAdvanced =
+        spaceFeatures.feature('tags.advanced', spaceId: spaceId);
     final allTags = ref.tags;
     // 内置"心情"组：仍以元信息行展示
     final mood = masked
@@ -172,41 +187,43 @@ class EntryCard extends StatelessWidget {
                   ],
                   const Spacer(),
                   // 置顶：排在所有列表最前
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
-                    iconSize: 19,
-                    tooltip: entry.pinnedAt == null ? l.pin : l.unpin,
-                    icon: Icon(
-                      entry.pinnedAt == null
-                          ? Icons.push_pin_outlined
-                          : Icons.push_pin,
-                      color: entry.pinnedAt == null
-                          ? scheme.onSurfaceVariant.withValues(alpha: 0.6)
-                          : scheme.primary,
+                  if (canPin)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 32, minHeight: 32),
+                      iconSize: 19,
+                      tooltip: entry.pinnedAt == null ? l.pin : l.unpin,
+                      icon: Icon(
+                        entry.pinnedAt == null
+                            ? Icons.push_pin_outlined
+                            : Icons.push_pin,
+                        color: entry.pinnedAt == null
+                            ? scheme.onSurfaceVariant.withValues(alpha: 0.6)
+                            : scheme.primary,
+                      ),
+                      onPressed: () => db.setThoughtPinned(
+                          entry.id, entry.pinnedAt == null),
                     ),
-                    onPressed: () =>
-                        db.setThoughtPinned(entry.id, entry.pinnedAt == null),
-                  ),
                   // 星标/收藏：点按即切换（收藏视图汇总展示）
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
-                    iconSize: 20,
-                    tooltip: entry.starred ? l.unstar : l.star,
-                    icon: Icon(
-                      entry.starred ? Icons.star : Icons.star_border,
-                      color: entry.starred
-                          ? Colors.amber
-                          : scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                  if (canStar)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 32, minHeight: 32),
+                      iconSize: 20,
+                      tooltip: entry.starred ? l.unstar : l.star,
+                      icon: Icon(
+                        entry.starred ? Icons.star : Icons.star_border,
+                        color: entry.starred
+                            ? Colors.amber
+                            : scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                      ),
+                      onPressed: () =>
+                          db.setThoughtStarred(entry.id, !entry.starred),
                     ),
-                    onPressed: () =>
-                        db.setThoughtStarred(entry.id, !entry.starred),
-                  ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -220,7 +237,7 @@ class EntryCard extends StatelessWidget {
                       ),
                 )
               else ...[
-                if (AppSettings.instance.markdown)
+                if (canMarkdown && AppSettings.instance.markdown)
                   MarkdownView(
                     data: entry.content,
                     compact: true,
@@ -236,8 +253,9 @@ class EntryCard extends StatelessWidget {
                       children: _highlightSpans(context, entry.content),
                     ),
                   ),
-                AttachmentStrip(thoughtId: entry.id, thumbSize: 64),
-                if (otherAdvanced.isNotEmpty)
+                if (canAttach)
+                  AttachmentStrip(thoughtId: entry.id, thumbSize: 64),
+                if (canAdvanced && otherAdvanced.isNotEmpty)
                   AdvancedTagChips(
                     items: otherAdvanced,
                     showCategoryName: otherAdvanced
@@ -248,7 +266,13 @@ class EntryCard extends StatelessWidget {
                   ),
                 if (normalTags.isNotEmpty) TagChips(tags: normalTags),
                 // 评论与反应：自动加载，有内容时才显示
-                _CommentReactionPreview(db: db, entryId: entry.id),
+                if (canComment || canReact)
+                  _CommentReactionPreview(
+                    db: db,
+                    entryId: entry.id,
+                    comments: canComment,
+                    reactions: canReact,
+                  ),
               ],
             ],
           ),
@@ -376,10 +400,14 @@ class CommentReactionSection extends StatefulWidget {
     super.key,
     required this.db,
     required this.thoughtId,
+    this.comments = true,
+    this.reactions = true,
   });
 
   final ThoughtsDb db;
   final int thoughtId;
+  final bool comments;
+  final bool reactions;
 
   @override
   State<CommentReactionSection> createState() =>
@@ -404,12 +432,16 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    if (!widget.comments && !widget.reactions) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // 已有反应（点气泡移除）+ 选单中的 6 选 1
-        StreamBuilder<List<Reaction>>(
-          stream: widget.db.watchReactionsFor(widget.thoughtId),
+        if (widget.reactions)
+          StreamBuilder<List<Reaction>>(
+            stream: widget.db.watchReactionsFor(widget.thoughtId),
           builder: (context, snap) {
             final reactions = snap.data ?? const <Reaction>[];
             return Padding(
@@ -445,8 +477,9 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
           },
         ),
         // 评论列表
-        StreamBuilder<List<Comment>>(
-          stream: widget.db.watchCommentsFor(widget.thoughtId),
+        if (widget.comments)
+          StreamBuilder<List<Comment>>(
+            stream: widget.db.watchCommentsFor(widget.thoughtId),
           builder: (context, snap) {
             final comments = snap.data ?? const <Comment>[];
             return Padding(
@@ -528,9 +561,10 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Tooltip(
-                message: l.addReaction,
-                child: InkWell(
+              if (widget.reactions)
+                Tooltip(
+                  message: l.addReaction,
+                  child: InkWell(
                   borderRadius: BorderRadius.circular(999),
                   // 选单悬浮在点击位置
                   onTapUp: (d) => _showReactionPickerAt(d.globalPosition),
@@ -541,10 +575,12 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
                   ),
                 ),
               ),
-              const SizedBox(width: 2),
-              Tooltip(
-                message: l.addComment,
-                child: InkWell(
+              if (widget.reactions && widget.comments)
+                const SizedBox(width: 2),
+              if (widget.comments)
+                Tooltip(
+                  message: l.addComment,
+                  child: InkWell(
                   borderRadius: BorderRadius.circular(999),
                   onTap: () => setState(() => _showInput = !_showInput),
                   child: Padding(
@@ -623,10 +659,17 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
 
 /// 卡片上的评论/反应预览：为空时整块隐藏，避免无谓占位
 class _CommentReactionPreview extends StatefulWidget {
-  const _CommentReactionPreview({required this.db, required this.entryId});
+  const _CommentReactionPreview({
+    required this.db,
+    required this.entryId,
+    this.comments = true,
+    this.reactions = true,
+  });
 
   final ThoughtsDb db;
   final int entryId;
+  final bool comments;
+  final bool reactions;
 
   @override
   State<_CommentReactionPreview> createState() =>
@@ -664,7 +707,12 @@ class _CommentReactionPreviewState extends State<_CommentReactionPreview> {
   @override
   Widget build(BuildContext context) {
     if (!_hasAny) return const SizedBox.shrink();
-    return CommentReactionSection(db: widget.db, thoughtId: widget.entryId);
+    return CommentReactionSection(
+      db: widget.db,
+      thoughtId: widget.entryId,
+      comments: widget.comments,
+      reactions: widget.reactions,
+    );
   }
 }
 
@@ -682,6 +730,20 @@ Future<void> showEntryEditor(
       DataStore.instance.handleFor(
           (initialSpace ?? DataStore.instance.activeSpace!).id);
   final db = handle.db;
+  final spaceId = handle.meta.id;
+  final features = DataStore.instance;
+  final canAttach = features.feature('thought.attachments', spaceId: spaceId);
+  final canComment = features.feature('thought.comments', spaceId: spaceId);
+  final canReact = features.feature('thought.reactions', spaceId: spaceId);
+  final canAdvanced = features.feature('tags.advanced', spaceId: spaceId);
+  final canTemplates = features.feature('thought.templates', spaceId: spaceId);
+  final canMarkdown = features.feature('thought.markdown', spaceId: spaceId);
+  final canDrafts = features.feature('thought.drafts', spaceId: spaceId);
+  final canLock = features.feature('thought.lock', spaceId: spaceId);
+  final canPin = features.feature('thought.pin', spaceId: spaceId);
+  final canStar = features.feature('thought.favorites', spaceId: spaceId);
+  final canMove = features.feature('thought.move', spaceId: spaceId);
+  final canTrash = features.feature('thought.trash', spaceId: spaceId);
   final current = existing?.entry;
   final controller =
       TextEditingController(text: current?.content ?? initialText ?? '');
@@ -737,7 +799,7 @@ Future<void> showEntryEditor(
   final kept = List<Attachment>.of(existingAtts);
   final pending = <_PendingAttachment>[];
   // 草稿：内容不同才提示恢复
-  final draft = await db.draftFor(current?.id);
+  final draft = canDrafts ? await db.draftFor(current?.id) : null;
   var draftAvailable =
       draft != null && draft.content.trim().isNotEmpty && draft.content != controller.text;
   Timer? draftTimer;
@@ -757,7 +819,7 @@ Future<void> showEntryEditor(
     });
   }
 
-  controller.addListener(scheduleDraftSave);
+  if (canDrafts) controller.addListener(scheduleDraftSave);
 
   // Markdown 预览：开关打开时随输入实时刷新
   var mdPreview = false;
@@ -861,9 +923,10 @@ Future<void> showEntryEditor(
         ),
         const SizedBox(height: 12),
         // Markdown 工具条 + 编辑/预览切换
-        Row(
-          children: [
-            Expanded(
+        if (canMarkdown)
+          Row(
+            children: [
+              Expanded(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: _MarkdownToolbar(
@@ -883,7 +946,7 @@ Future<void> showEntryEditor(
           ],
         ),
         const SizedBox(height: 4),
-        if (mdPreview)
+        if (canMarkdown && mdPreview)
           Container(
             width: double.infinity,
             constraints: const BoxConstraints(minHeight: 120),
@@ -920,15 +983,16 @@ Future<void> showEntryEditor(
             ),
           ),
         // 模板：从预设文本一键插入（如"今日三问"）
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            icon: const Icon(Icons.article_outlined, size: 18),
-            label: Text(l.insertTemplate),
-            onPressed: () =>
-                _pickTemplate(context, handle, controller, () => setState(() {})),
+        if (canTemplates)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.article_outlined, size: 18),
+              label: Text(l.insertTemplate),
+              onPressed: () => _pickTemplate(
+                  context, handle, controller, () => setState(() {})),
+            ),
           ),
-        ),
         const SizedBox(height: 4),
         // 记录日：可补记为过去某天，或修改已有记录的日期
         Row(
@@ -962,6 +1026,7 @@ Future<void> showEntryEditor(
             ),
           ],
         ),
+        if (canAdvanced) ...[
         const SizedBox(height: 12),
         // ---------- 高级标签：按需添加标签组，组内单选/多选 ----------
         Row(
@@ -1089,6 +1154,7 @@ Future<void> showEntryEditor(
                 ],
               ),
             ),
+        ],
         const SizedBox(height: 12),
         Text(l.tagHint, style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 4),
@@ -1123,6 +1189,7 @@ Future<void> showEntryEditor(
           onSubmitted: (_) =>
               _addTagsFromField(tagController, normalTags, () => setState(() {})),
         ),
+        if (canLock) ...[
         const SizedBox(height: 12),
         // 私密：上锁的思绪不参与搜索，查看需先解锁
         SwitchListTile(
@@ -1136,6 +1203,8 @@ Future<void> showEntryEditor(
           value: locked,
           onChanged: (v) => setState(() => locked = v),
         ),
+        ],
+        if (canAttach) ...[
         const SizedBox(height: 12),
         // 附件：图片（选择）+ 音频（录音）
         Row(
@@ -1243,12 +1312,18 @@ Future<void> showEntryEditor(
             ],
           ),
         ],
+        ],
         // 评论与反应：仅已保存的思绪（新思绪保存后再来）
-        if (current != null) ...[
+        if (current != null && (canComment || canReact)) ...[
           const SizedBox(height: 16),
           Text(l.commentsLabel,
               style: Theme.of(context).textTheme.labelLarge),
-          CommentReactionSection(db: db, thoughtId: current.id),
+          CommentReactionSection(
+            db: db,
+            thoughtId: current.id,
+            comments: canComment,
+            reactions: canReact,
+          ),
         ],
       ],
     );
@@ -1260,7 +1335,7 @@ Future<void> showEntryEditor(
     final text = controller.text.trim();
     if (text.isEmpty) return;
     draftTimer?.cancel();
-    await db.deleteDraft(current?.id);
+    if (canDrafts) await db.deleteDraft(current?.id);
     final dayStr = formatDay(recordDay);
     var thoughtId = current?.id;
     if (current == null) {
@@ -1279,10 +1354,10 @@ Future<void> showEntryEditor(
         await db.setThoughtLocked(current.id, locked);
       }
     }
-    if ((current?.starred ?? false) != starred) {
+    if (canStar && (current?.starred ?? false) != starred) {
       await db.setThoughtStarred(thoughtId!, starred);
     }
-    if ((current?.pinnedAt != null) != pinned) {
+    if (canPin && (current?.pinnedAt != null) != pinned) {
       await db.setThoughtPinned(thoughtId!, pinned);
     }
     // 普通标签：整体替换
@@ -1291,35 +1366,39 @@ Future<void> showEntryEditor(
       normalTags.map((t) => t.name).toList(),
     );
     // 高级标签：移除不再添加的组，写入各组的选中值
-    final previousCategories = current == null
-        ? <int>{}
-        : await db.thoughtCategoryIds(thoughtId);
-    for (final cid in previousCategories.difference(appliedCategoryIds)) {
-      await db.removeThoughtCategory(thoughtId, cid);
-    }
-    for (final cid in appliedCategoryIds) {
-      await db.addThoughtCategory(thoughtId, cid);
-      await db.setThoughtCategoryTags(
-        thoughtId,
-        cid,
-        selectedByCategory[cid]?.toList() ?? const [],
-      );
-    }
-    // 附件：删除被移除的已入库项，追加本次新增
-    for (final a in existingAtts) {
-      if (!kept.any((k) => k.id == a.id)) {
-        await db.deleteAttachment(a.id);
+    if (canAdvanced) {
+      final previousCategories = current == null
+          ? <int>{}
+          : await db.thoughtCategoryIds(thoughtId);
+      for (final cid in previousCategories.difference(appliedCategoryIds)) {
+        await db.removeThoughtCategory(thoughtId, cid);
+      }
+      for (final cid in appliedCategoryIds) {
+        await db.addThoughtCategory(thoughtId, cid);
+        await db.setThoughtCategoryTags(
+          thoughtId,
+          cid,
+          selectedByCategory[cid]?.toList() ?? const [],
+        );
       }
     }
-    for (final p in pending) {
-      await db.insertAttachment(
-        thoughtId: thoughtId,
-        kind: p.kind,
-        mime: p.mime,
-        bytes: p.bytes,
-        durationMs: p.durationMs,
-        name: p.name,
-      );
+    // 附件：删除被移除的已入库项，追加本次新增
+    if (canAttach) {
+      for (final a in existingAtts) {
+        if (!kept.any((k) => k.id == a.id)) {
+          await db.deleteAttachment(a.id);
+        }
+      }
+      for (final p in pending) {
+        await db.insertAttachment(
+          thoughtId: thoughtId,
+          kind: p.kind,
+          mime: p.mime,
+          bytes: p.bytes,
+          durationMs: p.durationMs,
+          name: p.name,
+        );
+      }
     }
     saved = true;
     if (context.mounted) Navigator.pop(context, true);
@@ -1327,23 +1406,27 @@ Future<void> showEntryEditor(
 
   /// 标题栏动作：星标 / 删除（对话框标题与整页 AppBar 共用）
   List<Widget> chromeActions(BuildContext context, StateSetter setState) => [
-        IconButton(
-          icon: Icon(
-            pinned ? Icons.push_pin : Icons.push_pin_outlined,
-            color: pinned ? Theme.of(context).colorScheme.primary : null,
+        if (canPin)
+          IconButton(
+            icon: Icon(
+              pinned ? Icons.push_pin : Icons.push_pin_outlined,
+              color: pinned ? Theme.of(context).colorScheme.primary : null,
+            ),
+            tooltip: pinned ? l.unpin : l.pin,
+            onPressed: () => setState(() => pinned = !pinned),
           ),
-          tooltip: pinned ? l.unpin : l.pin,
-          onPressed: () => setState(() => pinned = !pinned),
-        ),
-        IconButton(
-          icon: Icon(
-            starred ? Icons.star : Icons.star_border,
-            color: starred ? Colors.amber : null,
+        if (canStar)
+          IconButton(
+            icon: Icon(
+              starred ? Icons.star : Icons.star_border,
+              color: starred ? Colors.amber : null,
+            ),
+            tooltip: starred ? l.unstar : l.star,
+            onPressed: () => setState(() => starred = !starred),
           ),
-          tooltip: starred ? l.unstar : l.star,
-          onPressed: () => setState(() => starred = !starred),
-        ),
-        if (existing != null && DataStore.instance.spaces.length > 1)
+        if (existing != null &&
+            canMove &&
+            DataStore.instance.spaces.length > 1)
           IconButton(
             icon: const Icon(Icons.drive_file_move_outline),
             tooltip: l.moveToSpace,
@@ -1352,7 +1435,7 @@ Future<void> showEntryEditor(
               if (moved && context.mounted) Navigator.pop(context, true);
             },
           ),
-        if (existing != null)
+        if (existing != null && canTrash)
           IconButton(
             icon: const Icon(Icons.delete_outline),
             color: Theme.of(context).colorScheme.error,
@@ -1388,6 +1471,7 @@ Future<void> showEntryEditor(
           details.files,
           pending,
           () => setState(() {}),
+          spaceId: spaceId,
         ),
         child: AlertDialog(
         constraints: BoxConstraints(
@@ -1415,6 +1499,7 @@ Future<void> showEntryEditor(
         details.files,
         pending,
         () => setState(() {}),
+        spaceId: spaceId,
       ),
       child: Scaffold(
       appBar: AppBar(
@@ -1436,8 +1521,9 @@ Future<void> showEntryEditor(
               }
             },
             itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'pin',
+              if (canPin)
+                PopupMenuItem(
+                  value: 'pin',
                 child: Row(
                   children: [
                     Icon(
@@ -1449,8 +1535,9 @@ Future<void> showEntryEditor(
                   ],
                 ),
               ),
-              PopupMenuItem(
-                value: 'star',
+              if (canStar)
+                PopupMenuItem(
+                  value: 'star',
                 child: Row(
                   children: [
                     Icon(
@@ -1464,6 +1551,7 @@ Future<void> showEntryEditor(
                 ),
               ),
               if (existing != null &&
+                  canMove &&
                   DataStore.instance.spaces.length > 1)
                 PopupMenuItem(
                   value: 'move',
@@ -1475,7 +1563,7 @@ Future<void> showEntryEditor(
                     ],
                   ),
                 ),
-              if (existing != null)
+              if (existing != null && canTrash)
                 PopupMenuItem(
                   value: 'delete',
                   child: Row(
@@ -1961,8 +2049,12 @@ Future<void> _handleDrop(
   BuildContext context,
   List<DropItem> files,
   List<_PendingAttachment> pending,
-  VoidCallback onChanged,
-) async {
+  VoidCallback onChanged, {
+  String? spaceId,
+}) async {
+  if (!DataStore.instance.feature('thought.attachments', spaceId: spaceId)) {
+    return;
+  }
   final l = AppLocalizations.of(context)!;
   for (final f in files) {
     try {
@@ -2120,6 +2212,18 @@ Future<void> showEntryActions(BuildContext context, EntryRef ref) async {
   final scheme = Theme.of(context).colorScheme;
   final isTrashed = entry.deletedAt != null;
   final isArchived = entry.archivedAt != null;
+  final spaceId = ref.space.id;
+  final canArchive =
+      DataStore.instance.feature('thought.archive', spaceId: spaceId);
+  final canStar =
+      DataStore.instance.feature('thought.favorites', spaceId: spaceId);
+  final canLock =
+      DataStore.instance.feature('thought.lock', spaceId: spaceId);
+  final canTrash =
+      DataStore.instance.feature('thought.trash', spaceId: spaceId);
+  if (!isTrashed && !canArchive && !canStar && !canLock && !canTrash) {
+    return;
+  }
   await showModalBottomSheet<void>(
     context: context,
     builder: (sheetContext) => SafeArea(
@@ -2145,45 +2249,50 @@ Future<void> showEntryActions(BuildContext context, EntryRef ref) async {
               },
             ),
           ] else ...[
-            ListTile(
-              leading: Icon(
-                  isArchived ? Icons.unarchive_outlined : Icons.archive_outlined),
-              title: Text(isArchived ? l.unarchive : l.archive),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                if (isArchived) {
-                  db.unarchiveThought(entry.id);
-                } else {
-                  db.archiveThought(entry.id);
-                }
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                  entry.starred ? Icons.star : Icons.star_border),
-              title: Text(entry.starred ? l.unstar : l.star),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                db.setThoughtStarred(entry.id, !entry.starred);
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                  entry.locked ? Icons.lock_open : Icons.lock_outline),
-              title: Text(entry.locked ? l.lockUnlockEntry : l.lockPrivate),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                db.setThoughtLocked(entry.id, !entry.locked);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline),
-              title: Text(l.moveToTrash),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                trashEntry(context, ref);
-              },
-            ),
+            if (canArchive)
+              ListTile(
+                leading: Icon(isArchived
+                    ? Icons.unarchive_outlined
+                    : Icons.archive_outlined),
+                title: Text(isArchived ? l.unarchive : l.archive),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  if (isArchived) {
+                    db.unarchiveThought(entry.id);
+                  } else {
+                    db.archiveThought(entry.id);
+                  }
+                },
+              ),
+            if (canStar)
+              ListTile(
+                leading:
+                    Icon(entry.starred ? Icons.star : Icons.star_border),
+                title: Text(entry.starred ? l.unstar : l.star),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  db.setThoughtStarred(entry.id, !entry.starred);
+                },
+              ),
+            if (canLock)
+              ListTile(
+                leading: Icon(
+                    entry.locked ? Icons.lock_open : Icons.lock_outline),
+                title: Text(entry.locked ? l.lockUnlockEntry : l.lockPrivate),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  db.setThoughtLocked(entry.id, !entry.locked);
+                },
+              ),
+            if (canTrash)
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(l.moveToTrash),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  trashEntry(context, ref);
+                },
+              ),
           ],
         ],
       ),

@@ -32,20 +32,27 @@ class ArchiveTrashPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final showArchive = DataStore.instance.feature('thought.archive');
+    final showTrash = DataStore.instance.feature('thought.trash');
     return DefaultTabController(
-      length: 2,
+      length: (showArchive ? 1 : 0) + (showTrash ? 1 : 0),
       child: Scaffold(
         appBar: AppBar(
           title: Text(l.archiveTrashTitle),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: l.archiveTab),
-              Tab(text: l.trashTab),
-            ],
-          ),
+          bottom: ((showArchive ? 1 : 0) + (showTrash ? 1 : 0)) > 1
+              ? TabBar(
+                  tabs: [
+                    if (showArchive) Tab(text: l.archiveTab),
+                    if (showTrash) Tab(text: l.trashTab),
+                  ],
+                )
+              : null,
         ),
-        body: const TabBarView(
-          children: [_ArchiveList(), _TrashList()],
+        body: TabBarView(
+          children: [
+            if (showArchive) const _ArchiveList(),
+            if (showTrash) const _TrashList(),
+          ],
         ),
       ),
     );
@@ -100,12 +107,13 @@ class _ArchiveList extends StatelessWidget {
                           tooltip: l.unarchive,
                           onPressed: () => e.db.unarchiveThought(e.entry.id),
                         ),
-                        _actionIcon(
-                          context,
-                          icon: Icons.delete_outline,
-                          tooltip: l.moveToTrash,
-                          onPressed: () => trashEntry(context, e),
-                        ),
+                        if (DataStore.instance.feature('thought.trash'))
+                          _actionIcon(
+                            context,
+                            icon: Icons.delete_outline,
+                            tooltip: l.moveToTrash,
+                            onPressed: () => trashEntry(context, e),
+                          ),
                       ],
                       onTap: () => showEntryEditor(context, existing: e),
                     ),

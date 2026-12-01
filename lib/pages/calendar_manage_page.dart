@@ -575,8 +575,9 @@ class CalendarManagePage extends StatelessWidget {
                     ],
                   ),
                 ],
-                DropdownButtonFormField<EventRecurrence>(
-                  initialValue: recurrence,
+                if (DataStore.instance.feature('calendar.recurring'))
+                  DropdownButtonFormField<EventRecurrence>(
+                    initialValue: recurrence,
                   decoration: InputDecoration(
                     labelText: l.repeatLabel,
                     prefixIcon: const Icon(Icons.repeat, size: 20),
@@ -598,8 +599,9 @@ class CalendarManagePage extends StatelessWidget {
                   onChanged: (v) => setState(
                       () => recurrence = v ?? EventRecurrence.none),
                 ),
-                DropdownButtonFormField<int>(
-                  initialValue: remind,
+                if (DataStore.instance.feature('calendar.reminders'))
+                  DropdownButtonFormField<int>(
+                    initialValue: remind,
                   decoration: InputDecoration(
                     labelText: l.reminderLabel,
                     prefixIcon: const Icon(Icons.notifications_none, size: 20),
@@ -658,7 +660,8 @@ class CalendarManagePage extends StatelessWidget {
         remindMinutes: remind < 0 ? null : remind,
       );
     }
-    if (remind >= 0) {
+    if (remind >= 0 &&
+        DataStore.instance.feature('calendar.reminders')) {
       await ReminderService.instance.ensurePermission();
     }
     await ReminderService.instance.syncAll();

@@ -243,4 +243,19 @@ void main() {
     await sync(b, 'B');
     expect(b.views.any((v) => v.id == view.id), isFalse);
   });
+
+  test('功能开关按数据库同步并遵循 LWW', () async {
+    final aSpace = a.activeSpace!.id;
+    await a.setFeature('thought.search', false, spaceId: aSpace);
+    await sync(a, 'A');
+    await sync(b, 'B');
+    final bSpace = b.activeSpace!.id;
+    expect(b.feature('thought.search', spaceId: bSpace), isFalse);
+
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await b.setFeature('thought.search', true, spaceId: bSpace);
+    await sync(b, 'B');
+    await sync(a, 'A');
+    expect(a.feature('thought.search', spaceId: aSpace), isTrue);
+  });
 }

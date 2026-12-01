@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../settings/app_settings.dart';
 import 'attachment_io.dart';
 import 'data_io.dart';
+import 'features.dart';
 import 'meta_db.dart';
 import 'spaces.dart';
 import 'tag_presets.dart';
@@ -54,6 +55,8 @@ class DataStore extends ChangeNotifier {
   static final _random = Random();
 
   final Map<String, ThoughtsDb> _dbs = {};
+  // 每个空间的 key-value 功能开关（内存镜像，写入时同步更新）
+  final Map<String, Map<String, String>> _featureCache = {};
   MetaDb? _meta;
 
   List<SpaceMeta> spaces = const [];
@@ -70,6 +73,65 @@ class DataStore extends ChangeNotifier {
 
   /// 数据库代数：切换空间/重建实例时自增，UI 以此整体重建
   int get epoch => _epoch;
+
+  /// 当前空间启用的功能（同步读取；默认值来自功能目录）
+  bool feature(String key, {String? spaceId}) {
+    final id = spaceId ?? activeSpace?.id;
+    if (id == null) return featureDefaultOf(key);
+    return parseFeatureValue(_featureCache[id]?[key], key);
+  }
+
+  /// 某个空间已保存的原始 key-value（不补默认值）
+  Map<String, String> featureValuesFor(String spaceId) =>
+      Map.unmodifiable(_featureCache[spaceId] ?? const {});
+
+  Future<void> reloadFeatures({String? spaceId}) async {
+    if (spaceId != null) {
+      final handle = spaces.where((s) => s.id == spaceId).firstOrNull;
+      if (handle == null) return;
+      _featureCache[spaceId] = await handleFor(spaceId).db.readFeatureFlags();
+      return;
+    }
+    for (final meta in spaces) {
+      try {
+        _featureCache[meta.id] = await handleFor(meta.id).db.readFeatureFlags();
+      } catch (_) {}
+    }
+  }
+
+  Future<void> setFeature(
+    String key,
+    bool enabled, {
+    String? spaceId,
+  }) =>
+      setFeatureValue(key, encodeFeatureValue(enabled), spaceId: spaceId);
+
+  Future<void> setFeatureValue(
+    String key,
+    String value, {
+    String? spaceId,
+  }) async {
+    final id = spaceId ?? activeSpace?.id;
+    if (id == null) return;
+    await handleFor(id).db.setFeatureFlag(key, value);
+    (_featureCache[id] ??= {})[key] = value;
+    // 关闭视图功能时回到内置「全部」视图，避免停留在无法切换的筛选视图
+    if (key == 'views.smart' && !parseFeatureValue(value, key)) {
+      final builtin = views.where((v) => v.builtin).firstOrNull;
+      if (builtin != null) await setActiveView(builtin.id);
+    }
+    notifyListeners();
+  }
+
+  Future<void> removeFeature(String key, {String? spaceId}) async {
+    final id = spaceId ?? activeSpace?.id;
+    if (id == null) return;
+    await (handleFor(id).db.delete(handleFor(id).db.featureFlags)
+          ..where((f) => f.key.equals(key)))
+        .go();
+    _featureCache[id]?.remove(key);
+    notifyListeners();
+  }
 
   SpaceMeta? get activeSpace {
     for (final s in spaces) {
@@ -117,6 +179,7 @@ class DataStore extends ChangeNotifier {
         await _seedMeta();
       }
       await _refreshFromMeta();
+      await reloadFeatures();
       await activeDb.isHealthy();
       // 日期设置属于每个库自己的日历表：以当前库为准
       await _loadWeekStartFrom(activeSpace!.id);
@@ -153,6 +216,7 @@ class DataStore extends ChangeNotifier {
     _epoch++;
     await metaDb.setSetting(_activeSpaceSetting, id);
     await _loadWeekStartFrom(id);
+    await reloadFeatures(spaceId: id);
     notifyListeners();
   }
 
@@ -185,6 +249,7 @@ class DataStore extends ChangeNotifier {
     await _refreshFromMeta();
     await handleFor(spaceId).db.isHealthy();
     await _loadWeekStartFrom(spaceId);
+    await reloadFeatures(spaceId: spaceId);
     notifyListeners();
     return spaceId;
   }
@@ -243,6 +308,7 @@ class DataStore extends ChangeNotifier {
           .go();
     });
     final db = _dbs.remove(id);
+    _featureCache.remove(id);
     try {
       await db?.close();
     } catch (_) {}
@@ -261,6 +327,7 @@ class DataStore extends ChangeNotifier {
     if (wasActive && activeSpace != null) {
       await _loadWeekStartFrom(activeSpace!.id);
     }
+    await reloadFeatures();
     notifyListeners();
   }
 
@@ -870,6 +937,7 @@ class DataStore extends ChangeNotifier {
         spaces.any((s) => s.id == previousActive)) {
       await setActiveSpace(previousActive);
     }
+    await reloadFeatures();
     notifyListeners();
     return imported;
   }
@@ -1157,6 +1225,7 @@ class DataStore extends ChangeNotifier {
   /// 同步：重新读取 meta 注册表
   Future<void> reloadFromMeta() async {
     await _refreshFromMeta();
+    await reloadFeatures();
     notifyListeners();
   }
 
@@ -1192,6 +1261,7 @@ class DataStore extends ChangeNotifier {
     await _refreshFromMeta();
     final handle = handleFor(id);
     await handle.db.isHealthy();
+    await reloadFeatures(spaceId: id);
     notifyListeners();
     return handle;
   }
@@ -1202,6 +1272,7 @@ class DataStore extends ChangeNotifier {
     await (metaDb.delete(metaDb.spaceRecords)..where((s) => s.id.equals(id)))
         .go();
     final db = _dbs.remove(id);
+    _featureCache.remove(id);
     try {
       await db?.close();
     } catch (_) {}
@@ -1216,6 +1287,7 @@ class DataStore extends ChangeNotifier {
       // 同步删除最后一库时兜底，避免界面处于“没有库”的非法状态
       await createSpace(name: seedUseChinese ? '默认' : 'Default');
     } else {
+      await reloadFeatures();
       notifyListeners();
     }
   }

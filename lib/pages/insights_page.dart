@@ -61,15 +61,16 @@ class InsightsPage extends StatelessWidget {
             : appBarSpaceSwitcher(context),
         title: Text(l.insightsTitle),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.auto_awesome_outlined),
-            tooltip: l.yearReview,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => YearReviewPage(initialYear: initialYear),
+          if (DataStore.instance.feature('review.yearly'))
+            IconButton(
+              icon: const Icon(Icons.auto_awesome_outlined),
+              tooltip: l.yearReview,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => YearReviewPage(initialYear: initialYear),
+                ),
               ),
             ),
-          ),
         ],
       ),
       body: Center(

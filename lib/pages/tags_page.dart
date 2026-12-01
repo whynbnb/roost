@@ -64,6 +64,7 @@ class TagsPage extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  if (DataStore.instance.feature('tags.advanced')) ...[
                   Text(
                     l.advancedTagsSection,
                     style: Theme.of(context).textTheme.titleMedium,
@@ -107,6 +108,7 @@ class TagsPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
+                  ],
                   Text(
                     l.normalTagsSection,
                     style: Theme.of(context).textTheme.titleMedium,

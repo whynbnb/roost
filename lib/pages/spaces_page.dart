@@ -201,7 +201,9 @@ class SpacesPage extends StatelessWidget {
         title: l.newView,
         spaces: store.spaces,
         initialName: '',
-        initialSpaceIds: const [],
+        initialSpaceIds: DataStore.instance.feature('views.cross_space')
+            ? const []
+            : [store.activeSpace!.id],
         initialFilter: const ViewFilter(),
         initialSort: ViewSort.day,
       ),
@@ -338,14 +340,16 @@ class SpacesPage extends StatelessWidget {
                               value: 'rename',
                               child: Text(l.renameSpace),
                             ),
-                            PopupMenuItem(
-                              value: 'export',
-                              child: Text(l.exportSpace),
-                            ),
-                            PopupMenuItem(
-                              value: 'import',
-                              child: Text(l.importSpace),
-                            ),
+                            if (DataStore.instance.feature('data.export')) ...[
+                              PopupMenuItem(
+                                value: 'export',
+                                child: Text(l.exportSpace),
+                              ),
+                              PopupMenuItem(
+                                value: 'import',
+                                child: Text(l.importSpace),
+                              ),
+                            ],
                             PopupMenuItem(
                               value: 'size',
                               child: Text(l.storageUsage),
@@ -362,6 +366,7 @@ class SpacesPage extends StatelessWidget {
                         },
                       ),
                     ),
+                  if (DataStore.instance.feature('views.smart')) ...[
                   const SizedBox(height: 20),
                   _sectionHeader(
                     context,
@@ -442,6 +447,7 @@ class SpacesPage extends StatelessWidget {
                               ),
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
@@ -586,27 +592,29 @@ class _ViewEditorDialogState extends State<_ViewEditorDialog> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(l.viewSpacesHint,
-                style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final space in widget.spaces)
-                  FilterChip(
-                    label: Text(space.name),
-                    selected: _spaceIds.contains(space.id),
-                    onSelected: (sel) => setState(() {
-                      if (sel) {
-                        _spaceIds.add(space.id);
-                      } else {
-                        _spaceIds.remove(space.id);
-                      }
-                    }),
-                  ),
-              ],
-            ),
+            if (DataStore.instance.feature('views.cross_space')) ...[
+              Text(l.viewSpacesHint,
+                  style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final space in widget.spaces)
+                    FilterChip(
+                      label: Text(space.name),
+                      selected: _spaceIds.contains(space.id),
+                      onSelected: (sel) => setState(() {
+                        if (sel) {
+                          _spaceIds.add(space.id);
+                        } else {
+                          _spaceIds.remove(space.id);
+                        }
+                      }),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
             Row(
               children: [

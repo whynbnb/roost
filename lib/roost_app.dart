@@ -52,12 +52,14 @@ class _RoostAppState extends State<RoostApp> {
     }
     if (!DataStore.instance.corrupted) {
       // 每日自动备份：失败不阻塞启动
-      await BackupService.instance.maybeAutoBackup();
+      if (DataStore.instance.feature('data.backup')) {
+        await BackupService.instance.maybeAutoBackup();
+      }
       // 重新排布日历提醒（失败不阻塞启动）
       await ReminderService.instance.syncAll();
       // 已配置共享目录时，启动后自动同步一次
       final folder = await AppSettings.instance.effectiveSyncFolder();
-      if (folder.isNotEmpty) {
+      if (folder.isNotEmpty && DataStore.instance.feature('data.sync')) {
         try {
           final device = await AppSettings.instance.ensureSyncDeviceId();
           final report = await SyncService(
@@ -143,19 +145,26 @@ class ResponsiveShell extends StatefulWidget {
   State<ResponsiveShell> createState() => _ResponsiveShellState();
 }
 
-class _ResponsiveShellState extends State<ResponsiveShell> {
-  // 切换空间会以 epoch 重建整棵树；记住当前 tab，避免跳回首页
-  static int _lastIndex = 0;
-  int _index = _lastIndex;
+class _NavItem {
+  const _NavItem({
+    required this.key,
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.page,
+  });
 
-  static const _pages = [
-    HomePage(),
-    TagsPage(),
-    CalendarPage(),
-    InsightsPage(),
-    WanderPage(),
-    SettingsPage(),
-  ];
+  final String key;
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final Widget page;
+}
+
+class _ResponsiveShellState extends State<ResponsiveShell> {
+  // 切换空间会以 epoch 重建整棵树；记住当前页面 key，避免跳回首页
+  static String _lastKey = 'home';
+  String _currentKey = _lastKey;
 
   bool get _apple =>
       defaultTargetPlatform == TargetPlatform.macOS ||
@@ -167,10 +176,22 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
         control: !_apple,
       );
 
-  void _go(int index) {
+  static const _digitKeys = [
+    LogicalKeyboardKey.digit1,
+    LogicalKeyboardKey.digit2,
+    LogicalKeyboardKey.digit3,
+    LogicalKeyboardKey.digit4,
+    LogicalKeyboardKey.digit5,
+    LogicalKeyboardKey.digit6,
+    LogicalKeyboardKey.digit7,
+    LogicalKeyboardKey.digit8,
+    LogicalKeyboardKey.digit9,
+  ];
+
+  void _go(String key) {
     setState(() {
-      _index = index;
-      _lastIndex = index;
+      _currentKey = key;
+      _lastKey = key;
     });
   }
 
@@ -184,16 +205,62 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
     );
   }
 
-  List<PlatformMenu> _menus(BuildContext context) {
+  /// 导航项按当前数据库的功能开关动态生成；首页与设置始终保留
+  List<_NavItem> _navItems(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final labels = [
-      l.navHome,
-      l.navTags,
-      l.navCalendar,
-      l.navInsights,
-      l.navWander,
-      l.navSettings,
+    final features = DataStore.instance;
+    return [
+      _NavItem(
+        key: 'home',
+        icon: Icons.psychology_alt_outlined,
+        selectedIcon: Icons.psychology_alt,
+        label: l.navHome,
+        page: const HomePage(),
+      ),
+      if (features.feature('module.tags'))
+        _NavItem(
+          key: 'tags',
+          icon: Icons.sell_outlined,
+          selectedIcon: Icons.sell,
+          label: l.navTags,
+          page: const TagsPage(),
+        ),
+      if (features.feature('module.calendar'))
+        _NavItem(
+          key: 'calendar',
+          icon: Icons.calendar_month_outlined,
+          selectedIcon: Icons.calendar_month,
+          label: l.navCalendar,
+          page: const CalendarPage(),
+        ),
+      if (features.feature('module.insights'))
+        _NavItem(
+          key: 'insights',
+          icon: Icons.insights_outlined,
+          selectedIcon: Icons.insights,
+          label: l.navInsights,
+          page: const InsightsPage(),
+        ),
+      if (features.feature('module.wander'))
+        _NavItem(
+          key: 'wander',
+          icon: Icons.explore_outlined,
+          selectedIcon: Icons.explore,
+          label: l.navWander,
+          page: const WanderPage(),
+        ),
+      _NavItem(
+        key: 'settings',
+        icon: Icons.settings_outlined,
+        selectedIcon: Icons.settings,
+        label: l.navSettings,
+        page: const SettingsPage(),
+      ),
     ];
+  }
+
+  List<PlatformMenu> _menus(BuildContext context, List<_NavItem> items) {
+    final l = AppLocalizations.of(context)!;
     return [
       PlatformMenu(
         label: l.appName,
@@ -203,143 +270,141 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
             shortcut: _mod(LogicalKeyboardKey.keyN),
             onSelected: () => _newThought(context),
           ),
-          PlatformMenuItem(
-            label: l.searchTitle,
-            shortcut: _mod(LogicalKeyboardKey.keyF),
-            onSelected: () => _openSearch(context),
-          ),
+          if (DataStore.instance.feature('thought.search'))
+            PlatformMenuItem(
+              label: l.searchTitle,
+              shortcut: _mod(LogicalKeyboardKey.keyF),
+              onSelected: () => _openSearch(context),
+            ),
           PlatformMenuItem(
             label: l.navSettings,
             shortcut: _mod(LogicalKeyboardKey.comma),
-            onSelected: () => _go(5),
+            onSelected: () => _go('settings'),
           ),
         ],
       ),
       PlatformMenu(
         label: l.navHome,
         menus: [
-          for (var i = 0; i < labels.length; i++)
+          for (var i = 0; i < items.length && i < _digitKeys.length; i++)
             PlatformMenuItem(
-              label: labels[i],
-              shortcut: _mod([
-                LogicalKeyboardKey.digit1,
-                LogicalKeyboardKey.digit2,
-                LogicalKeyboardKey.digit3,
-                LogicalKeyboardKey.digit4,
-                LogicalKeyboardKey.digit5,
-                LogicalKeyboardKey.digit6,
-              ][i]),
-              onSelected: () => _go(i),
+              label: items[i].label,
+              shortcut: _mod(_digitKeys[i]),
+              onSelected: () => _go(items[i].key),
             ),
         ],
       ),
     ];
   }
 
-  Map<ShortcutActivator, VoidCallback> _shortcuts(BuildContext context) => {
-        _mod(LogicalKeyboardKey.keyN): () => _newThought(context),
-        _mod(LogicalKeyboardKey.keyF): () => _openSearch(context),
-        _mod(LogicalKeyboardKey.comma): () => _go(5),
-        _mod(LogicalKeyboardKey.digit1): () => _go(0),
-        _mod(LogicalKeyboardKey.digit2): () => _go(1),
-        _mod(LogicalKeyboardKey.digit3): () => _go(2),
-        _mod(LogicalKeyboardKey.digit4): () => _go(3),
-        _mod(LogicalKeyboardKey.digit5): () => _go(4),
-        _mod(LogicalKeyboardKey.digit6): () => _go(5),
-      };
+  Map<ShortcutActivator, VoidCallback> _shortcuts(
+    BuildContext context,
+    List<_NavItem> items,
+  ) {
+    final map = <ShortcutActivator, VoidCallback>{
+      _mod(LogicalKeyboardKey.keyN): () => _newThought(context),
+      _mod(LogicalKeyboardKey.comma): () => _go('settings'),
+    };
+    if (DataStore.instance.feature('thought.search')) {
+      map[_mod(LogicalKeyboardKey.keyF)] = () => _openSearch(context);
+    }
+    for (var i = 0; i < items.length && i < _digitKeys.length; i++) {
+      map[_mod(_digitKeys[i])] = () => _go(items[i].key);
+    }
+    return map;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context)!;
     final wide = MediaQuery.sizeOf(context).width >= 720;
-    // 手机底栏固定 4 个 tab：首页/标签/日历/漫游
-    //（洞察在 PC 侧栏与日历相邻；手机从日历页进入）
-    const mobileTabs = [0, 1, 2, 4];
-    final mobileIndex = mobileTabs.indexOf(_index);
-    // 宽屏停留的设置页/洞察页在窄屏回落到首页
-    final bodyIndex = wide ? _index : (mobileIndex >= 0 ? _index : 0);
+    final items = _navItems(context);
+    var index = items.indexWhere((e) => e.key == _currentKey);
+    if (index < 0) index = 0;
+    final current = items[index];
 
-    final destinations = [
-      (icon: Icons.psychology_alt_outlined, selected: Icons.psychology_alt, label: l.navHome),
-      (icon: Icons.sell_outlined, selected: Icons.sell, label: l.navTags),
-      (icon: Icons.calendar_month_outlined, selected: Icons.calendar_month, label: l.navCalendar),
-      (icon: Icons.insights_outlined, selected: Icons.insights, label: l.navInsights),
-      (icon: Icons.explore_outlined, selected: Icons.explore, label: l.navWander),
-      (icon: Icons.settings_outlined, selected: Icons.settings, label: l.navSettings),
+    // 手机底栏：首页 + 按功能开关筛出的标签/日历/漫游/洞察（最多 4 个）
+    final mobileKeys = <String>[
+      'home',
+      for (final key in ['tags', 'calendar', 'wander', 'insights'])
+        if (items.any((e) => e.key == key)) key,
+    ].take(4).toList();
+    final mobileItems = [
+      for (final key in mobileKeys) items.firstWhere((e) => e.key == key),
     ];
+    final mobileIndex = mobileKeys.indexOf(current.key);
+    final bodyPage = wide
+        ? current.page
+        : (mobileIndex >= 0
+            ? current.page
+            : items.first.page);
 
     return CallbackShortcuts(
-      bindings: _shortcuts(context),
+      bindings: _shortcuts(context, items),
       child: Focus(
         autofocus: true,
         child: PlatformMenuBar(
-          menus: _menus(context),
+          menus: _menus(context, items),
           child: Scaffold(
-      body: SafeArea(
-        child: Row(
-          children: [
-            if (wide)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: NavigationRail(
-                  selectedIndex: _index,
-                  onDestinationSelected: (i) => setState(() {
-                    _index = i;
-                    _lastIndex = i;
-                  }),
-                  labelType: NavigationRailLabelType.all,
-                  leading: Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Column(
-                      children: [
-                        Text(
-                          '思栖',
-                          style: Theme.of(context).textTheme.titleLarge,
+            body: SafeArea(
+              child: Row(
+                children: [
+                  if (wide)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: NavigationRail(
+                        selectedIndex: index,
+                        onDestinationSelected: (i) => _go(items[i].key),
+                        labelType: NavigationRailLabelType.all,
+                        leading: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Column(
+                            children: [
+                              Text(
+                                '思栖',
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              Text(
+                                'Roost',
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ],
+                          ),
                         ),
-                        Text(
-                          'Roost',
-                          style: Theme.of(context).textTheme.labelSmall,
+                        destinations: [
+                          for (final item in items)
+                            NavigationRailDestination(
+                              icon: Icon(item.icon),
+                              selectedIcon: Icon(item.selectedIcon),
+                              label: Text(item.label),
+                            ),
+                        ],
+                        // 左下角：当前保险库快速切换（底部留出呼吸边距）
+                        trailing: const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: SpaceSwitchButton.rail(),
                         ),
-                      ],
+                        trailingAtBottom: true,
+                      ),
                     ),
-                  ),
-                 destinations: [
-                     for (final d in destinations)
-                       NavigationRailDestination(
-                         icon: Icon(d.icon),
-                         selectedIcon: Icon(d.selected),
-                         label: Text(d.label),
-                       ),
-                   ],
-                   // 左下角：当前保险库快速切换（底部留出呼吸边距）
-                   trailing: const Padding(
-                     padding: EdgeInsets.only(bottom: 12),
-                     child: SpaceSwitchButton.rail(),
-                   ),
-                   trailingAtBottom: true,
-                 ),
+                  Expanded(child: bodyPage),
+                ],
               ),
-            Expanded(child: _pages[bodyIndex]),
-          ],
-        ),
-      ),
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: mobileIndex >= 0 ? mobileIndex : 0,
-              onDestinationSelected: (i) => setState(() {
-                _index = mobileTabs[i];
-                _lastIndex = mobileTabs[i];
-              }),
-              destinations: [
-                for (final i in mobileTabs)
-                  NavigationDestination(
-                    icon: Icon(destinations[i].icon),
-                    selectedIcon: Icon(destinations[i].selected),
-                    label: destinations[i].label,
-                  ),
-              ],
             ),
+            bottomNavigationBar: wide
+                ? null
+                : NavigationBar(
+                    selectedIndex: mobileIndex >= 0 ? mobileIndex : 0,
+                    onDestinationSelected: (i) =>
+                        _go(mobileItems[i].key),
+                    destinations: [
+                      for (final item in mobileItems)
+                        NavigationDestination(
+                          icon: Icon(item.icon),
+                          selectedIcon: Icon(item.selectedIcon),
+                          label: item.label,
+                        ),
+                    ],
+                  ),
           ),
         ),
       ),

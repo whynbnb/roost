@@ -33,6 +33,7 @@ part 'thoughts_db.g.dart';
   Drafts,
   SyncTombstones,
   SyncStates,
+  FeatureFlags,
 ])
 class ThoughtsDb extends _$ThoughtsDb {
   /// [name] 同时用作原生库文件名与 Web 端 IndexedDB 库名
@@ -41,7 +42,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   ThoughtsDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   /// 回收站保留天数：超期由 [purgeExpiredTrash] 永久清除
   static const int trashRetentionDays = 7;
@@ -52,7 +53,15 @@ class ThoughtsDb extends _$ThoughtsDb {
           await m.createAll();
           await _createIndexes();
         },
-        onUpgrade: _wipeRebuild,
+        onUpgrade: (m, from, to) async {
+          // v11 → v12：只新增功能开关表，保留现有数据
+          if (from == 11 && to == 12) {
+            await m.createTable(featureFlags);
+            await _createIndexes();
+            return;
+          }
+          await _wipeRebuild(m, from, to);
+        },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
           // 新建或升级（wipe/rebuild）后重新播种内置心情；
@@ -277,6 +286,64 @@ END
   }
 
   /// 清空本空间全部数据并恢复预设心情
+  // ---------- 功能开关（每库独立，key-value） ----------
+
+  Future<Map<String, String>> readFeatureFlags() async {
+    final rows = await select(featureFlags).get();
+    return {for (final r in rows) r.key: r.value};
+  }
+
+  Stream<Map<String, String>> watchFeatureFlags() {
+    return select(featureFlags).watch().map(
+          (rows) => {for (final r in rows) r.key: r.value},
+        );
+  }
+
+  Future<List<FeatureFlagRecord>> featureFlagRecords() =>
+      select(featureFlags).get();
+
+  Future<void> setFeatureFlag(
+    String key,
+    String value, {
+    int? updatedAt,
+  }) {
+    return into(featureFlags).insertOnConflictUpdate(
+      FeatureFlagsCompanion.insert(
+        key: key,
+        value: value,
+        updatedAt: Value(updatedAt ?? DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
+  }
+
+  /// 合并一批开关：按 updatedAt 做 LWW
+  Future<int> mergeFeatureFlags(
+    Map<String, (String, int)> incoming,
+  ) async {
+    var merged = 0;
+    await transaction(() async {
+      for (final entry in incoming.entries) {
+        final key = entry.key;
+        final value = entry.value.$1;
+        final updatedAt = entry.value.$2;
+        final local = await (select(featureFlags)
+              ..where((f) => f.key.equals(key)))
+            .getSingleOrNull();
+        if (local == null || local.updatedAt < updatedAt) {
+          await into(featureFlags).insertOnConflictUpdate(
+            FeatureFlagsCompanion.insert(
+              key: key,
+              value: value,
+              updatedAt: Value(updatedAt),
+            ),
+          );
+          merged++;
+        }
+      }
+    });
+    return merged;
+  }
+
   Future<void> resetAllData() async {
     await transaction(() async {
       // 全量重置属于本机行为：不生成墓碑，避免把其他设备一并清空
@@ -396,6 +463,7 @@ END
     final typeRows = await select(eventTypes).get();
     final statusRows = await select(eventStatuses).get();
     final eventRows = await select(calendarEvents).get();
+    final featureRows = await select(featureFlags).get();
     final tombstoneRows = await select(syncTombstones).get();
     final typeIdByIndex = <int, int>{
       for (var i = 0; i < typeRows.length; i++) typeRows[i].id: i,
@@ -570,6 +638,10 @@ END
               'count': e.count,
               'status': e.statusId,
             },
+      ],
+      'featureFlags': [
+        for (final f in featureRows)
+          {'key': f.key, 'value': f.value, 'updatedAt': f.updatedAt},
       ],
       'tombstones': [
         for (final t in tombstoneRows)
@@ -866,6 +938,25 @@ END
             updatedAt: Value((m['updatedAt'] as num?)?.toInt() ?? 0),
           ),
         );
+      }
+      for (final raw in (data['featureFlags'] as List?) ?? const []) {
+        final m = raw as Map;
+        final key = m['key'] as String?;
+        final value = m['value'] as String?;
+        if (key == null || key.isEmpty || value == null) continue;
+        final updatedAt = (m['updatedAt'] as num?)?.toInt() ?? 0;
+        final local = await (select(featureFlags)
+              ..where((f) => f.key.equals(key)))
+            .getSingleOrNull();
+        if (local == null || local.updatedAt < updatedAt) {
+          await into(featureFlags).insertOnConflictUpdate(
+            FeatureFlagsCompanion.insert(
+              key: key,
+              value: value,
+              updatedAt: Value(updatedAt),
+            ),
+          );
+        }
       }
       for (final raw in (data['tombstones'] as List?) ?? const []) {
         final m = raw as Map;

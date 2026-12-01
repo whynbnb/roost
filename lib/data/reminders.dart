@@ -84,6 +84,11 @@ class ReminderService {
     } catch (_) {}
     final now = DateTime.now();
     for (final meta in DataStore.instance.spaces) {
+      if (!DataStore.instance.feature('module.calendar', spaceId: meta.id) ||
+          !DataStore.instance.feature('calendar.reminders',
+              spaceId: meta.id)) {
+        continue;
+      }
       try {
         final db = DataStore.instance.handleFor(meta.id).db;
         final events = await db.watchEvents().first;

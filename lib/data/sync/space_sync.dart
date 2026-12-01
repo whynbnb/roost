@@ -34,6 +34,7 @@ class SpaceSync {
     final types = await db.select(db.eventTypes).get();
     final statuses = await db.select(db.eventStatuses).get();
     final events = await db.select(db.calendarEvents).get();
+    final features = await db.select(db.featureFlags).get();
     final tombstones = await db.select(db.syncTombstones).get();
 
     final categoryUid = {for (final c in categories) c.id: c.uid};
@@ -200,6 +201,14 @@ class SpaceSync {
                 'isDone': s.isDone,
                 'updatedAt': s.updatedAt,
               },
+        ],
+        'features': [
+          for (final f in features)
+            {
+              'key': f.key,
+              'value': f.value,
+              'updatedAt': f.updatedAt,
+            },
         ],
         'events': [
           for (final e in events)
@@ -847,7 +856,21 @@ class SpaceSync {
           }
         }
 
-        // 11. 墓碑：写入本地并删除对应实体
+        // 11. 功能开关（每库独立，按 updatedAt LWW）
+        final incomingFeatures = <String, (String, int)>{};
+        for (final raw in (records['features'] as List?) ?? const []) {
+          final m = (raw as Map).cast<String, dynamic>();
+          final key = m['key'] as String?;
+          final value = m['value'] as String?;
+          if (key == null || key.isEmpty || value == null) continue;
+          incomingFeatures[key] =
+              (value, (m['updatedAt'] as num?)?.toInt() ?? 0);
+        }
+        if (incomingFeatures.isNotEmpty) {
+          result.features += await db.mergeFeatureFlags(incomingFeatures);
+        }
+
+        // 12. 墓碑：写入本地并删除对应实体
         for (final raw in (snapshot['tombstones'] as List?) ?? const []) {
           final m = (raw as Map).cast<String, dynamic>();
           final uid = m['uid'] as String?;
@@ -1105,6 +1128,7 @@ class SyncMergeResult {
   int eventTypes = 0;
   int eventStatuses = 0;
   int events = 0;
+  int features = 0;
   int deleted = 0;
   int missingBlobs = 0;
 
@@ -1119,5 +1143,6 @@ class SyncMergeResult {
       eventTypes +
       eventStatuses +
       events +
+      features +
       deleted;
 }

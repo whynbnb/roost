@@ -17,6 +17,7 @@ import '../settings/lock_session.dart';
 import '../ui/lock_widgets.dart';
 import '../ui/vault_switcher.dart';
 import 'archive_trash_page.dart';
+import 'feature_flags_panel.dart';
 import 'spaces_page.dart';
 import 'templates_page.dart';
 
@@ -341,7 +342,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage>
     with SingleTickerProviderStateMixin {
-  static const _tabCount = 5;
+  static const _tabCount = 6;
 
   late final TabController _tab = TabController(length: _tabCount, vsync: this)
     ..addListener(_onTabChanged);
@@ -354,11 +355,13 @@ class _SettingsPageState extends State<SettingsPage>
   void initState() {
     super.initState();
     AppSettings.instance.addListener(_onSettingsChanged);
+    DataStore.instance.addListener(_onSettingsChanged);
   }
 
   @override
   void dispose() {
     AppSettings.instance.removeListener(_onSettingsChanged);
+    DataStore.instance.removeListener(_onSettingsChanged);
     _tab.removeListener(_onTabChanged);
     _tab.dispose();
     super.dispose();
@@ -381,6 +384,11 @@ class _SettingsPageState extends State<SettingsPage>
         label: l.settingsTabGeneral,
       ),
       (
+        icon: Icons.toggle_on_outlined,
+        selected: Icons.toggle_on,
+        label: l.settingsTabFeatures,
+      ),
+      (
         icon: Icons.edit_note_outlined,
         selected: Icons.edit_note,
         label: l.settingsTabWriting,
@@ -400,6 +408,7 @@ class _SettingsPageState extends State<SettingsPage>
     final pages = [
       _appearanceTab(context),
       _generalTab(context),
+      const FeatureFlagsPanel(),
       _writingTab(context),
       _securityTab(context),
       _dataTab(context),
@@ -556,15 +565,17 @@ class _SettingsPageState extends State<SettingsPage>
         selected: {settings.editorWidth},
         onSelectionChanged: (s) => settings.setEditorWidth(s.first),
       ),
-      const SizedBox(height: 16),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        dense: true,
-        title: Text(l.markdownLabel),
-        subtitle: Text(l.markdownHint),
-        value: settings.markdown,
-        onChanged: (v) => settings.setMarkdown(v),
-      ),
+      if (DataStore.instance.feature('thought.markdown')) ...[
+        const SizedBox(height: 16),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text(l.markdownLabel),
+          subtitle: Text(l.markdownHint),
+          value: settings.markdown,
+          onChanged: (v) => settings.setMarkdown(v),
+        ),
+      ],
     ]);
   }
 
@@ -595,35 +606,41 @@ class _SettingsPageState extends State<SettingsPage>
         selected: {settings.language},
         onSelectionChanged: (s) => settings.setLanguage(s.first),
       ),
-      const SizedBox(height: 24),
-      Text(l.weekStartTitle, style: Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height: 8),
-      SegmentedButton<WeekStart>(
-        segments: [
-          ButtonSegment(
-            value: WeekStart.sunday,
-            label: Text(l.weekStartSunday),
-          ),
-          ButtonSegment(
-            value: WeekStart.monday,
-            label: Text(l.weekStartMonday),
-          ),
-        ],
-        selected: {settings.weekStart},
-        onSelectionChanged: (s) {
-          settings.setWeekStart(s.first);
-          // 日期设置随日历库存放
-          DataStore.instance.activeDb.setWeekStartIndex(s.first.index);
-        },
-      ),
-      const SizedBox(height: 16),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(l.showLunar),
-        subtitle: Text(l.showLunarHint),
-        value: settings.showLunar,
-        onChanged: settings.setShowLunar,
-      ),
+      if (DataStore.instance.feature('module.calendar')) ...[
+        const SizedBox(height: 24),
+        Text(l.weekStartTitle,
+            style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        SegmentedButton<WeekStart>(
+          segments: [
+            ButtonSegment(
+              value: WeekStart.sunday,
+              label: Text(l.weekStartSunday),
+            ),
+            ButtonSegment(
+              value: WeekStart.monday,
+              label: Text(l.weekStartMonday),
+            ),
+          ],
+          selected: {settings.weekStart},
+          onSelectionChanged: (s) {
+            settings.setWeekStart(s.first);
+            // 日期设置随日历库存放
+            DataStore.instance.activeDb.setWeekStartIndex(s.first.index);
+          },
+        ),
+      ],
+      if (DataStore.instance.feature('module.calendar') &&
+          DataStore.instance.feature('calendar.lunar')) ...[
+        const SizedBox(height: 16),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.showLunar),
+          subtitle: Text(l.showLunarHint),
+          value: settings.showLunar,
+          onChanged: settings.setShowLunar,
+        ),
+      ],
     ]);
   }
 
@@ -631,6 +648,16 @@ class _SettingsPageState extends State<SettingsPage>
 
   Widget _writingTab(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    if (!DataStore.instance.feature('thought.templates')) {
+      return _panel(context, [
+        Text(l.templatesTitle, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          l.featuresHint(DataStore.instance.activeSpace?.name ?? ''),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ]);
+    }
     return _panel(context, [
       Text(l.templatesTitle, style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 4),
@@ -654,6 +681,21 @@ class _SettingsPageState extends State<SettingsPage>
   Widget _securityTab(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final settings = AppSettings.instance;
+    if (!DataStore.instance.feature('security.lock')) {
+      return _panel(context, [
+        Text(l.featuresGroupSecurity,
+            style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Card(
+          child: SwitchListTile(
+            title: Text(l.fSecurityLock),
+            subtitle: Text(l.fSecurityLockDesc),
+            value: false,
+            onChanged: (v) => DataStore.instance.setFeature('security.lock', v),
+          ),
+        ),
+      ]);
+    }
     return _panel(context, [
       Text(l.lockTitle, style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 4),
@@ -754,36 +796,41 @@ class _SettingsPageState extends State<SettingsPage>
       Card(
         child: Column(
           children: [
-            ListTile(
-              leading: const Icon(Icons.inventory_2_outlined),
-              title: Text(l.archiveTrashTitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ArchiveTrashPage()),
+            if (DataStore.instance.feature('thought.archive') ||
+                DataStore.instance.feature('thought.trash'))
+              ListTile(
+                leading: const Icon(Icons.inventory_2_outlined),
+                title: Text(l.archiveTrashTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ArchiveTrashPage()),
+                ),
               ),
-            ),
-            const _SyncSection(),
-            const _BackupSection(),
-            ListTile(
-              leading: const Icon(Icons.save_alt_outlined),
-              title: Text(l.exportData),
-              onTap: () => _exportData(context),
-            ),
-            ListTile(
-              leading: const Icon(Icons.description_outlined),
-              title: Text(l.exportMarkdown),
-              onTap: () => _exportFormatted(context, csv: false),
-            ),
-            ListTile(
-              leading: const Icon(Icons.table_chart_outlined),
-              title: Text(l.exportCsv),
-              onTap: () => _exportFormatted(context, csv: true),
-            ),
-            ListTile(
-              leading: const Icon(Icons.download_outlined),
-              title: Text(l.importData),
-              onTap: () => _importData(context),
-            ),
+            if (DataStore.instance.feature('data.sync')) const _SyncSection(),
+            if (DataStore.instance.feature('data.backup'))
+              const _BackupSection(),
+            if (DataStore.instance.feature('data.export')) ...[
+              ListTile(
+                leading: const Icon(Icons.save_alt_outlined),
+                title: Text(l.exportData),
+                onTap: () => _exportData(context),
+              ),
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: Text(l.exportMarkdown),
+                onTap: () => _exportFormatted(context, csv: false),
+              ),
+              ListTile(
+                leading: const Icon(Icons.table_chart_outlined),
+                title: Text(l.exportCsv),
+                onTap: () => _exportFormatted(context, csv: true),
+              ),
+              ListTile(
+                leading: const Icon(Icons.download_outlined),
+                title: Text(l.importData),
+                onTap: () => _importData(context),
+              ),
+            ],
             ListTile(
               leading: const Icon(Icons.cleaning_services_outlined),
               title: Text(l.cleanOrphans),

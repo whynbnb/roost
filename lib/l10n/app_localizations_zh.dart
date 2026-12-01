@@ -1580,4 +1580,243 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mdLink => '链接';
+
+  @override
+  String get fModuleTags => '标签';
+
+  @override
+  String get fModuleTagsDesc => '标签页、标签管理与高级标签入口';
+
+  @override
+  String get fModuleCalendar => '日历';
+
+  @override
+  String get fModuleCalendarDesc => '日历视图、事件与待办';
+
+  @override
+  String get fModuleInsights => '洞察';
+
+  @override
+  String get fModuleInsightsDesc => '数据统计、热力图与年度回顾入口';
+
+  @override
+  String get fModuleWander => '漫步';
+
+  @override
+  String get fModuleWanderDesc => '随机回顾与漫游浏览';
+
+  @override
+  String get fThoughtSearch => '搜索';
+
+  @override
+  String get fThoughtSearchDesc => '顶部搜索条与全局搜索页';
+
+  @override
+  String get fThoughtFavorites => '星标收藏';
+
+  @override
+  String get fThoughtFavoritesDesc => '星标按钮、收藏页与收藏筛选';
+
+  @override
+  String get fThoughtPin => '置顶';
+
+  @override
+  String get fThoughtPinDesc => '把思绪固定在列表顶部';
+
+  @override
+  String get fThoughtBatch => '多选批量';
+
+  @override
+  String get fThoughtBatchDesc => '多选后批量归档、删除、加标签或移动';
+
+  @override
+  String get fThoughtAttachments => '附件';
+
+  @override
+  String get fThoughtAttachmentsDesc => '图片、音频与任意文件附件';
+
+  @override
+  String get fThoughtComments => '评论';
+
+  @override
+  String get fThoughtCommentsDesc => '思绪下方的评论';
+
+  @override
+  String get fThoughtReactions => '表情反应';
+
+  @override
+  String get fThoughtReactionsDesc => '思绪下方的表情反馈';
+
+  @override
+  String get fThoughtTemplates => '模板';
+
+  @override
+  String get fThoughtTemplatesDesc => '写作模板与一键插入';
+
+  @override
+  String get fThoughtMarkdown => 'Markdown';
+
+  @override
+  String get fThoughtMarkdownDesc => 'Markdown 渲染、工具条与预览';
+
+  @override
+  String get fThoughtDrafts => '草稿';
+
+  @override
+  String get fThoughtDraftsDesc => '编辑过程中自动保存草稿';
+
+  @override
+  String get fThoughtLock => '私密思绪';
+
+  @override
+  String get fThoughtLockDesc => '给单条思绪上锁';
+
+  @override
+  String get fThoughtArchive => '归档';
+
+  @override
+  String get fThoughtArchiveDesc => '归档与归档列表';
+
+  @override
+  String get fThoughtTrash => '回收站';
+
+  @override
+  String get fThoughtTrashDesc => '删除进回收站、恢复与倒计时';
+
+  @override
+  String get fThoughtMove => '跨库移动';
+
+  @override
+  String get fThoughtMoveDesc => '把思绪移动到其他数据库';
+
+  @override
+  String get fTagsAdvanced => '高级标签组';
+
+  @override
+  String get fTagsAdvancedDesc => '分类标签组与单选/多选';
+
+  @override
+  String get fViewsSmart => '视图筛选';
+
+  @override
+  String get fViewsSmartDesc => '自定义视图、关键词与日期筛选';
+
+  @override
+  String get fViewsCrossSpace => '跨库视图';
+
+  @override
+  String get fViewsCrossSpaceDesc => '一个视图汇总多个数据库';
+
+  @override
+  String get fCalendarReminders => '日历提醒';
+
+  @override
+  String get fCalendarRemindersDesc => '事件本地通知与提醒设置';
+
+  @override
+  String get fCalendarLunar => '农历节气';
+
+  @override
+  String get fCalendarLunarDesc => '日历中显示农历与节气';
+
+  @override
+  String get fCalendarRecurring => '重复事件';
+
+  @override
+  String get fCalendarRecurringDesc => '每周、每月、每年重复';
+
+  @override
+  String get fCalendarTodos => '待办';
+
+  @override
+  String get fCalendarTodosDesc => '事件待办清单与计数器';
+
+  @override
+  String get fReviewYearly => '年度回顾';
+
+  @override
+  String get fReviewYearlyDesc => '年度数据回顾页';
+
+  @override
+  String get fDataExport => '导入导出';
+
+  @override
+  String get fDataExportDesc => 'JSON、Markdown、CSV 导出与导入';
+
+  @override
+  String get fDataBackup => '自动备份';
+
+  @override
+  String get fDataBackupDesc => '定期本地备份与恢复';
+
+  @override
+  String get fDataSync => '多设备同步';
+
+  @override
+  String get fDataSyncDesc => '共享目录快照同步';
+
+  @override
+  String get fSecurityLock => '应用锁';
+
+  @override
+  String get fSecurityLockDesc => 'PIN 或密码保护整库';
+
+  @override
+  String get settingsTabFeatures => '功能';
+
+  @override
+  String get featuresTitle => '功能开关';
+
+  @override
+  String featuresHint(String space) {
+    return '只影响当前数据库：$space。关闭后入口和对应操作会隐藏，数据不会删除。';
+  }
+
+  @override
+  String get featuresCustomTitle => '自定义开关';
+
+  @override
+  String get featuresCustomHint => '以 key-value 保存；可以添加目录之外的新键，值会原样保留。';
+
+  @override
+  String get featuresAddCustom => '添加自定义开关';
+
+  @override
+  String get featuresCustomKey => '键名';
+
+  @override
+  String get featuresCustomKeyHint => '例如 experiment.newEditor';
+
+  @override
+  String get featuresCustomValue => '值';
+
+  @override
+  String get featuresCustomValueHint => '1 / 0 或任意字符串';
+
+  @override
+  String get featuresCustomInvalid => '键名和值都不能为空';
+
+  @override
+  String get featuresDeleteCustom => '删除';
+
+  @override
+  String get featuresGroupNavigation => '导航模块';
+
+  @override
+  String get featuresGroupThoughts => '思绪';
+
+  @override
+  String get featuresGroupOrganize => '组织与视图';
+
+  @override
+  String get featuresGroupCalendar => '日历';
+
+  @override
+  String get featuresGroupInsights => '洞察与回顾';
+
+  @override
+  String get featuresGroupData => '数据';
+
+  @override
+  String get featuresGroupSecurity => '安全';
 }

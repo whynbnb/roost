@@ -1627,4 +1627,244 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mdLink => 'Link';
+
+  @override
+  String get fModuleTags => 'Tags';
+
+  @override
+  String get fModuleTagsDesc => 'Tag page, management and advanced tags';
+
+  @override
+  String get fModuleCalendar => 'Calendar';
+
+  @override
+  String get fModuleCalendarDesc => 'Calendar views, events and todos';
+
+  @override
+  String get fModuleInsights => 'Insights';
+
+  @override
+  String get fModuleInsightsDesc => 'Statistics, heatmap and yearly review';
+
+  @override
+  String get fModuleWander => 'Wander';
+
+  @override
+  String get fModuleWanderDesc => 'Random review and browsing';
+
+  @override
+  String get fThoughtSearch => 'Search';
+
+  @override
+  String get fThoughtSearchDesc => 'Top search bar and global search';
+
+  @override
+  String get fThoughtFavorites => 'Favorites';
+
+  @override
+  String get fThoughtFavoritesDesc => 'Star button, favorites page and filter';
+
+  @override
+  String get fThoughtPin => 'Pin';
+
+  @override
+  String get fThoughtPinDesc => 'Pin thoughts to the top';
+
+  @override
+  String get fThoughtBatch => 'Batch actions';
+
+  @override
+  String get fThoughtBatchDesc => 'Multi-select and batch operations';
+
+  @override
+  String get fThoughtAttachments => 'Attachments';
+
+  @override
+  String get fThoughtAttachmentsDesc => 'Images, audio and file attachments';
+
+  @override
+  String get fThoughtComments => 'Comments';
+
+  @override
+  String get fThoughtCommentsDesc => 'Comments under thoughts';
+
+  @override
+  String get fThoughtReactions => 'Reactions';
+
+  @override
+  String get fThoughtReactionsDesc => 'Emoji reactions under thoughts';
+
+  @override
+  String get fThoughtTemplates => 'Templates';
+
+  @override
+  String get fThoughtTemplatesDesc => 'Writing templates and quick insert';
+
+  @override
+  String get fThoughtMarkdown => 'Markdown';
+
+  @override
+  String get fThoughtMarkdownDesc => 'Markdown rendering, toolbar and preview';
+
+  @override
+  String get fThoughtDrafts => 'Drafts';
+
+  @override
+  String get fThoughtDraftsDesc => 'Auto-save drafts while editing';
+
+  @override
+  String get fThoughtLock => 'Private thoughts';
+
+  @override
+  String get fThoughtLockDesc => 'Lock individual thoughts';
+
+  @override
+  String get fThoughtArchive => 'Archive';
+
+  @override
+  String get fThoughtArchiveDesc => 'Archive thoughts and list';
+
+  @override
+  String get fThoughtTrash => 'Trash';
+
+  @override
+  String get fThoughtTrashDesc => 'Trash, restore and countdown';
+
+  @override
+  String get fThoughtMove => 'Move across spaces';
+
+  @override
+  String get fThoughtMoveDesc => 'Move thoughts to another space';
+
+  @override
+  String get fTagsAdvanced => 'Advanced tags';
+
+  @override
+  String get fTagsAdvancedDesc => 'Categorized tag groups';
+
+  @override
+  String get fViewsSmart => 'Smart views';
+
+  @override
+  String get fViewsSmartDesc => 'Custom views and filters';
+
+  @override
+  String get fViewsCrossSpace => 'Cross-space views';
+
+  @override
+  String get fViewsCrossSpaceDesc => 'Aggregate multiple spaces';
+
+  @override
+  String get fCalendarReminders => 'Reminders';
+
+  @override
+  String get fCalendarRemindersDesc => 'Local notifications for events';
+
+  @override
+  String get fCalendarLunar => 'Lunar calendar';
+
+  @override
+  String get fCalendarLunarDesc => 'Lunar dates and solar terms';
+
+  @override
+  String get fCalendarRecurring => 'Recurring events';
+
+  @override
+  String get fCalendarRecurringDesc => 'Weekly, monthly and yearly repeats';
+
+  @override
+  String get fCalendarTodos => 'Todos';
+
+  @override
+  String get fCalendarTodosDesc => 'Event todos and counters';
+
+  @override
+  String get fReviewYearly => 'Year review';
+
+  @override
+  String get fReviewYearlyDesc => 'Yearly review page';
+
+  @override
+  String get fDataExport => 'Import & export';
+
+  @override
+  String get fDataExportDesc => 'JSON, Markdown and CSV';
+
+  @override
+  String get fDataBackup => 'Backups';
+
+  @override
+  String get fDataBackupDesc => 'Scheduled local backups';
+
+  @override
+  String get fDataSync => 'Multi-device sync';
+
+  @override
+  String get fDataSyncDesc => 'Shared-folder snapshot sync';
+
+  @override
+  String get fSecurityLock => 'App lock';
+
+  @override
+  String get fSecurityLockDesc => 'PIN or password lock';
+
+  @override
+  String get settingsTabFeatures => 'Features';
+
+  @override
+  String get featuresTitle => 'Feature flags';
+
+  @override
+  String featuresHint(String space) {
+    return 'Only affects the current database: $space. Disabled entries disappear; data is kept.';
+  }
+
+  @override
+  String get featuresCustomTitle => 'Custom flags';
+
+  @override
+  String get featuresCustomHint =>
+      'Stored as key-value pairs; add keys outside the catalog and their values are preserved.';
+
+  @override
+  String get featuresAddCustom => 'Add custom flag';
+
+  @override
+  String get featuresCustomKey => 'Key';
+
+  @override
+  String get featuresCustomKeyHint => 'e.g. experiment.newEditor';
+
+  @override
+  String get featuresCustomValue => 'Value';
+
+  @override
+  String get featuresCustomValueHint => '1 / 0 or any string';
+
+  @override
+  String get featuresCustomInvalid => 'Key and value must not be empty';
+
+  @override
+  String get featuresDeleteCustom => 'Delete';
+
+  @override
+  String get featuresGroupNavigation => 'Navigation';
+
+  @override
+  String get featuresGroupThoughts => 'Thoughts';
+
+  @override
+  String get featuresGroupOrganize => 'Organize & views';
+
+  @override
+  String get featuresGroupCalendar => 'Calendar';
+
+  @override
+  String get featuresGroupInsights => 'Insights & review';
+
+  @override
+  String get featuresGroupData => 'Data';
+
+  @override
+  String get featuresGroupSecurity => 'Security';
 }

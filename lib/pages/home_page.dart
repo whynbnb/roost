@@ -205,27 +205,31 @@ class _HomePageState extends State<HomePage> {
             }
           }),
         ),
-        IconButton(
-          icon: Icon(anyUnpinned ? Icons.push_pin_outlined : Icons.push_pin),
-          tooltip: anyUnpinned ? l.pin : l.unpin,
-          onPressed: _batchPin,
-        ),
+        if (DataStore.instance.feature('thought.pin'))
+          IconButton(
+            icon: Icon(anyUnpinned ? Icons.push_pin_outlined : Icons.push_pin),
+            tooltip: anyUnpinned ? l.pin : l.unpin,
+            onPressed: _batchPin,
+          ),
         IconButton(
           icon: const Icon(Icons.sell_outlined),
           tooltip: l.batchTag,
           onPressed: _batchTag,
         ),
-        IconButton(
-          icon: const Icon(Icons.archive_outlined),
-          tooltip: l.archive,
-          onPressed: _batchArchive,
-        ),
-        IconButton(
-          icon: const Icon(Icons.delete_outline),
-          tooltip: l.moveToTrash,
-          onPressed: _batchTrash,
-        ),
-        if (DataStore.instance.spaces.length > 1)
+        if (DataStore.instance.feature('thought.archive'))
+          IconButton(
+            icon: const Icon(Icons.archive_outlined),
+            tooltip: l.archive,
+            onPressed: _batchArchive,
+          ),
+        if (DataStore.instance.feature('thought.trash'))
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: l.moveToTrash,
+            onPressed: _batchTrash,
+          ),
+        if (DataStore.instance.feature('thought.move') &&
+            DataStore.instance.spaces.length > 1)
           IconButton(
             icon: const Icon(Icons.drive_file_move_outline),
             tooltip: l.moveToSpace,
@@ -339,7 +343,9 @@ class _HomePageState extends State<HomePage> {
             leading: appBarSpaceSwitcher(context),
             title: InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: _showViewPicker,
+              onTap: DataStore.instance.feature('views.smart')
+                  ? _showViewPicker
+                  : null,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Row(
@@ -351,39 +357,45 @@ class _HomePageState extends State<HomePage> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 2),
-                    const Icon(Icons.arrow_drop_down, size: 20),
+                    if (DataStore.instance.feature('views.smart')) ...[
+                      const SizedBox(width: 2),
+                      const Icon(Icons.arrow_drop_down, size: 20),
+                    ],
                   ],
                 ),
               ),
             ),
             actions: [
-              IconButton(
-                icon: const Icon(Icons.search),
-                tooltip: l.searchTitle,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const SearchPage()),
+              if (DataStore.instance.feature('thought.search'))
+                IconButton(
+                  icon: const Icon(Icons.search),
+                  tooltip: l.searchTitle,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SearchPage()),
+                  ),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.checklist),
-                tooltip: l.select,
-                onPressed: _visible.isEmpty
-                    ? null
-                    : () => setState(() => _selection = true),
-              ),
-              IconButton(
-                icon: const Icon(Icons.tune),
-                tooltip: l.manageViews,
-                onPressed: _showViewPicker,
-              ),
-              IconButton(
-                icon: const Icon(Icons.star_outline),
-                tooltip: l.favoritesTitle,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const FavoritesPage()),
+              if (DataStore.instance.feature('thought.batch'))
+                IconButton(
+                  icon: const Icon(Icons.checklist),
+                  tooltip: l.select,
+                  onPressed: _visible.isEmpty
+                      ? null
+                      : () => setState(() => _selection = true),
                 ),
-              ),
+              if (DataStore.instance.feature('views.smart'))
+                IconButton(
+                  icon: const Icon(Icons.tune),
+                  tooltip: l.manageViews,
+                  onPressed: _showViewPicker,
+                ),
+              if (DataStore.instance.feature('thought.favorites'))
+                IconButton(
+                  icon: const Icon(Icons.star_outline),
+                  tooltip: l.favoritesTitle,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const FavoritesPage()),
+                  ),
+                ),
               IconButton(
                 icon: const Icon(Icons.add),
                 tooltip: l.newThought,
@@ -413,14 +425,15 @@ class _HomePageState extends State<HomePage> {
               width: contentWidth,
               child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: SearchBar(
-                      hintText: l.searchHint,
-                      leading: const Icon(Icons.search),
-                      onChanged: (v) => setState(() => _query = v),
+                  if (DataStore.instance.feature('thought.search'))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: SearchBar(
+                        hintText: l.searchHint,
+                        leading: const Icon(Icons.search),
+                        onChanged: (v) => setState(() => _query = v),
+                      ),
                     ),
-                  ),
                   Expanded(
                     child: StreamBuilder<List<EntryRef>>(
                       stream: activeView == null
@@ -433,8 +446,11 @@ class _HomePageState extends State<HomePage> {
                           return const Center(
                               child: CircularProgressIndicator());
                         }
-                        // 关键词：非空时排除私密；标签按名称过滤
-                        final query = _query.trim().toLowerCase();
+                        // 关键词：功能关闭时不参与过滤；非空时排除私密
+                        final query =
+                            DataStore.instance.feature('thought.search')
+                                ? _query.trim().toLowerCase()
+                                : '';
                         final entries = all.where((r) {
                           if (query.isNotEmpty &&
                               (r.entry.locked ||
