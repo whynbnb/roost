@@ -412,5 +412,14 @@
   "moveDone": "Moved to \"{name}\"",
   "@moveDone": { "placeholders": { "name": { "type": "String" } } },
   "pin": "Pin",
-  "unpin": "Unpin"
+  "unpin": "Unpin",
+  "select": "Select",
+  "selectedCount": "{count} selected",
+  "@selectedCount": { "placeholders": { "count": { "type": "int" } } },
+  "selectAll": "Select all",
+  "exitSelection": "Exit selection",
+  "batchTag": "Add tag",
+  "tagNamePrompt": "Tag name",
+  "batchDone": "Updated {count} items",
+  "@batchDone": { "placeholders": { "count": { "type": "int" } } }
 }

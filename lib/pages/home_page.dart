@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/database_provider.dart';
+import '../data/spaces.dart';
 import '../data/thoughts_db.dart';
 import '../data/views.dart';
 import '../l10n/app_localizations.dart';
@@ -23,6 +24,216 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   String _query = '';
   String? _filterTag;
+
+  // 多选：key = 空间id#思绪id
+  bool _selection = false;
+  final Map<String, EntryRef> _selected = {};
+  List<EntryRef> _visible = const [];
+
+  String _key(EntryRef e) => '${e.space.id}#${e.id}';
+
+  void _toggle(EntryRef e) {
+    setState(() {
+      final key = _key(e);
+      if (_selected.containsKey(key)) {
+        _selected.remove(key);
+      } else {
+        _selected[key] = e;
+      }
+      if (_selected.isEmpty) _selection = false;
+    });
+  }
+
+  void _exitSelection() {
+    setState(() {
+      _selection = false;
+      _selected.clear();
+    });
+  }
+
+  void _doneMessage(int count) {
+    final l = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l.batchDone(count))),
+    );
+  }
+
+  Future<void> _batchArchive() async {
+    final refs = _selected.values.toList();
+    for (final r in refs) {
+      await r.db.archiveThought(r.id);
+    }
+    _exitSelection();
+    if (mounted) _doneMessage(refs.length);
+  }
+
+  Future<void> _batchTrash() async {
+    final refs = _selected.values.toList();
+    for (final r in refs) {
+      await r.db.trashThought(r.id);
+    }
+    _exitSelection();
+    if (mounted) _doneMessage(refs.length);
+  }
+
+  Future<void> _batchPin() async {
+    final refs = _selected.values.toList();
+    final target =
+        refs.any((r) => r.entry.pinnedAt == null); // 有未置顶的 → 全部置顶
+    for (final r in refs) {
+      await r.db.setThoughtPinned(r.id, target);
+    }
+    _exitSelection();
+    if (mounted) _doneMessage(refs.length);
+  }
+
+  Future<void> _batchTag() async {
+    final l = AppLocalizations.of(context)!;
+    final refs = _selected.values.toList();
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.batchTag),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: l.tagNamePrompt,
+            border: const OutlineInputBorder(),
+          ),
+          onSubmitted: (v) {
+            if (v.trim().isNotEmpty) Navigator.pop(context, v.trim());
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final v = controller.text.trim();
+              if (v.isNotEmpty) Navigator.pop(context, v);
+            },
+            child: Text(l.save),
+          ),
+        ],
+      ),
+    );
+    if (name == null) return;
+    for (final r in refs) {
+      await r.db.addNormalTag(r.id, name);
+    }
+    _exitSelection();
+    if (mounted) _doneMessage(refs.length);
+  }
+
+  Future<void> _batchMove() async {
+    final l = AppLocalizations.of(context)!;
+    final store = DataStore.instance;
+    final refs = _selected.values.toList();
+    final target = await showModalBottomSheet<SpaceMeta>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  l.moveToSpaceTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final space in store.spaces)
+                    ListTile(
+                      leading: Icon(
+                        Icons.folder_outlined,
+                        color: space.color == null
+                            ? Theme.of(context).colorScheme.primary
+                            : Color(space.color!),
+                      ),
+                      title: Text(space.name),
+                      onTap: () => Navigator.pop(context, space),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (target == null) return;
+    var moved = 0;
+    for (final r in refs) {
+      if (r.space.id == target.id) continue;
+      await store.moveThought(r, target);
+      moved++;
+    }
+    _exitSelection();
+    if (mounted) _doneMessage(moved);
+  }
+
+  PreferredSizeWidget _selectionAppBar(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final refs = _selected.values.toList();
+    final anyUnpinned = refs.any((r) => r.entry.pinnedAt == null);
+    return AppBar(
+      leading: IconButton(
+        icon: const Icon(Icons.close),
+        tooltip: l.exitSelection,
+        onPressed: _exitSelection,
+      ),
+      title: Text(l.selectedCount(_selected.length)),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.done_all),
+          tooltip: l.selectAll,
+          onPressed: () => setState(() {
+            for (final e in _visible) {
+              _selected[_key(e)] = e;
+            }
+          }),
+        ),
+        IconButton(
+          icon: Icon(anyUnpinned ? Icons.push_pin_outlined : Icons.push_pin),
+          tooltip: anyUnpinned ? l.pin : l.unpin,
+          onPressed: _batchPin,
+        ),
+        IconButton(
+          icon: const Icon(Icons.sell_outlined),
+          tooltip: l.batchTag,
+          onPressed: _batchTag,
+        ),
+        IconButton(
+          icon: const Icon(Icons.archive_outlined),
+          tooltip: l.archive,
+          onPressed: _batchArchive,
+        ),
+        IconButton(
+          icon: const Icon(Icons.delete_outline),
+          tooltip: l.moveToTrash,
+          onPressed: _batchTrash,
+        ),
+        if (DataStore.instance.spaces.length > 1)
+          IconButton(
+            icon: const Icon(Icons.drive_file_move_outline),
+            tooltip: l.moveToSpace,
+            onPressed: _batchMove,
+          ),
+      ],
+    );
+  }
 
   Future<void> _showViewPicker() async {
     final store = DataStore.instance;
@@ -91,7 +302,12 @@ class _HomePageState extends State<HomePage> {
     if (picked == null || !mounted) return;
     if (picked is RoostView) {
       await store.setActiveView(picked.id);
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {
+          _selection = false;
+          _selected.clear();
+        });
+      }
     } else if (picked == 'manage') {
       await Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const SpacesPage()),
@@ -117,7 +333,9 @@ class _HomePageState extends State<HomePage> {
       builder: (context, _) {
         final activeView = store.activeView;
         return Scaffold(
-          appBar: AppBar(
+          appBar: _selection
+              ? _selectionAppBar(context)
+              : AppBar(
             leading: appBarSpaceSwitcher(context),
             title: InkWell(
               borderRadius: BorderRadius.circular(8),
@@ -146,6 +364,13 @@ class _HomePageState extends State<HomePage> {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SearchPage()),
                 ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.checklist),
+                tooltip: l.select,
+                onPressed: _visible.isEmpty
+                    ? null
+                    : () => setState(() => _selection = true),
               ),
               IconButton(
                 icon: const Icon(Icons.tune),
@@ -225,6 +450,7 @@ class _HomePageState extends State<HomePage> {
                           }
                           return true;
                         }).toList();
+                        _visible = entries;
 
                         // 心情筛选（内置组）来自当前视图内的条目
                         final moods = <String, (Tag, int)>{};
@@ -341,8 +567,14 @@ class _HomePageState extends State<HomePage> {
               EntryCard(
                 ref: e,
                 showSpace: view?.spansAllSpaces ?? true,
-                onTap: () => showEntryEditor(context, existing: e),
-                onLongPress: () => showEntryActions(context, e),
+                selectionMode: _selection,
+                selected: _selected.containsKey(_key(e)),
+                onTap: _selection
+                    ? () => _toggle(e)
+                    : () => showEntryEditor(context, existing: e),
+                onLongPress: _selection
+                    ? () => _toggle(e)
+                    : () => showEntryActions(context, e),
               ),
           ],
         );

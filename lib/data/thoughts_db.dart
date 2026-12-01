@@ -1483,6 +1483,15 @@ class ThoughtsDb extends _$ThoughtsDb {
     return (await tagByName(trimmed, categoryId: categoryId))!;
   }
 
+  /// 追加一个普通标签（保留已有标签）
+  Future<void> addNormalTag(int thoughtId, String name) async {
+    final tag = await getOrCreateTag(name);
+    await into(thoughtTags).insert(
+      ThoughtTagsCompanion.insert(thoughtId: thoughtId, tagId: tag.id),
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
   Future<void> setThoughtNormalTags(int thoughtId, List<String> names) async {
     await transaction(() async {
       final normalIds = await (select(tags)

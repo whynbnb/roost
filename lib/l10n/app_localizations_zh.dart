@@ -1245,4 +1245,29 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get unpin => '取消置顶';
+
+  @override
+  String get select => '多选';
+
+  @override
+  String selectedCount(int count) {
+    return '已选 $count 条';
+  }
+
+  @override
+  String get selectAll => '全选';
+
+  @override
+  String get exitSelection => '退出多选';
+
+  @override
+  String get batchTag => '添加标签';
+
+  @override
+  String get tagNamePrompt => '标签名';
+
+  @override
+  String batchDone(int count) {
+    return '已完成 $count 条';
+  }
 }

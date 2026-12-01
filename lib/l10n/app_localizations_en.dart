@@ -1287,4 +1287,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unpin => 'Unpin';
+
+  @override
+  String get select => 'Select';
+
+  @override
+  String selectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get exitSelection => 'Exit selection';
+
+  @override
+  String get batchTag => 'Add tag';
+
+  @override
+  String get tagNamePrompt => 'Tag name';
+
+  @override
+  String batchDone(int count) {
+    return 'Updated $count items';
+  }
 }

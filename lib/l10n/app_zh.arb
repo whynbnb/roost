@@ -405,5 +405,14 @@
   "moveDone": "已移动到「{name}」",
   "@moveDone": { "placeholders": { "name": { "type": "String" } } },
   "pin": "置顶",
-  "unpin": "取消置顶"
+  "unpin": "取消置顶",
+  "select": "多选",
+  "selectedCount": "已选 {count} 条",
+  "@selectedCount": { "placeholders": { "count": { "type": "int" } } },
+  "selectAll": "全选",
+  "exitSelection": "退出多选",
+  "batchTag": "添加标签",
+  "tagNamePrompt": "标签名",
+  "batchDone": "已完成 {count} 条",
+  "@batchDone": { "placeholders": { "count": { "type": "int" } } }
 }

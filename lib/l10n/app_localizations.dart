@@ -2413,6 +2413,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unpin'**
   String get unpin;
+
+  /// No description provided for @select.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get select;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String selectedCount(int count);
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @exitSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit selection'**
+  String get exitSelection;
+
+  /// No description provided for @batchTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tag'**
+  String get batchTag;
+
+  /// No description provided for @tagNamePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag name'**
+  String get tagNamePrompt;
+
+  /// No description provided for @batchDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {count} items'**
+  String batchDone(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -31,6 +31,8 @@ class EntryCard extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.highlight,
+    this.selectionMode = false,
+    this.selected = false,
   });
 
   /// 跨库视图中的一条：来源空间 + 思绪 + 标签
@@ -39,6 +41,10 @@ class EntryCard extends StatelessWidget {
 
   /// 搜索关键词：命中的片段会高亮
   final String? highlight;
+
+  /// 多选模式：卡片左侧显示选择圈，选中时描边
+  final bool selectionMode;
+  final bool selected;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -82,6 +88,12 @@ class EntryCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
+      shape: selectionMode && selected
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: scheme.primary, width: 2),
+            )
+          : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         // 桌面端明确的可点击反馈
@@ -99,6 +111,16 @@ class EntryCard extends StatelessWidget {
               // 元信息行靠左：心情 + 时间连排，避免右上大片空白
               Row(
                 children: [
+                  if (selectionMode) ...[
+                    Icon(
+                      selected
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      size: 20,
+                      color: selected ? scheme.primary : scheme.outline,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   if (mood != null) ...[
                     TagIcon(tag: mood, size: 18, color: scheme.primary, fallback: Icons.mood),
                     const SizedBox(width: 6),
