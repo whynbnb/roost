@@ -437,5 +437,16 @@
   "repeatMonthly": "Monthly",
   "repeatYearly": "Yearly",
   "showLunar": "Show lunar calendar",
-  "showLunarHint": "Show lunar dates, solar terms and lunar festivals in the calendar"
+  "showLunarHint": "Show lunar dates, solar terms and lunar festivals in the calendar",
+  "readingSection": "Reading & editing",
+  "fontScaleLabel": "Text size",
+  "lineHeightLabel": "Line height",
+  "editorWidthLabel": "Editor width",
+  "scaleSmall": "Small",
+  "scaleNormal": "Normal",
+  "scaleLarge": "Large",
+  "scaleXLarge": "Extra large",
+  "widthNarrow": "Narrow",
+  "widthMedium": "Medium",
+  "widthWide": "Wide"
 }

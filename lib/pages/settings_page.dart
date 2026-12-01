@@ -277,8 +277,17 @@ class _SettingsPageState extends State<SettingsPage>
 
   void _onTabChanged() => setState(() {});
 
+  void _onSettingsChanged() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    AppSettings.instance.addListener(_onSettingsChanged);
+  }
+
   @override
   void dispose() {
+    AppSettings.instance.removeListener(_onSettingsChanged);
     _tab.removeListener(_onTabChanged);
     _tab.dispose();
     super.dispose();
@@ -435,6 +444,46 @@ class _SettingsPageState extends State<SettingsPage>
               onTap: () => settings.setSeedColor(c),
             ),
         ],
+      ),
+      const SizedBox(height: 24),
+      Text(l.readingSection, style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      Text(l.fontScaleLabel, style: Theme.of(context).textTheme.labelLarge),
+      const SizedBox(height: 6),
+      SegmentedButton<double>(
+        segments: [
+          ButtonSegment(value: 0.9, label: Text(l.scaleSmall)),
+          ButtonSegment(value: 1.0, label: Text(l.scaleNormal)),
+          ButtonSegment(value: 1.15, label: Text(l.scaleLarge)),
+          ButtonSegment(value: 1.3, label: Text(l.scaleXLarge)),
+        ],
+        selected: {settings.fontScale},
+        onSelectionChanged: (s) => settings.setFontScale(s.first),
+      ),
+      const SizedBox(height: 16),
+      Text(l.lineHeightLabel, style: Theme.of(context).textTheme.labelLarge),
+      const SizedBox(height: 6),
+      SegmentedButton<double>(
+        segments: const [
+          ButtonSegment(value: 1.4, label: Text('1.4')),
+          ButtonSegment(value: 1.6, label: Text('1.6')),
+          ButtonSegment(value: 1.8, label: Text('1.8')),
+        ],
+        selected: {settings.lineHeight},
+        onSelectionChanged: (s) => settings.setLineHeight(s.first),
+      ),
+      const SizedBox(height: 16),
+      Text(l.editorWidthLabel,
+          style: Theme.of(context).textTheme.labelLarge),
+      const SizedBox(height: 6),
+      SegmentedButton<double>(
+        segments: [
+          ButtonSegment(value: 560, label: Text(l.widthNarrow)),
+          ButtonSegment(value: 720, label: Text(l.widthMedium)),
+          ButtonSegment(value: 900, label: Text(l.widthWide)),
+        ],
+        selected: {settings.editorWidth},
+        onSelectionChanged: (s) => settings.setEditorWidth(s.first),
       ),
     ]);
   }

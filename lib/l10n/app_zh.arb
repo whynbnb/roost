@@ -430,5 +430,16 @@
   "repeatMonthly": "每月",
   "repeatYearly": "每年",
   "showLunar": "显示农历与节气",
-  "showLunarHint": "日历格子与当日面板显示农历日期、节气与农历节日"
+  "showLunarHint": "日历格子与当日面板显示农历日期、节气与农历节日",
+  "readingSection": "阅读与编辑",
+  "fontScaleLabel": "正文字号",
+  "lineHeightLabel": "行距",
+  "editorWidthLabel": "编辑器宽度",
+  "scaleSmall": "小",
+  "scaleNormal": "标准",
+  "scaleLarge": "大",
+  "scaleXLarge": "特大",
+  "widthNarrow": "窄",
+  "widthMedium": "中",
+  "widthWide": "宽"
 }

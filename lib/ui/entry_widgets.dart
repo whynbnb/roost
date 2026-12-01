@@ -11,6 +11,7 @@ import '../data/thoughts_db.dart';
 import '../data/views.dart';
 import '../l10n/app_localizations.dart';
 import '../pages/templates_page.dart';
+import '../settings/app_settings.dart';
 import '../settings/lock_session.dart';
 import 'attachment_widgets.dart';
 import 'lock_widgets.dart';
@@ -243,7 +244,10 @@ class EntryCard extends StatelessWidget {
   }
 
   List<TextSpan> _highlightSpans(BuildContext context, String text) {
-    final base = Theme.of(context).textTheme.bodyLarge;
+    final base = Theme.of(context)
+        .textTheme
+        .bodyLarge
+        ?.copyWith(height: AppSettings.instance.lineHeight);
     final kw = (highlight ?? '').trim();
     if (kw.isEmpty) return [TextSpan(text: text, style: base)];
     final lower = text.toLowerCase();
@@ -833,6 +837,10 @@ Future<void> showEntryEditor(
           autofocus: current == null,
           maxLines: 6,
           minLines: 3,
+          style: Theme.of(context)
+              .textTheme
+              .bodyLarge
+              ?.copyWith(height: AppSettings.instance.lineHeight),
           decoration: InputDecoration(
             hintText: l.thoughtHint,
             border: const OutlineInputBorder(),
@@ -1292,6 +1300,9 @@ Future<void> showEntryEditor(
     // 宽屏：对话框；窄屏：整页
     if (wide) {
       return AlertDialog(
+        constraints: BoxConstraints(
+          maxWidth: AppSettings.instance.editorWidth,
+        ),
         title: Row(
           children: [
             Text(titleText),

@@ -45,6 +45,11 @@ class AppSettings extends ChangeNotifier {
   /// 日历是否显示农历与节气
   bool showLunar = true;
 
+  /// 阅读设置：正文缩放、行距、编辑器宽度
+  double fontScale = 1.0;
+  double lineHeight = 1.5;
+  double editorWidth = 640;
+
   /// 最近搜索词（最多 10 条，本地保存）
   List<String> searchHistory = const [];
 
@@ -77,7 +82,31 @@ class AppSettings extends ChangeNotifier {
     lockHash = prefs.getString('lockHash') ?? '';
     searchHistory = prefs.getStringList('searchHistory') ?? const [];
     showLunar = prefs.getBool('showLunar') ?? true;
+    fontScale = prefs.getDouble('fontScale') ?? 1.0;
+    lineHeight = prefs.getDouble('lineHeight') ?? 1.5;
+    editorWidth = prefs.getDouble('editorWidth') ?? 640;
     notifyListeners();
+  }
+
+  Future<void> setFontScale(double value) async {
+    fontScale = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('fontScale', value);
+  }
+
+  Future<void> setLineHeight(double value) async {
+    lineHeight = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('lineHeight', value);
+  }
+
+  Future<void> setEditorWidth(double value) async {
+    editorWidth = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('editorWidth', value);
   }
 
   Future<void> setShowLunar(bool value) async {

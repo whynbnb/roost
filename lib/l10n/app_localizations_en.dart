@@ -1361,4 +1361,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get showLunarHint =>
       'Show lunar dates, solar terms and lunar festivals in the calendar';
+
+  @override
+  String get readingSection => 'Reading & editing';
+
+  @override
+  String get fontScaleLabel => 'Text size';
+
+  @override
+  String get lineHeightLabel => 'Line height';
+
+  @override
+  String get editorWidthLabel => 'Editor width';
+
+  @override
+  String get scaleSmall => 'Small';
+
+  @override
+  String get scaleNormal => 'Normal';
+
+  @override
+  String get scaleLarge => 'Large';
+
+  @override
+  String get scaleXLarge => 'Extra large';
+
+  @override
+  String get widthNarrow => 'Narrow';
+
+  @override
+  String get widthMedium => 'Medium';
+
+  @override
+  String get widthWide => 'Wide';
 }

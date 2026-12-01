@@ -2551,6 +2551,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show lunar dates, solar terms and lunar festivals in the calendar'**
   String get showLunarHint;
+
+  /// No description provided for @readingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading & editing'**
+  String get readingSection;
+
+  /// No description provided for @fontScaleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get fontScaleLabel;
+
+  /// No description provided for @lineHeightLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Line height'**
+  String get lineHeightLabel;
+
+  /// No description provided for @editorWidthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor width'**
+  String get editorWidthLabel;
+
+  /// No description provided for @scaleSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get scaleSmall;
+
+  /// No description provided for @scaleNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get scaleNormal;
+
+  /// No description provided for @scaleLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get scaleLarge;
+
+  /// No description provided for @scaleXLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra large'**
+  String get scaleXLarge;
+
+  /// No description provided for @widthNarrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrow'**
+  String get widthNarrow;
+
+  /// No description provided for @widthMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get widthMedium;
+
+  /// No description provided for @widthWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide'**
+  String get widthWide;
 }
 
 class _AppLocalizationsDelegate

@@ -1318,4 +1318,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get showLunarHint => '日历格子与当日面板显示农历日期、节气与农历节日';
+
+  @override
+  String get readingSection => '阅读与编辑';
+
+  @override
+  String get fontScaleLabel => '正文字号';
+
+  @override
+  String get lineHeightLabel => '行距';
+
+  @override
+  String get editorWidthLabel => '编辑器宽度';
+
+  @override
+  String get scaleSmall => '小';
+
+  @override
+  String get scaleNormal => '标准';
+
+  @override
+  String get scaleLarge => '大';
+
+  @override
+  String get scaleXLarge => '特大';
+
+  @override
+  String get widthNarrow => '窄';
+
+  @override
+  String get widthMedium => '中';
+
+  @override
+  String get widthWide => '宽';
 }

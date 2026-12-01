@@ -82,6 +82,12 @@ class _RoostAppState extends State<RoostApp> {
         LanguageSetting.zh => const Locale('zh'),
         LanguageSetting.en => const Locale('en'),
       },
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(AppSettings.instance.fontScale),
+        ),
+        child: child ?? const SizedBox.shrink(),
+      ),
       supportedLocales: const [Locale('zh'), Locale('en')],
       localizationsDelegates: const [
         AppLocalizations.delegate,
