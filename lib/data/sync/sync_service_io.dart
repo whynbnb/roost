@@ -31,28 +31,38 @@ class SyncService {
 
   static const int _keepSnapshots = 12;
   static const int _maxApplied = 5000;
+  static bool _running = false;
 
   final Random _rnd = Random();
 
   Future<SyncReport> syncNow() async {
     final report = SyncReport();
-    final root = Directory(rootPath);
-    await root.create(recursive: true);
-    final applied = await _loadApplied(root);
-
-    // 1. 先吸收其他设备的快照
-    await _importMeta(root, applied, report);
-    await _importSpaces(root, applied, report);
-
-    await store.ensureSpaceExists();
-
-    // 2. 再把合并后的本地状态写成新快照（这样中转设备也能传播别人的修改）
-    await _exportMeta(root, report);
-    for (final space in store.spaces) {
-      await _exportSpace(root, space, report);
+    if (_running) {
+      report.errors.add('busy');
+      return report;
     }
+    _running = true;
+    try {
+      final root = Directory(rootPath);
+      await root.create(recursive: true);
+      final applied = await _loadApplied(root);
 
-    await _saveApplied(root, applied);
+      // 1. 先吸收其他设备的快照
+      await _importMeta(root, applied, report);
+      await _importSpaces(root, applied, report);
+
+      await store.ensureSpaceExists();
+
+      // 2. 再把合并后的本地状态写成新快照（这样中转设备也能传播别人的修改）
+      await _exportMeta(root, report);
+      for (final space in store.spaces) {
+        await _exportSpace(root, space, report);
+      }
+
+      await _saveApplied(root, applied);
+    } finally {
+      _running = false;
+    }
     return report;
   }
 

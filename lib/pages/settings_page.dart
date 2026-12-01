@@ -1030,6 +1030,11 @@ class _SyncSection extends StatefulWidget {
 }
 
 class _SyncSectionState extends State<_SyncSection> {
+  bool get _supportsFolderSync =>
+      defaultTargetPlatform == TargetPlatform.macOS ||
+      defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.linux;
+
   String _folder = '';
   String _device = '';
   int _last = 0;
@@ -1058,7 +1063,7 @@ class _SyncSectionState extends State<_SyncSection> {
 
   Future<void> _chooseFolder() async {
     final l = AppLocalizations.of(context)!;
-    if (kIsWeb) {
+    if (kIsWeb || !_supportsFolderSync) {
       _snack(context, l.syncUnsupported);
       return;
     }
@@ -1074,6 +1079,10 @@ class _SyncSectionState extends State<_SyncSection> {
 
   Future<void> _syncNow() async {
     final l = AppLocalizations.of(context)!;
+    if (kIsWeb || !_supportsFolderSync) {
+      _snack(context, l.syncUnsupported);
+      return;
+    }
     if (_folder.isEmpty) {
       _snack(context, l.syncNeedFolder);
       return;
