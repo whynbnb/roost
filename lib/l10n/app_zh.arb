@@ -471,5 +471,16 @@
   "reviewTopTags": "常用标签",
   "reviewPeakHour": "最常写作时段",
   "reviewLongestEntry": "最长的一条",
-  "reviewEmpty": "这一年还没有留下思绪"
+  "reviewEmpty": "这一年还没有留下思绪",
+  "importPreviewTitle": "导入预览",
+  "importPreviewSpaces": "空间：{count} 个",
+  "@importPreviewSpaces": { "placeholders": { "count": { "type": "int" } } },
+  "importPreviewThoughts": "思绪：{count} 条",
+  "@importPreviewThoughts": { "placeholders": { "count": { "type": "int" } } },
+  "importPreviewAttachments": "附件：{count} 个",
+  "@importPreviewAttachments": { "placeholders": { "count": { "type": "int" } } },
+  "importPreviewComments": "评论：{count} 条",
+  "@importPreviewComments": { "placeholders": { "count": { "type": "int" } } },
+  "importPreviewEvents": "日历事件：{count} 个",
+  "@importPreviewEvents": { "placeholders": { "count": { "type": "int" } } }
 }

@@ -52,6 +52,14 @@ void main() {
     expect(md.contains('[私密思绪，未导出正文]'), isTrue);
   });
 
+  test('导入预览统计空间与内容数量', () {
+    final summary = summarizeExport(Map<String, dynamic>.from(data));
+    expect(summary['spaces'], 1);
+    expect(summary['thoughts'], 2);
+    expect(summary['comments'], 1);
+    expect(summary['attachments'], 1);
+  });
+
   test('CSV 导出字段转义与 BOM', () {
     final csv = csvWithBom(buildCsvExport(Map<String, dynamic>.from(data)));
     expect(csv.startsWith('\uFEFFspace,day,time'), isTrue);

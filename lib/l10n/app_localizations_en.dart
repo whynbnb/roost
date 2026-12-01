@@ -1479,4 +1479,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewEmpty => 'No thoughts this year yet';
+
+  @override
+  String get importPreviewTitle => 'Import preview';
+
+  @override
+  String importPreviewSpaces(int count) {
+    return 'Spaces: $count';
+  }
+
+  @override
+  String importPreviewThoughts(int count) {
+    return 'Thoughts: $count';
+  }
+
+  @override
+  String importPreviewAttachments(int count) {
+    return 'Attachments: $count';
+  }
+
+  @override
+  String importPreviewComments(int count) {
+    return 'Comments: $count';
+  }
+
+  @override
+  String importPreviewEvents(int count) {
+    return 'Calendar events: $count';
+  }
 }

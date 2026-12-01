@@ -139,6 +139,36 @@ String buildCsvExport(Map<String, dynamic> data) {
   return buffer.toString();
 }
 
+/// 导入前的规模预览
+Map<String, int> summarizeExport(Map<String, dynamic> data) {
+  final spaces = (data['spaces'] as List?) ?? const [];
+  var thoughts = 0;
+  var attachments = 0;
+  var comments = 0;
+  var events = 0;
+  for (final raw in spaces) {
+    final d = ((raw as Map)['data'] as Map?) ?? const {};
+    thoughts += ((d['thoughts'] as List?) ?? const []).length;
+    attachments += ((d['attachments'] as List?) ?? const []).length;
+    comments += ((d['comments'] as List?) ?? const []).length;
+    events += ((d['calendarEvents'] as List?) ?? const []).length;
+  }
+  if (spaces.isEmpty) {
+    // 单库导出的 JSON
+    thoughts = ((data['thoughts'] as List?) ?? const []).length;
+    attachments = ((data['attachments'] as List?) ?? const []).length;
+    comments = ((data['comments'] as List?) ?? const []).length;
+    events = ((data['calendarEvents'] as List?) ?? const []).length;
+  }
+  return {
+    'spaces': spaces.isEmpty ? (thoughts > 0 ? 1 : 0) : spaces.length,
+    'thoughts': thoughts,
+    'attachments': attachments,
+    'comments': comments,
+    'events': events,
+  };
+}
+
 String _csvCell(String value) =>
     '"${value.replaceAll('"', '""')}"';
 

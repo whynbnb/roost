@@ -478,5 +478,16 @@
   "reviewTopTags": "Top tags",
   "reviewPeakHour": "Peak writing hour",
   "reviewLongestEntry": "Longest thought",
-  "reviewEmpty": "No thoughts this year yet"
+  "reviewEmpty": "No thoughts this year yet",
+  "importPreviewTitle": "Import preview",
+  "importPreviewSpaces": "Spaces: {count}",
+  "@importPreviewSpaces": { "placeholders": { "count": { "type": "int" } } },
+  "importPreviewThoughts": "Thoughts: {count}",
+  "@importPreviewThoughts": { "placeholders": { "count": { "type": "int" } } },
+  "importPreviewAttachments": "Attachments: {count}",
+  "@importPreviewAttachments": { "placeholders": { "count": { "type": "int" } } },
+  "importPreviewComments": "Comments: {count}",
+  "@importPreviewComments": { "placeholders": { "count": { "type": "int" } } },
+  "importPreviewEvents": "Calendar events: {count}",
+  "@importPreviewEvents": { "placeholders": { "count": { "type": "int" } } }
 }

@@ -152,11 +152,30 @@ Future<void> _importData(BuildContext context) async {
     if (context.mounted) _snack(context, l.importInvalid);
     return;
   }
+  final summary = summarizeExport(data);
+  final preview = [
+    l.importPreviewSpaces(summary['spaces']!),
+    l.importPreviewThoughts(summary['thoughts']!),
+    l.importPreviewAttachments(summary['attachments']!),
+    l.importPreviewComments(summary['comments']!),
+    l.importPreviewEvents(summary['events']!),
+  ].join('\n');
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(l.importData),
-      content: Text(l.importMergeBody),
+      title: Text(l.importPreviewTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(preview),
+          const SizedBox(height: 12),
+          Text(
+            l.importMergeBody,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),

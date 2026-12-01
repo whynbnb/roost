@@ -1435,4 +1435,32 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get reviewEmpty => '这一年还没有留下思绪';
+
+  @override
+  String get importPreviewTitle => '导入预览';
+
+  @override
+  String importPreviewSpaces(int count) {
+    return '空间：$count 个';
+  }
+
+  @override
+  String importPreviewThoughts(int count) {
+    return '思绪：$count 条';
+  }
+
+  @override
+  String importPreviewAttachments(int count) {
+    return '附件：$count 个';
+  }
+
+  @override
+  String importPreviewComments(int count) {
+    return '评论：$count 条';
+  }
+
+  @override
+  String importPreviewEvents(int count) {
+    return '日历事件：$count 个';
+  }
 }

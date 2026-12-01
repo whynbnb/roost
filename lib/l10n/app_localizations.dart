@@ -2761,6 +2761,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No thoughts this year yet'**
   String get reviewEmpty;
+
+  /// No description provided for @importPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import preview'**
+  String get importPreviewTitle;
+
+  /// No description provided for @importPreviewSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Spaces: {count}'**
+  String importPreviewSpaces(int count);
+
+  /// No description provided for @importPreviewThoughts.
+  ///
+  /// In en, this message translates to:
+  /// **'Thoughts: {count}'**
+  String importPreviewThoughts(int count);
+
+  /// No description provided for @importPreviewAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments: {count}'**
+  String importPreviewAttachments(int count);
+
+  /// No description provided for @importPreviewComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments: {count}'**
+  String importPreviewComments(int count);
+
+  /// No description provided for @importPreviewEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar events: {count}'**
+  String importPreviewEvents(int count);
 }
 
 class _AppLocalizationsDelegate
