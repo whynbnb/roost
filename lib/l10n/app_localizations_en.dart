@@ -1394,4 +1394,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widthWide => 'Wide';
+
+  @override
+  String get exportMarkdown => 'Export Markdown';
+
+  @override
+  String get exportCsv => 'Export CSV';
 }

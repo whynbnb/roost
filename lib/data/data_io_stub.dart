@@ -6,6 +6,9 @@ Future<bool> saveJsonToFile(String content) async => false;
 Future<bool> saveBytesToFile(List<int> bytes, String suggestedName) async =>
     false;
 
+Future<bool> saveTextToFile(String content, String suggestedName) async =>
+    false;
+
 Future<bool> deleteDataFiles(String dbName) async => false;
 
 Future<List<String>> listDataFiles({String prefix = 'roost-space-'}) async =>

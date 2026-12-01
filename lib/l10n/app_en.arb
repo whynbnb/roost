@@ -448,5 +448,7 @@
   "scaleXLarge": "Extra large",
   "widthNarrow": "Narrow",
   "widthMedium": "Medium",
-  "widthWide": "Wide"
+  "widthWide": "Wide",
+  "exportMarkdown": "Export Markdown",
+  "exportCsv": "Export CSV"
 }

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../data/backup.dart';
 import '../data/database_provider.dart';
 import '../data/data_io.dart';
+import '../data/export_formats.dart';
 import '../data/tag_presets.dart';
 import '../settings/app_settings.dart';
 import '../settings/lock_session.dart';
@@ -82,6 +83,25 @@ Future<void> _exportData(BuildContext context) async {
   try {
     final content = jsonEncode(await DataStore.instance.exportAll());
     final ok = await saveJsonToFile(content);
+    if (!context.mounted) return;
+    _snack(context, ok ? l.exportDone : l.exportUnsupported);
+  } catch (_) {
+    if (context.mounted) _snack(context, l.opFailed);
+  }
+}
+
+Future<void> _exportFormatted(BuildContext context, {required bool csv}) async {
+  final l = AppLocalizations.of(context)!;
+  try {
+    final data = await DataStore.instance.exportAll();
+    final stamp = DateTime.now().toIso8601String().substring(0, 10);
+    final content = csv
+        ? csvWithBom(buildCsvExport(data))
+        : buildMarkdownExport(data);
+    final ok = await saveTextToFile(
+      content,
+      'roost-$stamp.${csv ? 'csv' : 'md'}',
+    );
     if (!context.mounted) return;
     _snack(context, ok ? l.exportDone : l.exportUnsupported);
   } catch (_) {
@@ -687,6 +707,16 @@ class _SettingsPageState extends State<SettingsPage>
               leading: const Icon(Icons.save_alt_outlined),
               title: Text(l.exportData),
               onTap: () => _exportData(context),
+            ),
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(l.exportMarkdown),
+              onTap: () => _exportFormatted(context, csv: false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.table_chart_outlined),
+              title: Text(l.exportCsv),
+              onTap: () => _exportFormatted(context, csv: true),
             ),
             ListTile(
               leading: const Icon(Icons.download_outlined),

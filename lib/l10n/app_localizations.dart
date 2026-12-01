@@ -2617,6 +2617,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wide'**
   String get widthWide;
+
+  /// No description provided for @exportMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Markdown'**
+  String get exportMarkdown;
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
 }
 
 class _AppLocalizationsDelegate

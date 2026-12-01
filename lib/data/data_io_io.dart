@@ -24,6 +24,14 @@ Future<bool> saveJsonToFile(String content) async {
   return true;
 }
 
+/// 保存任意文本文件（取消返回 false）
+Future<bool> saveTextToFile(String content, String suggestedName) async {
+  final location = await getSaveLocation(suggestedName: suggestedName);
+  if (location == null) return false;
+  await File(location.path).writeAsString(content);
+  return true;
+}
+
 /// 把附件字节另存为文件（取消返回 false）
 Future<bool> saveBytesToFile(List<int> bytes, String suggestedName) async {
   final location = await getSaveLocation(suggestedName: suggestedName);

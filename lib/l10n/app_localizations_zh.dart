@@ -1351,4 +1351,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widthWide => '宽';
+
+  @override
+  String get exportMarkdown => '导出 Markdown';
+
+  @override
+  String get exportCsv => '导出 CSV';
 }

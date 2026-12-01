@@ -441,5 +441,7 @@
   "scaleXLarge": "特大",
   "widthNarrow": "窄",
   "widthMedium": "中",
-  "widthWide": "宽"
+  "widthWide": "宽",
+  "exportMarkdown": "导出 Markdown",
+  "exportCsv": "导出 CSV"
 }
