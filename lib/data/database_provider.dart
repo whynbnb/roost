@@ -445,6 +445,58 @@ class DataStore extends ChangeNotifier {
     });
   }
 
+  /// 全局搜索：跨库按需并入归档/回收站，关键词在内存中过滤。
+  /// 有关键词时排除私密思绪（与首页搜索一致）。
+  Stream<List<EntryRef>> watchSearchAll({
+    required String query,
+    bool includeArchived = false,
+    bool includeTrash = false,
+    String? spaceId,
+  }) {
+    final metas = spaceId == null
+        ? spaces
+        : spaces.where((s) => s.id == spaceId).toList();
+    final streams = [
+      for (final meta in metas)
+        _watchSpace(
+          handleFor(meta.id),
+          (h) => combineLatest2(
+            h.db.watchEntriesForSearch(
+              includeArchived: includeArchived,
+              includeTrash: includeTrash,
+            ),
+            h.db.watchAllThoughtTags(),
+            (entries, tags) => [
+              for (final e in entries)
+                EntryRef(
+                  handle: h,
+                  entry: e,
+                  tags: tags[e.id] ?? const [],
+                ),
+            ],
+          ),
+        ),
+    ];
+    final kw = query.trim().toLowerCase();
+    return combineLists(streams).map((items) {
+      final list = items
+          .where((r) {
+            if (kw.isEmpty) return true;
+            if (r.entry.locked) return false;
+            return r.entry.content.toLowerCase().contains(kw);
+          })
+          .toList()
+        ..sort((a, b) {
+          if (includeTrash &&
+              (a.entry.deletedAt != null || b.entry.deletedAt != null)) {
+            return (b.entry.deletedAt ?? 0).compareTo(a.entry.deletedAt ?? 0);
+          }
+          return _byDayThenCreated(a, b);
+        });
+      return list;
+    });
+  }
+
   /// 某空间内某标签的思绪（标签页使用）
   Stream<List<EntryRef>> watchEntriesWithTag(SpaceHandle h, int tagId) {
     return combineLatest2(

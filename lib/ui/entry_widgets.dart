@@ -30,11 +30,15 @@ class EntryCard extends StatelessWidget {
     this.showSpace = false,
     this.onTap,
     this.onLongPress,
+    this.highlight,
   });
 
   /// 跨库视图中的一条：来源空间 + 思绪 + 标签
   final EntryRef ref;
   final bool showSpace;
+
+  /// 搜索关键词：命中的片段会高亮
+  final String? highlight;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -171,9 +175,10 @@ class EntryCard extends StatelessWidget {
                       ),
                 )
               else ...[
-                Text(
-                  entry.content,
-                  style: Theme.of(context).textTheme.bodyLarge,
+                Text.rich(
+                  TextSpan(
+                    children: _highlightSpans(context, entry.content),
+                  ),
                 ),
                 AttachmentStrip(thoughtId: entry.id, thumbSize: 64),
                 if (otherAdvanced.isNotEmpty)
@@ -194,6 +199,38 @@ class EntryCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  List<TextSpan> _highlightSpans(BuildContext context, String text) {
+    final base = Theme.of(context).textTheme.bodyLarge;
+    final kw = (highlight ?? '').trim();
+    if (kw.isEmpty) return [TextSpan(text: text, style: base)];
+    final lower = text.toLowerCase();
+    final needle = kw.toLowerCase();
+    final scheme = Theme.of(context).colorScheme;
+    final hit = base?.copyWith(
+      fontWeight: FontWeight.w700,
+      backgroundColor: scheme.primary.withValues(alpha: 0.18),
+    );
+    final spans = <TextSpan>[];
+    var start = 0;
+    while (start < text.length) {
+      final idx = lower.indexOf(needle, start);
+      if (idx < 0) {
+        spans.add(TextSpan(text: text.substring(start), style: base));
+        break;
+      }
+      if (idx > start) {
+        spans.add(TextSpan(text: text.substring(start, idx), style: base));
+      }
+      spans.add(TextSpan(
+        text: text.substring(idx, idx + needle.length),
+        style: hit,
+      ));
+      start = idx + needle.length;
+    }
+    if (spans.isEmpty) spans.add(TextSpan(text: text, style: base));
+    return spans;
   }
 }
 

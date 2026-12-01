@@ -2155,6 +2155,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Filtered: {summary}'**
   String filterSummary(String summary);
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchTitle;
+
+  /// No description provided for @searchAllSpacesChip.
+  ///
+  /// In en, this message translates to:
+  /// **'All spaces'**
+  String get searchAllSpacesChip;
+
+  /// No description provided for @searchCurrentSpaceChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Current space'**
+  String get searchCurrentSpaceChip;
+
+  /// No description provided for @searchIncludeArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get searchIncludeArchived;
+
+  /// No description provided for @searchIncludeTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash'**
+  String get searchIncludeTrash;
+
+  /// No description provided for @searchEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type to search thoughts across all spaces.'**
+  String get searchEmptyHint;
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching thoughts'**
+  String get searchNoResults;
+
+  /// No description provided for @searchResultsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No results} other{{count} results}}'**
+  String searchResultsCount(int count);
+
+  /// No description provided for @searchHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get searchHistoryTitle;
+
+  /// No description provided for @searchClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get searchClearHistory;
+
+  /// No description provided for @searchLockedExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Private thoughts are excluded from search'**
+  String get searchLockedExcluded;
+
+  /// No description provided for @searchInSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in \"{name}\"'**
+  String searchInSpace(String name);
 }
 
 class _AppLocalizationsDelegate

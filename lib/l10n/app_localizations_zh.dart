@@ -1094,4 +1094,50 @@ class AppLocalizationsZh extends AppLocalizations {
   String filterSummary(String summary) {
     return '筛选：$summary';
   }
+
+  @override
+  String get searchTitle => '搜索';
+
+  @override
+  String get searchAllSpacesChip => '全部库';
+
+  @override
+  String get searchCurrentSpaceChip => '当前库';
+
+  @override
+  String get searchIncludeArchived => '含归档';
+
+  @override
+  String get searchIncludeTrash => '含回收站';
+
+  @override
+  String get searchEmptyHint => '输入关键词，跨所有库搜索思绪。';
+
+  @override
+  String get searchNoResults => '没有找到匹配的思绪';
+
+  @override
+  String searchResultsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条结果',
+      zero: '无结果',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchHistoryTitle => '最近搜索';
+
+  @override
+  String get searchClearHistory => '清除历史';
+
+  @override
+  String get searchLockedExcluded => '私密思绪不参与搜索';
+
+  @override
+  String searchInSpace(String name) {
+    return '在「$name」中搜索';
+  }
 }

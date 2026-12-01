@@ -360,5 +360,19 @@
   "filterAnyDate": "Any",
   "clearFilter": "Clear filters",
   "filterSummary": "Filtered: {summary}",
-  "@filterSummary": { "placeholders": { "summary": { "type": "String" } } }
+  "@filterSummary": { "placeholders": { "summary": { "type": "String" } } },
+  "searchTitle": "Search",
+  "searchAllSpacesChip": "All spaces",
+  "searchCurrentSpaceChip": "Current space",
+  "searchIncludeArchived": "Archived",
+  "searchIncludeTrash": "Trash",
+  "searchEmptyHint": "Type to search thoughts across all spaces.",
+  "searchNoResults": "No matching thoughts",
+  "searchResultsCount": "{count, plural, =0{No results} other{{count} results}}",
+  "@searchResultsCount": { "placeholders": { "count": { "type": "int" } } },
+  "searchHistoryTitle": "Recent searches",
+  "searchClearHistory": "Clear history",
+  "searchLockedExcluded": "Private thoughts are excluded from search",
+  "searchInSpace": "Search in \"{name}\"",
+  "@searchInSpace": { "placeholders": { "name": { "type": "String" } } }
 }

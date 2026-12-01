@@ -42,6 +42,11 @@ class AppSettings extends ChangeNotifier {
   String lockSalt = '';
   String lockHash = '';
 
+  /// 最近搜索词（最多 10 条，本地保存）
+  List<String> searchHistory = const [];
+
+  static const int _maxSearchHistory = 10;
+
   /// 是否已配置应用锁
   bool get lockConfigured =>
       lockMethod != LockMethod.none && lockHash.isNotEmpty;
@@ -67,7 +72,27 @@ class AppSettings extends ChangeNotifier {
         : LockMethod.none;
     lockSalt = prefs.getString('lockSalt') ?? '';
     lockHash = prefs.getString('lockHash') ?? '';
+    searchHistory = prefs.getStringList('searchHistory') ?? const [];
     notifyListeners();
+  }
+
+  Future<void> addSearchHistory(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    searchHistory = [
+      q,
+      ...searchHistory.where((e) => e != q),
+    ].take(_maxSearchHistory).toList();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('searchHistory', searchHistory);
+  }
+
+  Future<void> clearSearchHistory() async {
+    searchHistory = const [];
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('searchHistory');
   }
 
   /// 设置密码（PIN 或图案序列），生成新盐并哈希

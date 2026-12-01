@@ -9,6 +9,7 @@ import '../ui/entry_widgets.dart';
 import '../ui/tag_view.dart';
 import '../ui/vault_switcher.dart';
 import 'favorites_page.dart';
+import 'search_page.dart';
 import 'settings_page.dart';
 import 'spaces_page.dart';
 
@@ -139,6 +140,13 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             actions: [
+              IconButton(
+                icon: const Icon(Icons.search),
+                tooltip: l.searchTitle,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SearchPage()),
+                ),
+              ),
               IconButton(
                 icon: const Icon(Icons.tune),
                 tooltip: l.manageViews,

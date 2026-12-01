@@ -1133,4 +1133,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String filterSummary(String summary) {
     return 'Filtered: $summary';
   }
+
+  @override
+  String get searchTitle => 'Search';
+
+  @override
+  String get searchAllSpacesChip => 'All spaces';
+
+  @override
+  String get searchCurrentSpaceChip => 'Current space';
+
+  @override
+  String get searchIncludeArchived => 'Archived';
+
+  @override
+  String get searchIncludeTrash => 'Trash';
+
+  @override
+  String get searchEmptyHint => 'Type to search thoughts across all spaces.';
+
+  @override
+  String get searchNoResults => 'No matching thoughts';
+
+  @override
+  String searchResultsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      zero: 'No results',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchHistoryTitle => 'Recent searches';
+
+  @override
+  String get searchClearHistory => 'Clear history';
+
+  @override
+  String get searchLockedExcluded =>
+      'Private thoughts are excluded from search';
+
+  @override
+  String searchInSpace(String name) {
+    return 'Search in \"$name\"';
+  }
 }

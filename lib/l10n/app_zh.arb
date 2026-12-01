@@ -353,5 +353,19 @@
   "filterAnyDate": "不限",
   "clearFilter": "清除条件",
   "filterSummary": "筛选：{summary}",
-  "@filterSummary": { "placeholders": { "summary": { "type": "String" } } }
+  "@filterSummary": { "placeholders": { "summary": { "type": "String" } } },
+  "searchTitle": "搜索",
+  "searchAllSpacesChip": "全部库",
+  "searchCurrentSpaceChip": "当前库",
+  "searchIncludeArchived": "含归档",
+  "searchIncludeTrash": "含回收站",
+  "searchEmptyHint": "输入关键词，跨所有库搜索思绪。",
+  "searchNoResults": "没有找到匹配的思绪",
+  "searchResultsCount": "{count, plural, =0{无结果} other{{count} 条结果}}",
+  "@searchResultsCount": { "placeholders": { "count": { "type": "int" } } },
+  "searchHistoryTitle": "最近搜索",
+  "searchClearHistory": "清除历史",
+  "searchLockedExcluded": "私密思绪不参与搜索",
+  "searchInSpace": "在「{name}」中搜索",
+  "@searchInSpace": { "placeholders": { "name": { "type": "String" } } }
 }

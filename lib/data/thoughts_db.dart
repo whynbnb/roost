@@ -1216,6 +1216,25 @@ class ThoughtsDb extends _$ThoughtsDb {
         .watch();
   }
 
+  /// 全局搜索的取值范围：归档与回收站按开关并入
+  Stream<List<ThoughtEntry>> watchEntriesForSearch({
+    bool includeArchived = false,
+    bool includeTrash = false,
+  }) {
+    return (select(thoughts)
+          ..where((t) {
+            Expression<bool> cond = const Constant(true);
+            if (!includeArchived) cond = cond & t.archivedAt.isNull();
+            if (!includeTrash) cond = cond & t.deletedAt.isNull();
+            return cond;
+          })
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.day),
+            (t) => OrderingTerm.desc(t.createdAt),
+          ]))
+        .watch();
+  }
+
   // ---------- 归档与回收站 ----------
 
   Stream<List<ThoughtEntry>> watchArchivedEntries() {

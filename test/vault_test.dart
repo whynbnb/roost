@@ -170,4 +170,52 @@ void main() {
 
     await store.closeAll();
   });
+
+  test('全局搜索跨库聚合、可含归档并排除私密', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
+    await store.init();
+    final a = await store.createSpace(name: '库 A');
+    final b = await store.createSpace(name: '库 B');
+    final aId = await store.handleFor(a).db.insertThought(
+          content: 'apple in A',
+          day: '2026-01-05',
+        );
+    await store.handleFor(b).db.insertThought(
+          content: 'apple in B',
+          day: '2026-01-06',
+        );
+    await store.handleFor(b).db.insertThought(
+          content: 'banana in B',
+          day: '2026-01-06',
+        );
+
+    var results = await store.watchSearchAll(query: 'apple').first;
+    expect(results.length, 2);
+    expect(results.map((r) => r.space.name).toSet(), {'库 A', '库 B'});
+
+    // 只搜指定库
+    results = await store.watchSearchAll(query: 'apple', spaceId: a).first;
+    expect(results.length, 1);
+    expect(results.single.space.id, a);
+
+    // 私密思绪有搜索词时排除
+    await store.handleFor(a).db.setThoughtLocked(aId, true);
+    results = await store.watchSearchAll(query: 'apple').first;
+    expect(results.length, 1);
+    expect(results.single.space.id, b);
+
+    // 归档默认不出现，开启 includeArchived 后出现
+    final bApple = (await store.handleFor(b).db.watchAllEntries().first)
+        .firstWhere((e) => e.content.contains('apple'));
+    await store.handleFor(b).db.archiveThought(bApple.id);
+    results = await store.watchSearchAll(query: 'apple').first;
+    expect(results, isEmpty);
+    results = await store
+        .watchSearchAll(query: 'apple', includeArchived: true)
+        .first;
+    expect(results.length, 1);
+
+    await store.closeAll();
+  });
 }
