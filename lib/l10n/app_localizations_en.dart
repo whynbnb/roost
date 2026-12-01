@@ -1867,4 +1867,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get featuresGroupSecurity => 'Security';
+
+  @override
+  String get aboutTitle => 'About';
+
+  @override
+  String get aboutTagline =>
+      'A local-first journaling and note-taking app. All data stays on your device.';
+
+  @override
+  String get aboutVersion => 'Version';
+
+  @override
+  String get aboutLicense => 'License';
+
+  @override
+  String get aboutMitLicense => 'MIT License';
+
+  @override
+  String get aboutViewLicense => 'View';
+
+  @override
+  String get aboutGitHub => 'GitHub';
+
+  @override
+  String get aboutCopyright => 'Copyright';
+
+  @override
+  String get aboutOpenSourceLicenses => 'Open-source licenses';
+
+  @override
+  String get aboutOpenGitHub => 'Open GitHub';
+
+  @override
+  String get aboutCopyLink => 'Copy link';
+
+  @override
+  String get aboutLinkCopied => 'Link copied';
+
+  @override
+  String get aboutBuiltWith => 'Built with Flutter and SQLite';
 }

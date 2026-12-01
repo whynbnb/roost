@@ -12,10 +12,12 @@ import '../data/data_io.dart';
 import '../data/export_formats.dart';
 import '../data/reminders.dart';
 import '../data/tag_presets.dart';
+import '../app_info.dart';
 import '../settings/app_settings.dart';
 import '../settings/lock_session.dart';
 import '../ui/lock_widgets.dart';
 import '../ui/vault_switcher.dart';
+import 'about_page.dart';
 import 'archive_trash_page.dart';
 import 'feature_flags_panel.dart';
 import 'spaces_page.dart';
@@ -421,6 +423,15 @@ class _SettingsPageState extends State<SettingsPage>
             ? null
             : appBarSpaceSwitcher(context),
         title: Text(l.settingsTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: l.aboutTitle,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AboutPage()),
+            ),
+          ),
+        ],
         bottom: wide
             ? null
             : TabBar(
@@ -641,6 +652,20 @@ class _SettingsPageState extends State<SettingsPage>
           onChanged: settings.setShowLunar,
         ),
       ],
+      const SizedBox(height: 24),
+      Text(l.aboutTitle, style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.info_outline),
+          title: Text(l.aboutTitle),
+          subtitle: Text('Roost · ${AppInfo.versionLabel} · ${AppInfo.license}'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AboutPage()),
+          ),
+        ),
+      ),
     ]);
   }
 

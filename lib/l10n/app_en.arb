@@ -609,5 +609,18 @@
   "featuresGroupCalendar": "Calendar",
   "featuresGroupInsights": "Insights & review",
   "featuresGroupData": "Data",
-  "featuresGroupSecurity": "Security"
+  "featuresGroupSecurity": "Security",
+  "aboutTitle": "About",
+  "aboutTagline": "A local-first journaling and note-taking app. All data stays on your device.",
+  "aboutVersion": "Version",
+  "aboutLicense": "License",
+  "aboutMitLicense": "MIT License",
+  "aboutViewLicense": "View",
+  "aboutGitHub": "GitHub",
+  "aboutCopyright": "Copyright",
+  "aboutOpenSourceLicenses": "Open-source licenses",
+  "aboutOpenGitHub": "Open GitHub",
+  "aboutCopyLink": "Copy link",
+  "aboutLinkCopied": "Link copied",
+  "aboutBuiltWith": "Built with Flutter and SQLite"
 }

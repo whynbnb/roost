@@ -1819,4 +1819,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresGroupSecurity => '安全';
+
+  @override
+  String get aboutTitle => '关于';
+
+  @override
+  String get aboutTagline => '本地优先的思绪与笔记应用，所有数据都保存在你自己的设备上。';
+
+  @override
+  String get aboutVersion => '版本';
+
+  @override
+  String get aboutLicense => '许可证';
+
+  @override
+  String get aboutMitLicense => 'MIT 许可证';
+
+  @override
+  String get aboutViewLicense => '查看';
+
+  @override
+  String get aboutGitHub => 'GitHub';
+
+  @override
+  String get aboutCopyright => '版权';
+
+  @override
+  String get aboutOpenSourceLicenses => '第三方开源许可';
+
+  @override
+  String get aboutOpenGitHub => '打开 GitHub';
+
+  @override
+  String get aboutCopyLink => '复制链接';
+
+  @override
+  String get aboutLinkCopied => '链接已复制';
+
+  @override
+  String get aboutBuiltWith => '使用 Flutter 与 SQLite 构建';
 }

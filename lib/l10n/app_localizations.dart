@@ -3493,6 +3493,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Security'**
   String get featuresGroupSecurity;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'A local-first journaling and note-taking app. All data stays on your device.'**
+  String get aboutTagline;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get aboutVersion;
+
+  /// No description provided for @aboutLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'License'**
+  String get aboutLicense;
+
+  /// No description provided for @aboutMitLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'MIT License'**
+  String get aboutMitLicense;
+
+  /// No description provided for @aboutViewLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get aboutViewLicense;
+
+  /// No description provided for @aboutGitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub'**
+  String get aboutGitHub;
+
+  /// No description provided for @aboutCopyright.
+  ///
+  /// In en, this message translates to:
+  /// **'Copyright'**
+  String get aboutCopyright;
+
+  /// No description provided for @aboutOpenSourceLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licenses'**
+  String get aboutOpenSourceLicenses;
+
+  /// No description provided for @aboutOpenGitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open GitHub'**
+  String get aboutOpenGitHub;
+
+  /// No description provided for @aboutCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get aboutCopyLink;
+
+  /// No description provided for @aboutLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get aboutLinkCopied;
+
+  /// No description provided for @aboutBuiltWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Built with Flutter and SQLite'**
+  String get aboutBuiltWith;
 }
 
 class _AppLocalizationsDelegate

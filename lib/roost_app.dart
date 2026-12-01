@@ -11,6 +11,7 @@ import 'data/database_provider.dart';
 import 'data/reminders.dart';
 import 'data/sync/sync_service.dart';
 import 'l10n/app_localizations.dart';
+import 'pages/about_page.dart';
 import 'pages/calendar_page.dart';
 import 'pages/home_page.dart';
 import 'pages/insights_page.dart';
@@ -205,6 +206,12 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
     );
   }
 
+  void _openAbout(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const AboutPage()),
+    );
+  }
+
   /// 导航项按当前数据库的功能开关动态生成；首页与设置始终保留
   List<_NavItem> _navItems(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -265,6 +272,10 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
       PlatformMenu(
         label: l.appName,
         menus: [
+          PlatformMenuItem(
+            label: l.aboutTitle,
+            onSelected: () => _openAbout(context),
+          ),
           PlatformMenuItem(
             label: l.newThought,
             shortcut: _mod(LogicalKeyboardKey.keyN),

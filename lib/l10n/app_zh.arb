@@ -602,5 +602,18 @@
   "featuresGroupCalendar": "日历",
   "featuresGroupInsights": "洞察与回顾",
   "featuresGroupData": "数据",
-  "featuresGroupSecurity": "安全"
+  "featuresGroupSecurity": "安全",
+  "aboutTitle": "关于",
+  "aboutTagline": "本地优先的思绪与笔记应用，所有数据都保存在你自己的设备上。",
+  "aboutVersion": "版本",
+  "aboutLicense": "许可证",
+  "aboutMitLicense": "MIT 许可证",
+  "aboutViewLicense": "查看",
+  "aboutGitHub": "GitHub",
+  "aboutCopyright": "版权",
+  "aboutOpenSourceLicenses": "第三方开源许可",
+  "aboutOpenGitHub": "打开 GitHub",
+  "aboutCopyLink": "复制链接",
+  "aboutLinkCopied": "链接已复制",
+  "aboutBuiltWith": "使用 Flutter 与 SQLite 构建"
 }
