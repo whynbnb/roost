@@ -117,6 +117,23 @@ The suite covers space isolation, CRUD, tags, calendar recurrence, views,
 search filters, backups and import, sync merge/tombstones, Markdown parsing and
 rendering, feature flags, and lock hashing.
 
+## App icons
+
+The source image is `tool/icon/app_icon.png`. Regenerate every platform asset
+with:
+
+```sh
+tool/generate_icons.sh
+```
+
+This requires macOS (AppKit/CoreGraphics) and produces:
+
+- iOS/macOS `AppIcon.appiconset` PNGs
+- Android legacy, round and adaptive foreground icons
+- Web PWA icons, maskable icons and favicon
+- Windows multi-size `app_icon.ico`
+- `linux/roost.png` for packaging
+
 ## Adding a feature flag
 
 1. Add a `FeatureDef` in `lib/data/features.dart`;

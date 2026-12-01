@@ -113,6 +113,22 @@ flutter test test/feature_flags_test.dart
 覆盖空间隔离、CRUD、标签、日历重复、视图、搜索过滤、备份导入、同步合并
 与墓碑、Markdown 解析渲染、功能开关和锁哈希等。
 
+## 应用图标
+
+源图为 `tool/icon/app_icon.png`。重新生成全部平台资源：
+
+```sh
+tool/generate_icons.sh
+```
+
+需要 macOS（AppKit/CoreGraphics）。会生成：
+
+- iOS/macOS `AppIcon.appiconset` 各尺寸 PNG
+- Android 传统、圆形与自适应前景图标
+- Web PWA、maskable 图标与 favicon
+- Windows 多尺寸 `app_icon.ico`
+- 供 Linux 打包使用的 `linux/roost.png`
+
 ## 新增功能开关
 
 1. 在 `lib/data/features.dart` 增加一个 `FeatureDef`；
