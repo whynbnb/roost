@@ -1,0 +1,34 @@
+# Roost 思栖
+
+[English](README.md) · **简体中文**
+
+Roost 是一个用 Flutter 构建的本地优先思绪与笔记应用。每个空间都是一个
+独立完整的 SQLite 数据库，思绪、标签、日历、附件和设置都保存在本机，
+不需要账号，也不依赖云服务。
+
+## 它能做什么
+
+- **空间** — 多个互相独立的数据库，可用跨库视图聚合
+- **思绪** — Markdown、标签、附件、评论、表情反应、置顶、收藏、归档与回收站
+- **日历** — 农历节气、重复事件、本地提醒与待办
+- **回顾** — 搜索、洞察、漫步与年度回顾
+- **数据** — 本地备份、JSON / Markdown / CSV 导入导出、可选的共享目录同步
+- **功能开关** — 每个数据库自行决定启用哪些模块
+
+## 运行
+
+需要 Flutter 3.50+ / Dart 3.13+。
+
+```sh
+flutter pub get
+flutter run -d macos      # 或 windows、linux、ios、android、web
+flutter test
+```
+
+## 文档
+
+- [总览](docs/OVERVIEW.zh.md) — 产品、数据模型与架构
+- [开发](docs/DEVELOPMENT.zh.md) — 构建、测试、代码生成、重置数据
+- [功能开关](docs/FEATURES.md)
+- [Markdown](docs/MARKDOWN.md)
+- [多设备同步](docs/SYNC.md)

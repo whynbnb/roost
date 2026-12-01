@@ -1,17 +1,37 @@
-# roost
+# Roost
 
-A new Flutter project.
+[简体中文](README.zh.md) · **English**
 
-## Getting Started
+Roost is a local-first journaling and note-taking app built with Flutter.
+Each space is a self-contained SQLite database, and everything — thoughts,
+tags, calendar, attachments and preferences — stays on your device. No
+account, no cloud service.
 
-This project is a starting point for a Flutter application.
+## What it does
 
-A few resources to get you started if this is your first Flutter project:
+- **Spaces** — independent databases, with cross-space views
+- **Thoughts** — Markdown, tags, attachments, comments, reactions, pin,
+  favorites, archive and trash
+- **Calendar** — lunar dates, recurring events, local reminders and todos
+- **Review** — search, insights, wander and yearly review
+- **Data** — local backups, JSON/Markdown/CSV import & export, optional
+  shared-folder sync
+- **Feature flags** — every database decides which modules it needs
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Run
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Requires Flutter 3.50+ / Dart 3.13+.
+
+```sh
+flutter pub get
+flutter run -d macos      # or: windows, linux, ios, android, web
+flutter test
+```
+
+## Documentation
+
+- [Overview](docs/OVERVIEW.md) — product, data model and architecture
+- [Development](docs/DEVELOPMENT.md) — build, test, code generation, reset
+- [Feature flags](docs/FEATURES.md) *(中文)*
+- [Markdown](docs/MARKDOWN.md) *(中文)*
+- [Multi-device sync](docs/SYNC.md) *(中文)*
