@@ -78,6 +78,18 @@ class $SpaceRecordsTable extends SpaceRecords
     requiredDuringInsert: false,
     clientDefault: () => DateTime.now().millisecondsSinceEpoch,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -87,6 +99,7 @@ class $SpaceRecordsTable extends SpaceRecords
     icon,
     sortOrder,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -145,6 +158,12 @@ class $SpaceRecordsTable extends SpaceRecords
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -182,6 +201,10 @@ class $SpaceRecordsTable extends SpaceRecords
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -199,6 +222,7 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
   final int? icon;
   final int sortOrder;
   final int createdAt;
+  final int updatedAt;
   const SpaceRecord({
     required this.id,
     required this.name,
@@ -207,6 +231,7 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
     this.icon,
     required this.sortOrder,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -222,6 +247,7 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
     }
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -236,6 +262,7 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
       icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -252,6 +279,7 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
       icon: serializer.fromJson<int?>(json['icon']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -265,6 +293,7 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
       'icon': serializer.toJson<int?>(icon),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -276,6 +305,7 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
     Value<int?> icon = const Value.absent(),
     int? sortOrder,
     int? createdAt,
+    int? updatedAt,
   }) => SpaceRecord(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -284,6 +314,7 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
     icon: icon.present ? icon.value : this.icon,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   SpaceRecord copyWithCompanion(SpaceRecordsCompanion data) {
     return SpaceRecord(
@@ -294,6 +325,7 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
       icon: data.icon.present ? data.icon.value : this.icon,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -306,14 +338,15 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
           ..write('color: $color, ')
           ..write('icon: $icon, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, name, file, color, icon, sortOrder, createdAt);
+      Object.hash(id, name, file, color, icon, sortOrder, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -324,7 +357,8 @@ class SpaceRecord extends DataClass implements Insertable<SpaceRecord> {
           other.color == this.color &&
           other.icon == this.icon &&
           other.sortOrder == this.sortOrder &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class SpaceRecordsCompanion extends UpdateCompanion<SpaceRecord> {
@@ -335,6 +369,7 @@ class SpaceRecordsCompanion extends UpdateCompanion<SpaceRecord> {
   final Value<int?> icon;
   final Value<int> sortOrder;
   final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<int> rowid;
   const SpaceRecordsCompanion({
     this.id = const Value.absent(),
@@ -344,6 +379,7 @@ class SpaceRecordsCompanion extends UpdateCompanion<SpaceRecord> {
     this.icon = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SpaceRecordsCompanion.insert({
@@ -354,6 +390,7 @@ class SpaceRecordsCompanion extends UpdateCompanion<SpaceRecord> {
     this.icon = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -366,6 +403,7 @@ class SpaceRecordsCompanion extends UpdateCompanion<SpaceRecord> {
     Expression<int>? icon,
     Expression<int>? sortOrder,
     Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -376,6 +414,7 @@ class SpaceRecordsCompanion extends UpdateCompanion<SpaceRecord> {
       if (icon != null) 'icon': icon,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -388,6 +427,7 @@ class SpaceRecordsCompanion extends UpdateCompanion<SpaceRecord> {
     Value<int?>? icon,
     Value<int>? sortOrder,
     Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<int>? rowid,
   }) {
     return SpaceRecordsCompanion(
@@ -398,6 +438,7 @@ class SpaceRecordsCompanion extends UpdateCompanion<SpaceRecord> {
       icon: icon ?? this.icon,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -426,6 +467,9 @@ class SpaceRecordsCompanion extends UpdateCompanion<SpaceRecord> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -442,6 +486,7 @@ class SpaceRecordsCompanion extends UpdateCompanion<SpaceRecord> {
           ..write('icon: $icon, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -582,6 +627,18 @@ class $ViewRecordsTable extends ViewRecords
     requiredDuringInsert: false,
     clientDefault: () => DateTime.now().millisecondsSinceEpoch,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -595,6 +652,7 @@ class $ViewRecordsTable extends ViewRecords
     sortOrder,
     sortMode,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -678,6 +736,12 @@ class $ViewRecordsTable extends ViewRecords
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -731,6 +795,10 @@ class $ViewRecordsTable extends ViewRecords
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -752,6 +820,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
   final int sortOrder;
   final int sortMode;
   final int createdAt;
+  final int updatedAt;
   const ViewRecord({
     required this.id,
     required this.name,
@@ -764,6 +833,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
     required this.sortOrder,
     required this.sortMode,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -783,6 +853,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
     map['sort_order'] = Variable<int>(sortOrder);
     map['sort_mode'] = Variable<int>(sortMode);
     map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -803,6 +874,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
       sortOrder: Value(sortOrder),
       sortMode: Value(sortMode),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -823,6 +895,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       sortMode: serializer.fromJson<int>(json['sortMode']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -840,6 +913,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'sortMode': serializer.toJson<int>(sortMode),
       'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -855,6 +929,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
     int? sortOrder,
     int? sortMode,
     int? createdAt,
+    int? updatedAt,
   }) => ViewRecord(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -867,6 +942,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
     sortOrder: sortOrder ?? this.sortOrder,
     sortMode: sortMode ?? this.sortMode,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   ViewRecord copyWithCompanion(ViewRecordsCompanion data) {
     return ViewRecord(
@@ -883,6 +959,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       sortMode: data.sortMode.present ? data.sortMode.value : this.sortMode,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -899,7 +976,8 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
           ..write('weekdays: $weekdays, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('sortMode: $sortMode, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -917,6 +995,7 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
     sortOrder,
     sortMode,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -932,7 +1011,8 @@ class ViewRecord extends DataClass implements Insertable<ViewRecord> {
           other.weekdays == this.weekdays &&
           other.sortOrder == this.sortOrder &&
           other.sortMode == this.sortMode &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
@@ -947,6 +1027,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
   final Value<int> sortOrder;
   final Value<int> sortMode;
   final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<int> rowid;
   const ViewRecordsCompanion({
     this.id = const Value.absent(),
@@ -960,6 +1041,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
     this.sortOrder = const Value.absent(),
     this.sortMode = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ViewRecordsCompanion.insert({
@@ -974,6 +1056,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
     this.sortOrder = const Value.absent(),
     this.sortMode = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -989,6 +1072,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
     Expression<int>? sortOrder,
     Expression<int>? sortMode,
     Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1003,6 +1087,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (sortMode != null) 'sort_mode': sortMode,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1019,6 +1104,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
     Value<int>? sortOrder,
     Value<int>? sortMode,
     Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<int>? rowid,
   }) {
     return ViewRecordsCompanion(
@@ -1033,6 +1119,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
       sortOrder: sortOrder ?? this.sortOrder,
       sortMode: sortMode ?? this.sortMode,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1073,6 +1160,9 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1093,6 +1183,7 @@ class ViewRecordsCompanion extends UpdateCompanion<ViewRecord> {
           ..write('sortOrder: $sortOrder, ')
           ..write('sortMode: $sortMode, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1528,6 +1619,265 @@ class MetaSettingsCompanion extends UpdateCompanion<MetaSetting> {
   }
 }
 
+class $MetaTombstonesTable extends MetaTombstones
+    with TableInfo<$MetaTombstonesTable, MetaTombstone> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MetaTombstonesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [kind, id, deletedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'meta_tombstones';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MetaTombstone> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {kind, id};
+  @override
+  MetaTombstone map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MetaTombstone(
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MetaTombstonesTable createAlias(String alias) {
+    return $MetaTombstonesTable(attachedDatabase, alias);
+  }
+}
+
+class MetaTombstone extends DataClass implements Insertable<MetaTombstone> {
+  final String kind;
+  final String id;
+  final int deletedAt;
+  const MetaTombstone({
+    required this.kind,
+    required this.id,
+    required this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['kind'] = Variable<String>(kind);
+    map['id'] = Variable<String>(id);
+    map['deleted_at'] = Variable<int>(deletedAt);
+    return map;
+  }
+
+  MetaTombstonesCompanion toCompanion(bool nullToAbsent) {
+    return MetaTombstonesCompanion(
+      kind: Value(kind),
+      id: Value(id),
+      deletedAt: Value(deletedAt),
+    );
+  }
+
+  factory MetaTombstone.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MetaTombstone(
+      kind: serializer.fromJson<String>(json['kind']),
+      id: serializer.fromJson<String>(json['id']),
+      deletedAt: serializer.fromJson<int>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(kind),
+      'id': serializer.toJson<String>(id),
+      'deletedAt': serializer.toJson<int>(deletedAt),
+    };
+  }
+
+  MetaTombstone copyWith({String? kind, String? id, int? deletedAt}) =>
+      MetaTombstone(
+        kind: kind ?? this.kind,
+        id: id ?? this.id,
+        deletedAt: deletedAt ?? this.deletedAt,
+      );
+  MetaTombstone copyWithCompanion(MetaTombstonesCompanion data) {
+    return MetaTombstone(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      id: data.id.present ? data.id.value : this.id,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MetaTombstone(')
+          ..write('kind: $kind, ')
+          ..write('id: $id, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, id, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MetaTombstone &&
+          other.kind == this.kind &&
+          other.id == this.id &&
+          other.deletedAt == this.deletedAt);
+}
+
+class MetaTombstonesCompanion extends UpdateCompanion<MetaTombstone> {
+  final Value<String> kind;
+  final Value<String> id;
+  final Value<int> deletedAt;
+  final Value<int> rowid;
+  const MetaTombstonesCompanion({
+    this.kind = const Value.absent(),
+    this.id = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MetaTombstonesCompanion.insert({
+    required String kind,
+    required String id,
+    required int deletedAt,
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       id = Value(id),
+       deletedAt = Value(deletedAt);
+  static Insertable<MetaTombstone> custom({
+    Expression<String>? kind,
+    Expression<String>? id,
+    Expression<int>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (id != null) 'id': id,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MetaTombstonesCompanion copyWith({
+    Value<String>? kind,
+    Value<String>? id,
+    Value<int>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return MetaTombstonesCompanion(
+      kind: kind ?? this.kind,
+      id: id ?? this.id,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MetaTombstonesCompanion(')
+          ..write('kind: $kind, ')
+          ..write('id: $id, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$MetaDb extends GeneratedDatabase {
   _$MetaDb(QueryExecutor e) : super(e);
   $MetaDbManager get managers => $MetaDbManager(this);
@@ -1535,6 +1885,7 @@ abstract class _$MetaDb extends GeneratedDatabase {
   late final $ViewRecordsTable viewRecords = $ViewRecordsTable(this);
   late final $ViewSpaceLinksTable viewSpaceLinks = $ViewSpaceLinksTable(this);
   late final $MetaSettingsTable metaSettings = $MetaSettingsTable(this);
+  late final $MetaTombstonesTable metaTombstones = $MetaTombstonesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1544,6 +1895,7 @@ abstract class _$MetaDb extends GeneratedDatabase {
     viewRecords,
     viewSpaceLinks,
     metaSettings,
+    metaTombstones,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -1573,6 +1925,7 @@ typedef $$SpaceRecordsTableCreateCompanionBuilder =
       Value<int?> icon,
       Value<int> sortOrder,
       Value<int> createdAt,
+      Value<int> updatedAt,
       Value<int> rowid,
     });
 typedef $$SpaceRecordsTableUpdateCompanionBuilder =
@@ -1584,6 +1937,7 @@ typedef $$SpaceRecordsTableUpdateCompanionBuilder =
       Value<int?> icon,
       Value<int> sortOrder,
       Value<int> createdAt,
+      Value<int> updatedAt,
       Value<int> rowid,
     });
 
@@ -1651,6 +2005,11 @@ class $$SpaceRecordsTableFilterComposer
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1723,6 +2082,11 @@ class $$SpaceRecordsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SpaceRecordsTableAnnotationComposer
@@ -1754,6 +2118,9 @@ class $$SpaceRecordsTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   Expression<T> viewSpaceLinksRefs<T extends Object>(
     Expression<T> Function($$ViewSpaceLinksTableAnnotationComposer a) f,
@@ -1816,6 +2183,7 @@ class $$SpaceRecordsTableTableManager
                 Value<int?> icon = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SpaceRecordsCompanion(
                 id: id,
@@ -1825,6 +2193,7 @@ class $$SpaceRecordsTableTableManager
                 icon: icon,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1836,6 +2205,7 @@ class $$SpaceRecordsTableTableManager
                 Value<int?> icon = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SpaceRecordsCompanion.insert(
                 id: id,
@@ -1845,6 +2215,7 @@ class $$SpaceRecordsTableTableManager
                 icon: icon,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -1918,6 +2289,7 @@ typedef $$ViewRecordsTableCreateCompanionBuilder =
       Value<int> sortOrder,
       Value<int> sortMode,
       Value<int> createdAt,
+      Value<int> updatedAt,
       Value<int> rowid,
     });
 typedef $$ViewRecordsTableUpdateCompanionBuilder =
@@ -1933,6 +2305,7 @@ typedef $$ViewRecordsTableUpdateCompanionBuilder =
       Value<int> sortOrder,
       Value<int> sortMode,
       Value<int> createdAt,
+      Value<int> updatedAt,
       Value<int> rowid,
     });
 
@@ -2020,6 +2393,11 @@ class $$ViewRecordsTableFilterComposer
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2112,6 +2490,11 @@ class $$ViewRecordsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ViewRecordsTableAnnotationComposer
@@ -2157,6 +2540,9 @@ class $$ViewRecordsTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   Expression<T> viewSpaceLinksRefs<T extends Object>(
     Expression<T> Function($$ViewSpaceLinksTableAnnotationComposer a) f,
@@ -2223,6 +2609,7 @@ class $$ViewRecordsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> sortMode = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ViewRecordsCompanion(
                 id: id,
@@ -2236,6 +2623,7 @@ class $$ViewRecordsTableTableManager
                 sortOrder: sortOrder,
                 sortMode: sortMode,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2251,6 +2639,7 @@ class $$ViewRecordsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> sortMode = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ViewRecordsCompanion.insert(
                 id: id,
@@ -2264,6 +2653,7 @@ class $$ViewRecordsTableTableManager
                 sortOrder: sortOrder,
                 sortMode: sortMode,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2812,6 +3202,168 @@ typedef $$MetaSettingsTableProcessedTableManager =
       MetaSetting,
       PrefetchHooks Function()
     >;
+typedef $$MetaTombstonesTableCreateCompanionBuilder =
+    MetaTombstonesCompanion Function({
+      required String kind,
+      required String id,
+      required int deletedAt,
+      Value<int> rowid,
+    });
+typedef $$MetaTombstonesTableUpdateCompanionBuilder =
+    MetaTombstonesCompanion Function({
+      Value<String> kind,
+      Value<String> id,
+      Value<int> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$MetaTombstonesTableFilterComposer
+    extends Composer<_$MetaDb, $MetaTombstonesTable> {
+  $$MetaTombstonesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MetaTombstonesTableOrderingComposer
+    extends Composer<_$MetaDb, $MetaTombstonesTable> {
+  $$MetaTombstonesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MetaTombstonesTableAnnotationComposer
+    extends Composer<_$MetaDb, $MetaTombstonesTable> {
+  $$MetaTombstonesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$MetaTombstonesTableTableManager
+    extends
+        RootTableManager<
+          _$MetaDb,
+          $MetaTombstonesTable,
+          MetaTombstone,
+          $$MetaTombstonesTableFilterComposer,
+          $$MetaTombstonesTableOrderingComposer,
+          $$MetaTombstonesTableAnnotationComposer,
+          $$MetaTombstonesTableCreateCompanionBuilder,
+          $$MetaTombstonesTableUpdateCompanionBuilder,
+          (
+            MetaTombstone,
+            BaseReferences<_$MetaDb, $MetaTombstonesTable, MetaTombstone>,
+          ),
+          MetaTombstone,
+          PrefetchHooks Function()
+        > {
+  $$MetaTombstonesTableTableManager(_$MetaDb db, $MetaTombstonesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MetaTombstonesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MetaTombstonesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MetaTombstonesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> kind = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<int> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MetaTombstonesCompanion(
+                kind: kind,
+                id: id,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String kind,
+                required String id,
+                required int deletedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MetaTombstonesCompanion.insert(
+                kind: kind,
+                id: id,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MetaTombstonesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MetaDb,
+      $MetaTombstonesTable,
+      MetaTombstone,
+      $$MetaTombstonesTableFilterComposer,
+      $$MetaTombstonesTableOrderingComposer,
+      $$MetaTombstonesTableAnnotationComposer,
+      $$MetaTombstonesTableCreateCompanionBuilder,
+      $$MetaTombstonesTableUpdateCompanionBuilder,
+      (
+        MetaTombstone,
+        BaseReferences<_$MetaDb, $MetaTombstonesTable, MetaTombstone>,
+      ),
+      MetaTombstone,
+      PrefetchHooks Function()
+    >;
 
 class $MetaDbManager {
   final _$MetaDb _db;
@@ -2824,4 +3376,6 @@ class $MetaDbManager {
       $$ViewSpaceLinksTableTableManager(_db, _db.viewSpaceLinks);
   $$MetaSettingsTableTableManager get metaSettings =>
       $$MetaSettingsTableTableManager(_db, _db.metaSettings);
+  $$MetaTombstonesTableTableManager get metaTombstones =>
+      $$MetaTombstonesTableTableManager(_db, _db.metaTombstones);
 }

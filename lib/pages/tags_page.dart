@@ -557,6 +557,9 @@ Future<void> showTagEditor(
                 item: TagWithCount(
                   tag: Tag(
                     id: tag?.id ?? -1,
+                    uid: tag?.uid ?? 'preview-${tag?.id ?? -1}',
+                    updatedAt: tag?.updatedAt ??
+                        DateTime.now().millisecondsSinceEpoch,
                     categoryId: effectiveCategoryId,
                     name: _previewName(nameController.text, l),
                     icon: _validatedGlyph(glyphController.text) == null

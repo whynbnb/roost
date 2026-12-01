@@ -370,6 +370,7 @@ void main() {
     }) async =>
         ThoughtEntry(
           id: 1,
+          uid: 'view-entry',
           content: content,
           day: day,
           createdAt: 0,

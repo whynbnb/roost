@@ -74,6 +74,7 @@ void main() {
 
     const lockedEntry = ThoughtEntry(
       id: 1,
+      uid: 't1',
       content: '私密',
       day: '2026-09-20',
       createdAt: 0,
@@ -83,6 +84,7 @@ void main() {
     );
     const publicEntry = ThoughtEntry(
       id: 2,
+      uid: 't2',
       content: '公开',
       day: '2026-09-20',
       createdAt: 0,

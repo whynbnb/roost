@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import 'dates.dart';
+import 'ids.dart';
 import 'tag_presets.dart';
 import 'thoughts_table.dart';
 
@@ -30,6 +31,8 @@ part 'thoughts_db.g.dart';
   CalendarEvents,
   CalendarSettings,
   Drafts,
+  SyncTombstones,
+  SyncStates,
 ])
 class ThoughtsDb extends _$ThoughtsDb {
   /// [name] 同时用作原生库文件名与 Web 端 IndexedDB 库名
@@ -38,7 +41,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   ThoughtsDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   /// 回收站保留天数：超期由 [purgeExpiredTrash] 永久清除
   static const int trashRetentionDays = 7;
@@ -79,7 +82,7 @@ class ThoughtsDb extends _$ThoughtsDb {
 
   /// 常用查询索引：日期、活跃态、外键反查；标签名唯一约束
   Future<void> _createIndexes() async {
-    const statements = [
+    final statements = [
       'CREATE INDEX IF NOT EXISTS idx_thoughts_day ON thoughts (day)',
       'CREATE INDEX IF NOT EXISTS idx_thoughts_live ON thoughts (archived_at, deleted_at)',
       'CREATE INDEX IF NOT EXISTS idx_thoughts_starred ON thoughts (starred) WHERE starred = 1',
@@ -94,10 +97,70 @@ class ThoughtsDb extends _$ThoughtsDb {
       'CREATE INDEX IF NOT EXISTS idx_event_statuses_type ON event_statuses (type_id)',
       'CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_normal_name ON tags (name) WHERE category_id IS NULL',
       'CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_category_name ON tags (category_id, name) WHERE category_id IS NOT NULL',
+      for (final table in _syncTables)
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_${table}_uid ON $table (uid)',
+      'CREATE INDEX IF NOT EXISTS idx_sync_tombstones_time ON sync_tombstones (deleted_at)',
     ];
     for (final sql in statements) {
       await customStatement(sql);
     }
+    await _createSyncTriggers();
+  }
+
+  /// 参与同步的表与实体名（触发器与快照共用）
+  static const List<(String, String)> _syncTableEntity = [
+    ('thoughts', 'thought'),
+    ('entry_templates', 'template'),
+    ('tag_categories', 'tagCategory'),
+    ('tags', 'tag'),
+    ('attachments', 'attachment'),
+    ('comments', 'comment'),
+    ('reactions', 'reaction'),
+    ('event_types', 'eventType'),
+    ('event_statuses', 'eventStatus'),
+    ('calendar_events', 'event'),
+  ];
+
+  static List<String> get _syncTables =>
+      [for (final t in _syncTableEntity) t.$1];
+
+  /// 触发器：
+  /// 1. 任何 UPDATE 自动推进 updated_at（同步 LWW 依据）
+  /// 2. 任何 DELETE 写入墓碑（跨设备删除）
+  /// 应用远端快照时把 sync_states.applying 置 1，抑制两类触发器。
+  Future<void> _createSyncTriggers() async {
+    const applying = "COALESCE((SELECT value FROM sync_states "
+        "WHERE key = 'applying'), '0') <> '1'";
+    const now = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)";
+    for (final (table, entity) in _syncTableEntity) {
+      await customStatement('''
+CREATE TRIGGER IF NOT EXISTS sync_touch_$table
+AFTER UPDATE ON $table
+WHEN $applying AND NEW.updated_at = OLD.updated_at
+BEGIN
+  UPDATE $table SET updated_at = $now WHERE id = NEW.id;
+END
+''');
+      await customStatement('''
+CREATE TRIGGER IF NOT EXISTS sync_tomb_$table
+AFTER DELETE ON $table
+WHEN $applying
+BEGIN
+  INSERT OR REPLACE INTO sync_tombstones(uid, entity, deleted_at)
+  VALUES (OLD.uid, '$entity', $now);
+END
+''');
+    }
+  }
+
+  /// 设置同步应用标记（应用远端快照期间抑制触发器）
+  Future<void> setSyncApplying(bool value) async {
+    await into(syncStates).insertOnConflictUpdate(
+      SyncStatesCompanion.insert(
+        key: 'applying',
+        value: value ? '1' : '0',
+      ),
+    );
   }
 
   /// 播种内置"心情"高级标签组及其预设选项（不可删除）
@@ -216,6 +279,8 @@ class ThoughtsDb extends _$ThoughtsDb {
   /// 清空本空间全部数据并恢复预设心情
   Future<void> resetAllData() async {
     await transaction(() async {
+      // 全量重置属于本机行为：不生成墓碑，避免把其他设备一并清空
+      await setSyncApplying(true);
       await customStatement('DELETE FROM attachment_blobs');
       await customStatement('DELETE FROM attachments');
       await customStatement('DELETE FROM thought_tags');
@@ -230,6 +295,8 @@ class ThoughtsDb extends _$ThoughtsDb {
       await customStatement('DELETE FROM tags');
       await customStatement('DELETE FROM tag_categories');
       await customStatement('DELETE FROM entry_templates');
+      await customStatement('DELETE FROM sync_tombstones');
+      await setSyncApplying(false);
     });
     await _seedMoodCategory();
   }
@@ -1622,6 +1689,16 @@ class ThoughtsDb extends _$ThoughtsDb {
       ThoughtTagsCompanion.insert(thoughtId: thoughtId, tagId: tag.id),
       mode: InsertMode.insertOrIgnore,
     );
+    await _touchThought(thoughtId);
+  }
+
+  /// 关联变化也视为思绪更新（同步 LWW 以思绪版本为准）
+  Future<void> _touchThought(int id) {
+    return (update(thoughts)..where((t) => t.id.equals(id))).write(
+      ThoughtsCompanion(
+        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
   }
 
   /// 把 source 标签下的思绪全部并入 target，然后删除 source
@@ -1632,6 +1709,7 @@ class ThoughtsDb extends _$ThoughtsDb {
       final joins = await (select(thoughtTags)
             ..where((t) => t.tagId.equals(sourceId)))
           .get();
+      final touched = <int>{};
       for (final j in joins) {
         await into(thoughtTags).insert(
           ThoughtTagsCompanion.insert(
@@ -1640,7 +1718,11 @@ class ThoughtsDb extends _$ThoughtsDb {
           ),
           mode: InsertMode.insertOrIgnore,
         );
+        touched.add(j.thoughtId);
         moved++;
+      }
+      for (final id in touched) {
+        await _touchThought(id);
       }
       await (delete(thoughtTags)..where((t) => t.tagId.equals(sourceId))).go();
       await (delete(tags)..where((t) => t.id.equals(sourceId))).go();
@@ -1687,6 +1769,7 @@ class ThoughtsDb extends _$ThoughtsDb {
           mode: InsertMode.insertOrIgnore,
         );
       }
+      await _touchThought(thoughtId);
     });
   }
 
@@ -1712,6 +1795,7 @@ class ThoughtsDb extends _$ThoughtsDb {
       ),
       mode: InsertMode.insertOrIgnore,
     );
+    await _touchThought(thoughtId);
   }
 
   Future<void> removeThoughtCategory(int thoughtId, int categoryId) async {
@@ -1729,6 +1813,7 @@ class ThoughtsDb extends _$ThoughtsDb {
             ..where((j) =>
                 j.thoughtId.equals(thoughtId) & j.categoryId.equals(categoryId)))
           .go();
+      await _touchThought(thoughtId);
     });
   }
 
@@ -1768,6 +1853,7 @@ class ThoughtsDb extends _$ThoughtsDb {
           mode: InsertMode.insertOrIgnore,
         );
       }
+      await _touchThought(thoughtId);
     });
   }
 

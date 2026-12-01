@@ -13,6 +13,7 @@ part 'meta_db.g.dart';
   ViewRecords,
   ViewSpaceLinks,
   MetaSettings,
+  MetaTombstones,
 ])
 class MetaDb extends _$MetaDb {
   MetaDb({String name = 'roost-meta'}) : super(_open(name));
@@ -20,7 +21,7 @@ class MetaDb extends _$MetaDb {
   MetaDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -28,6 +29,20 @@ class MetaDb extends _$MetaDb {
           // 追加字段：保留用户的库/视图注册表
           if (from < 2) {
             await m.addColumn(viewRecords, viewRecords.sortMode);
+          }
+          if (from < 3) {
+            await m.addColumn(spaceRecords, spaceRecords.updatedAt);
+            await m.addColumn(viewRecords, viewRecords.updatedAt);
+            await customStatement(
+              'UPDATE space_records SET updated_at = created_at '
+              'WHERE updated_at = 0',
+            );
+            await customStatement(
+              'UPDATE view_records SET updated_at = created_at '
+              'WHERE updated_at = 0',
+            );
+            await m.createTable(metaTombstones);
+            await _createSyncTriggers();
           }
         },
         onCreate: (m) async {
@@ -44,8 +59,42 @@ class MetaDb extends _$MetaDb {
             'CREATE INDEX IF NOT EXISTS idx_view_records_sort '
             'ON view_records (sort_order)',
           );
+          await _createSyncTriggers();
         },
       );
+
+  /// 库/视图的更新时间自动推进 + 删除墓碑
+  Future<void> _createSyncTriggers() async {
+    const applying = "COALESCE((SELECT value FROM meta_settings "
+        "WHERE key = 'syncApplying'), '0') <> '1'";
+    const now = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)";
+    for (final (table, kind) in [
+      ('space_records', 'space'),
+      ('view_records', 'view'),
+    ]) {
+      await customStatement('''
+CREATE TRIGGER IF NOT EXISTS meta_touch_$table
+AFTER UPDATE ON $table
+WHEN $applying AND NEW.updated_at = OLD.updated_at
+BEGIN
+  UPDATE $table SET updated_at = $now WHERE id = NEW.id;
+END
+''');
+      await customStatement('''
+CREATE TRIGGER IF NOT EXISTS meta_tomb_$table
+AFTER DELETE ON $table
+WHEN $applying
+BEGIN
+  INSERT OR REPLACE INTO meta_tombstones(kind, id, deleted_at)
+  VALUES ('$kind', OLD.id, $now);
+END
+''');
+    }
+  }
+
+  Future<void> setSyncApplying(bool value) async {
+    await setSetting('syncApplying', value ? '1' : '0');
+  }
 
   Future<bool> isHealthy() async {
     try {
@@ -55,6 +104,7 @@ class MetaDb extends _$MetaDb {
       await select(spaceRecords).get();
       await select(viewRecords).get();
       await select(viewSpaceLinks).get();
+      await select(metaTombstones).get();
       return true;
     } catch (_) {
       return false;

@@ -110,6 +110,7 @@ class RoostView {
   // 内置视图（全部）不可删除
   final bool builtin;
   final int createdAt;
+  final int updatedAt;
   final ViewSort sort;
 
   const RoostView({
@@ -120,6 +121,7 @@ class RoostView {
     this.sortOrder = 0,
     this.builtin = false,
     this.createdAt = 0,
+    this.updatedAt = 0,
     this.sort = ViewSort.day,
   });
 
@@ -140,6 +142,7 @@ class RoostView {
         sortOrder: sortOrder ?? this.sortOrder,
         builtin: builtin,
         createdAt: createdAt,
+        updatedAt: updatedAt,
         sort: sort ?? this.sort,
       );
 
@@ -151,6 +154,7 @@ class RoostView {
         'sortOrder': sortOrder,
         'builtin': builtin,
         'createdAt': createdAt,
+        'updatedAt': updatedAt,
         'sort': sort.value,
       };
 
@@ -166,6 +170,7 @@ class RoostView {
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
         builtin: (json['builtin'] as bool?) ?? false,
         createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
+        updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
         sort: ViewSort.fromValue((json['sort'] as num?)?.toInt()),
       );
 }

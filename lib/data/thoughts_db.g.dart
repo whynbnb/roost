@@ -125,6 +125,16 @@ class $ThoughtsTable extends Thoughts
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -137,6 +147,7 @@ class $ThoughtsTable extends Thoughts
     locked,
     starred,
     pinnedAt,
+    uid,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -215,6 +226,12 @@ class $ThoughtsTable extends Thoughts
         pinnedAt.isAcceptableOrUnknown(data['pinned_at']!, _pinnedAtMeta),
       );
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
     return context;
   }
 
@@ -264,6 +281,10 @@ class $ThoughtsTable extends Thoughts
         DriftSqlType.int,
         data['${effectivePrefix}pinned_at'],
       ),
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
     );
   }
 
@@ -284,6 +305,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
   final bool locked;
   final bool starred;
   final int? pinnedAt;
+  final String uid;
   const ThoughtEntry({
     required this.id,
     required this.content,
@@ -295,6 +317,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     required this.locked,
     required this.starred,
     this.pinnedAt,
+    required this.uid,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -315,6 +338,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     if (!nullToAbsent || pinnedAt != null) {
       map['pinned_at'] = Variable<int>(pinnedAt);
     }
+    map['uid'] = Variable<String>(uid);
     return map;
   }
 
@@ -336,6 +360,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       pinnedAt: pinnedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(pinnedAt),
+      uid: Value(uid),
     );
   }
 
@@ -355,6 +380,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       locked: serializer.fromJson<bool>(json['locked']),
       starred: serializer.fromJson<bool>(json['starred']),
       pinnedAt: serializer.fromJson<int?>(json['pinnedAt']),
+      uid: serializer.fromJson<String>(json['uid']),
     );
   }
   @override
@@ -371,6 +397,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       'locked': serializer.toJson<bool>(locked),
       'starred': serializer.toJson<bool>(starred),
       'pinnedAt': serializer.toJson<int?>(pinnedAt),
+      'uid': serializer.toJson<String>(uid),
     };
   }
 
@@ -385,6 +412,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     bool? locked,
     bool? starred,
     Value<int?> pinnedAt = const Value.absent(),
+    String? uid,
   }) => ThoughtEntry(
     id: id ?? this.id,
     content: content ?? this.content,
@@ -396,6 +424,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     locked: locked ?? this.locked,
     starred: starred ?? this.starred,
     pinnedAt: pinnedAt.present ? pinnedAt.value : this.pinnedAt,
+    uid: uid ?? this.uid,
   );
   ThoughtEntry copyWithCompanion(ThoughtsCompanion data) {
     return ThoughtEntry(
@@ -411,6 +440,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       locked: data.locked.present ? data.locked.value : this.locked,
       starred: data.starred.present ? data.starred.value : this.starred,
       pinnedAt: data.pinnedAt.present ? data.pinnedAt.value : this.pinnedAt,
+      uid: data.uid.present ? data.uid.value : this.uid,
     );
   }
 
@@ -426,7 +456,8 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
           ..write('deletedAt: $deletedAt, ')
           ..write('locked: $locked, ')
           ..write('starred: $starred, ')
-          ..write('pinnedAt: $pinnedAt')
+          ..write('pinnedAt: $pinnedAt, ')
+          ..write('uid: $uid')
           ..write(')'))
         .toString();
   }
@@ -443,6 +474,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     locked,
     starred,
     pinnedAt,
+    uid,
   );
   @override
   bool operator ==(Object other) =>
@@ -457,7 +489,8 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
           other.deletedAt == this.deletedAt &&
           other.locked == this.locked &&
           other.starred == this.starred &&
-          other.pinnedAt == this.pinnedAt);
+          other.pinnedAt == this.pinnedAt &&
+          other.uid == this.uid);
 }
 
 class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
@@ -471,6 +504,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
   final Value<bool> locked;
   final Value<bool> starred;
   final Value<int?> pinnedAt;
+  final Value<String> uid;
   const ThoughtsCompanion({
     this.id = const Value.absent(),
     this.content = const Value.absent(),
@@ -482,6 +516,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     this.locked = const Value.absent(),
     this.starred = const Value.absent(),
     this.pinnedAt = const Value.absent(),
+    this.uid = const Value.absent(),
   });
   ThoughtsCompanion.insert({
     this.id = const Value.absent(),
@@ -494,6 +529,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     this.locked = const Value.absent(),
     this.starred = const Value.absent(),
     this.pinnedAt = const Value.absent(),
+    this.uid = const Value.absent(),
   }) : content = Value(content),
        day = Value(day),
        createdAt = Value(createdAt),
@@ -509,6 +545,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     Expression<bool>? locked,
     Expression<bool>? starred,
     Expression<int>? pinnedAt,
+    Expression<String>? uid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -521,6 +558,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
       if (locked != null) 'locked': locked,
       if (starred != null) 'starred': starred,
       if (pinnedAt != null) 'pinned_at': pinnedAt,
+      if (uid != null) 'uid': uid,
     });
   }
 
@@ -535,6 +573,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     Value<bool>? locked,
     Value<bool>? starred,
     Value<int?>? pinnedAt,
+    Value<String>? uid,
   }) {
     return ThoughtsCompanion(
       id: id ?? this.id,
@@ -547,6 +586,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
       locked: locked ?? this.locked,
       starred: starred ?? this.starred,
       pinnedAt: pinnedAt ?? this.pinnedAt,
+      uid: uid ?? this.uid,
     );
   }
 
@@ -583,6 +623,9 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     if (pinnedAt.present) {
       map['pinned_at'] = Variable<int>(pinnedAt.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
     return map;
   }
 
@@ -598,7 +641,8 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
           ..write('deletedAt: $deletedAt, ')
           ..write('locked: $locked, ')
           ..write('starred: $starred, ')
-          ..write('pinnedAt: $pinnedAt')
+          ..write('pinnedAt: $pinnedAt, ')
+          ..write('uid: $uid')
           ..write(')'))
         .toString();
   }
@@ -667,6 +711,28 @@ class $EntryTemplatesTable extends EntryTemplates
     requiredDuringInsert: false,
     clientDefault: () => DateTime.now().millisecondsSinceEpoch,
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -674,6 +740,8 @@ class $EntryTemplatesTable extends EntryTemplates
     content,
     sortOrder,
     createdAt,
+    uid,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -718,6 +786,18 @@ class $EntryTemplatesTable extends EntryTemplates
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -747,6 +827,14 @@ class $EntryTemplatesTable extends EntryTemplates
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -762,12 +850,16 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
   final String content;
   final int sortOrder;
   final int createdAt;
+  final String uid;
+  final int updatedAt;
   const EntryTemplate({
     required this.id,
     required this.name,
     required this.content,
     required this.sortOrder,
     required this.createdAt,
+    required this.uid,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -777,6 +869,8 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
     map['content'] = Variable<String>(content);
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<int>(createdAt);
+    map['uid'] = Variable<String>(uid);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -787,6 +881,8 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
       content: Value(content),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
+      uid: Value(uid),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -801,6 +897,8 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
       content: serializer.fromJson<String>(json['content']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      uid: serializer.fromJson<String>(json['uid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -812,6 +910,8 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
       'content': serializer.toJson<String>(content),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<int>(createdAt),
+      'uid': serializer.toJson<String>(uid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -821,12 +921,16 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
     String? content,
     int? sortOrder,
     int? createdAt,
+    String? uid,
+    int? updatedAt,
   }) => EntryTemplate(
     id: id ?? this.id,
     name: name ?? this.name,
     content: content ?? this.content,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
+    uid: uid ?? this.uid,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   EntryTemplate copyWithCompanion(EntryTemplatesCompanion data) {
     return EntryTemplate(
@@ -835,6 +939,8 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
       content: data.content.present ? data.content.value : this.content,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -845,13 +951,16 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
           ..write('name: $name, ')
           ..write('content: $content, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, content, sortOrder, createdAt);
+  int get hashCode =>
+      Object.hash(id, name, content, sortOrder, createdAt, uid, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -860,7 +969,9 @@ class EntryTemplate extends DataClass implements Insertable<EntryTemplate> {
           other.name == this.name &&
           other.content == this.content &&
           other.sortOrder == this.sortOrder &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.uid == this.uid &&
+          other.updatedAt == this.updatedAt);
 }
 
 class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
@@ -869,12 +980,16 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
   final Value<String> content;
   final Value<int> sortOrder;
   final Value<int> createdAt;
+  final Value<String> uid;
+  final Value<int> updatedAt;
   const EntryTemplatesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.content = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   EntryTemplatesCompanion.insert({
     this.id = const Value.absent(),
@@ -882,6 +997,8 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
     required String content,
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   }) : name = Value(name),
        content = Value(content);
   static Insertable<EntryTemplate> custom({
@@ -890,6 +1007,8 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
     Expression<String>? content,
     Expression<int>? sortOrder,
     Expression<int>? createdAt,
+    Expression<String>? uid,
+    Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -897,6 +1016,8 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
       if (content != null) 'content': content,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
+      if (uid != null) 'uid': uid,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -906,6 +1027,8 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
     Value<String>? content,
     Value<int>? sortOrder,
     Value<int>? createdAt,
+    Value<String>? uid,
+    Value<int>? updatedAt,
   }) {
     return EntryTemplatesCompanion(
       id: id ?? this.id,
@@ -913,6 +1036,8 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
       content: content ?? this.content,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
+      uid: uid ?? this.uid,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -934,6 +1059,12 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     return map;
   }
 
@@ -944,7 +1075,9 @@ class EntryTemplatesCompanion extends UpdateCompanion<EntryTemplate> {
           ..write('name: $name, ')
           ..write('content: $content, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -1057,6 +1190,28 @@ class $TagCategoriesTable extends TagCategories
     requiredDuringInsert: false,
     clientDefault: () => DateTime.now().millisecondsSinceEpoch,
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1068,6 +1223,8 @@ class $TagCategoriesTable extends TagCategories
     glyph,
     sortOrder,
     createdAt,
+    uid,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1134,6 +1291,18 @@ class $TagCategoriesTable extends TagCategories
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -1179,6 +1348,14 @@ class $TagCategoriesTable extends TagCategories
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -1198,6 +1375,8 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
   final String? glyph;
   final int sortOrder;
   final int createdAt;
+  final String uid;
+  final int updatedAt;
   const TagCategory({
     required this.id,
     required this.name,
@@ -1208,6 +1387,8 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
     this.glyph,
     required this.sortOrder,
     required this.createdAt,
+    required this.uid,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1227,6 +1408,8 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
     }
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<int>(createdAt);
+    map['uid'] = Variable<String>(uid);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -1245,6 +1428,8 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
           : Value(glyph),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
+      uid: Value(uid),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -1263,6 +1448,8 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
       glyph: serializer.fromJson<String?>(json['glyph']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      uid: serializer.fromJson<String>(json['uid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -1278,6 +1465,8 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
       'glyph': serializer.toJson<String?>(glyph),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<int>(createdAt),
+      'uid': serializer.toJson<String>(uid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -1291,6 +1480,8 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
     Value<String?> glyph = const Value.absent(),
     int? sortOrder,
     int? createdAt,
+    String? uid,
+    int? updatedAt,
   }) => TagCategory(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1301,6 +1492,8 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
     glyph: glyph.present ? glyph.value : this.glyph,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
+    uid: uid ?? this.uid,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   TagCategory copyWithCompanion(TagCategoriesCompanion data) {
     return TagCategory(
@@ -1313,6 +1506,8 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
       glyph: data.glyph.present ? data.glyph.value : this.glyph,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -1327,7 +1522,9 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
           ..write('icon: $icon, ')
           ..write('glyph: $glyph, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -1343,6 +1540,8 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
     glyph,
     sortOrder,
     createdAt,
+    uid,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -1356,7 +1555,9 @@ class TagCategory extends DataClass implements Insertable<TagCategory> {
           other.icon == this.icon &&
           other.glyph == this.glyph &&
           other.sortOrder == this.sortOrder &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.uid == this.uid &&
+          other.updatedAt == this.updatedAt);
 }
 
 class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
@@ -1369,6 +1570,8 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
   final Value<String?> glyph;
   final Value<int> sortOrder;
   final Value<int> createdAt;
+  final Value<String> uid;
+  final Value<int> updatedAt;
   const TagCategoriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1379,6 +1582,8 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
     this.glyph = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   TagCategoriesCompanion.insert({
     this.id = const Value.absent(),
@@ -1390,6 +1595,8 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
     this.glyph = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   }) : name = Value(name);
   static Insertable<TagCategory> custom({
     Expression<int>? id,
@@ -1401,6 +1608,8 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
     Expression<String>? glyph,
     Expression<int>? sortOrder,
     Expression<int>? createdAt,
+    Expression<String>? uid,
+    Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1412,6 +1621,8 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
       if (glyph != null) 'glyph': glyph,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
+      if (uid != null) 'uid': uid,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -1425,6 +1636,8 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
     Value<String?>? glyph,
     Value<int>? sortOrder,
     Value<int>? createdAt,
+    Value<String>? uid,
+    Value<int>? updatedAt,
   }) {
     return TagCategoriesCompanion(
       id: id ?? this.id,
@@ -1436,6 +1649,8 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
       glyph: glyph ?? this.glyph,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
+      uid: uid ?? this.uid,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -1469,6 +1684,12 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     return map;
   }
 
@@ -1483,7 +1704,9 @@ class TagCategoriesCompanion extends UpdateCompanion<TagCategory> {
           ..write('icon: $icon, ')
           ..write('glyph: $glyph, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -1569,6 +1792,28 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
     requiredDuringInsert: false,
     clientDefault: () => DateTime.now().millisecondsSinceEpoch,
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1578,6 +1823,8 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
     glyph,
     color,
     createdAt,
+    uid,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1632,6 +1879,18 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -1669,6 +1928,14 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -1686,6 +1953,8 @@ class Tag extends DataClass implements Insertable<Tag> {
   final String? glyph;
   final int? color;
   final int createdAt;
+  final String uid;
+  final int updatedAt;
   const Tag({
     required this.id,
     required this.name,
@@ -1694,6 +1963,8 @@ class Tag extends DataClass implements Insertable<Tag> {
     this.glyph,
     this.color,
     required this.createdAt,
+    required this.uid,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1713,6 +1984,8 @@ class Tag extends DataClass implements Insertable<Tag> {
       map['color'] = Variable<int>(color);
     }
     map['created_at'] = Variable<int>(createdAt);
+    map['uid'] = Variable<String>(uid);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -1731,6 +2004,8 @@ class Tag extends DataClass implements Insertable<Tag> {
           ? const Value.absent()
           : Value(color),
       createdAt: Value(createdAt),
+      uid: Value(uid),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -1747,6 +2022,8 @@ class Tag extends DataClass implements Insertable<Tag> {
       glyph: serializer.fromJson<String?>(json['glyph']),
       color: serializer.fromJson<int?>(json['color']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      uid: serializer.fromJson<String>(json['uid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -1760,6 +2037,8 @@ class Tag extends DataClass implements Insertable<Tag> {
       'glyph': serializer.toJson<String?>(glyph),
       'color': serializer.toJson<int?>(color),
       'createdAt': serializer.toJson<int>(createdAt),
+      'uid': serializer.toJson<String>(uid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -1771,6 +2050,8 @@ class Tag extends DataClass implements Insertable<Tag> {
     Value<String?> glyph = const Value.absent(),
     Value<int?> color = const Value.absent(),
     int? createdAt,
+    String? uid,
+    int? updatedAt,
   }) => Tag(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1779,6 +2060,8 @@ class Tag extends DataClass implements Insertable<Tag> {
     glyph: glyph.present ? glyph.value : this.glyph,
     color: color.present ? color.value : this.color,
     createdAt: createdAt ?? this.createdAt,
+    uid: uid ?? this.uid,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   Tag copyWithCompanion(TagsCompanion data) {
     return Tag(
@@ -1791,6 +2074,8 @@ class Tag extends DataClass implements Insertable<Tag> {
       glyph: data.glyph.present ? data.glyph.value : this.glyph,
       color: data.color.present ? data.color.value : this.color,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -1803,14 +2088,25 @@ class Tag extends DataClass implements Insertable<Tag> {
           ..write('icon: $icon, ')
           ..write('glyph: $glyph, ')
           ..write('color: $color, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, categoryId, icon, glyph, color, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    categoryId,
+    icon,
+    glyph,
+    color,
+    createdAt,
+    uid,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1821,7 +2117,9 @@ class Tag extends DataClass implements Insertable<Tag> {
           other.icon == this.icon &&
           other.glyph == this.glyph &&
           other.color == this.color &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.uid == this.uid &&
+          other.updatedAt == this.updatedAt);
 }
 
 class TagsCompanion extends UpdateCompanion<Tag> {
@@ -1832,6 +2130,8 @@ class TagsCompanion extends UpdateCompanion<Tag> {
   final Value<String?> glyph;
   final Value<int?> color;
   final Value<int> createdAt;
+  final Value<String> uid;
+  final Value<int> updatedAt;
   const TagsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1840,6 +2140,8 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     this.glyph = const Value.absent(),
     this.color = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   TagsCompanion.insert({
     this.id = const Value.absent(),
@@ -1849,6 +2151,8 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     this.glyph = const Value.absent(),
     this.color = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   }) : name = Value(name);
   static Insertable<Tag> custom({
     Expression<int>? id,
@@ -1858,6 +2162,8 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     Expression<String>? glyph,
     Expression<int>? color,
     Expression<int>? createdAt,
+    Expression<String>? uid,
+    Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1867,6 +2173,8 @@ class TagsCompanion extends UpdateCompanion<Tag> {
       if (glyph != null) 'glyph': glyph,
       if (color != null) 'color': color,
       if (createdAt != null) 'created_at': createdAt,
+      if (uid != null) 'uid': uid,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -1878,6 +2186,8 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     Value<String?>? glyph,
     Value<int?>? color,
     Value<int>? createdAt,
+    Value<String>? uid,
+    Value<int>? updatedAt,
   }) {
     return TagsCompanion(
       id: id ?? this.id,
@@ -1887,6 +2197,8 @@ class TagsCompanion extends UpdateCompanion<Tag> {
       glyph: glyph ?? this.glyph,
       color: color ?? this.color,
       createdAt: createdAt ?? this.createdAt,
+      uid: uid ?? this.uid,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -1914,6 +2226,12 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     return map;
   }
 
@@ -1926,7 +2244,9 @@ class TagsCompanion extends UpdateCompanion<Tag> {
           ..write('icon: $icon, ')
           ..write('glyph: $glyph, ')
           ..write('color: $color, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -2473,6 +2793,28 @@ class $AttachmentsTable extends Attachments
     requiredDuringInsert: false,
     clientDefault: () => DateTime.now().millisecondsSinceEpoch,
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2483,6 +2825,8 @@ class $AttachmentsTable extends Attachments
     durationMs,
     sizeBytes,
     createdAt,
+    uid,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2541,6 +2885,18 @@ class $AttachmentsTable extends Attachments
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -2584,6 +2940,14 @@ class $AttachmentsTable extends Attachments
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -2605,6 +2969,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
   final int? durationMs;
   final int sizeBytes;
   final int createdAt;
+  final String uid;
+  final int updatedAt;
   const Attachment({
     required this.id,
     required this.thoughtId,
@@ -2614,6 +2980,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     this.durationMs,
     required this.sizeBytes,
     required this.createdAt,
+    required this.uid,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2632,6 +3000,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     }
     map['size_bytes'] = Variable<int>(sizeBytes);
     map['created_at'] = Variable<int>(createdAt);
+    map['uid'] = Variable<String>(uid);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -2647,6 +3017,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           : Value(durationMs),
       sizeBytes: Value(sizeBytes),
       createdAt: Value(createdAt),
+      uid: Value(uid),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -2666,6 +3038,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       durationMs: serializer.fromJson<int?>(json['durationMs']),
       sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      uid: serializer.fromJson<String>(json['uid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -2682,6 +3056,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       'durationMs': serializer.toJson<int?>(durationMs),
       'sizeBytes': serializer.toJson<int>(sizeBytes),
       'createdAt': serializer.toJson<int>(createdAt),
+      'uid': serializer.toJson<String>(uid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -2694,6 +3070,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     Value<int?> durationMs = const Value.absent(),
     int? sizeBytes,
     int? createdAt,
+    String? uid,
+    int? updatedAt,
   }) => Attachment(
     id: id ?? this.id,
     thoughtId: thoughtId ?? this.thoughtId,
@@ -2703,6 +3081,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     durationMs: durationMs.present ? durationMs.value : this.durationMs,
     sizeBytes: sizeBytes ?? this.sizeBytes,
     createdAt: createdAt ?? this.createdAt,
+    uid: uid ?? this.uid,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   Attachment copyWithCompanion(AttachmentsCompanion data) {
     return Attachment(
@@ -2716,6 +3096,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           : this.durationMs,
       sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -2729,7 +3111,9 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           ..write('name: $name, ')
           ..write('durationMs: $durationMs, ')
           ..write('sizeBytes: $sizeBytes, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -2744,6 +3128,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     durationMs,
     sizeBytes,
     createdAt,
+    uid,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -2756,7 +3142,9 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           other.name == this.name &&
           other.durationMs == this.durationMs &&
           other.sizeBytes == this.sizeBytes &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.uid == this.uid &&
+          other.updatedAt == this.updatedAt);
 }
 
 class AttachmentsCompanion extends UpdateCompanion<Attachment> {
@@ -2768,6 +3156,8 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
   final Value<int?> durationMs;
   final Value<int> sizeBytes;
   final Value<int> createdAt;
+  final Value<String> uid;
+  final Value<int> updatedAt;
   const AttachmentsCompanion({
     this.id = const Value.absent(),
     this.thoughtId = const Value.absent(),
@@ -2777,6 +3167,8 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     this.durationMs = const Value.absent(),
     this.sizeBytes = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   AttachmentsCompanion.insert({
     this.id = const Value.absent(),
@@ -2787,6 +3179,8 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     this.durationMs = const Value.absent(),
     required int sizeBytes,
     this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   }) : thoughtId = Value(thoughtId),
        kind = Value(kind),
        mime = Value(mime),
@@ -2800,6 +3194,8 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     Expression<int>? durationMs,
     Expression<int>? sizeBytes,
     Expression<int>? createdAt,
+    Expression<String>? uid,
+    Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2810,6 +3206,8 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
       if (durationMs != null) 'duration_ms': durationMs,
       if (sizeBytes != null) 'size_bytes': sizeBytes,
       if (createdAt != null) 'created_at': createdAt,
+      if (uid != null) 'uid': uid,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -2822,6 +3220,8 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     Value<int?>? durationMs,
     Value<int>? sizeBytes,
     Value<int>? createdAt,
+    Value<String>? uid,
+    Value<int>? updatedAt,
   }) {
     return AttachmentsCompanion(
       id: id ?? this.id,
@@ -2832,6 +3232,8 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
       durationMs: durationMs ?? this.durationMs,
       sizeBytes: sizeBytes ?? this.sizeBytes,
       createdAt: createdAt ?? this.createdAt,
+      uid: uid ?? this.uid,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -2864,6 +3266,12 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     return map;
   }
 
@@ -2877,7 +3285,9 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
           ..write('name: $name, ')
           ..write('durationMs: $durationMs, ')
           ..write('sizeBytes: $sizeBytes, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -3147,8 +3557,37 @@ class $CommentsTable extends Comments with TableInfo<$CommentsTable, Comment> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
   @override
-  List<GeneratedColumn> get $columns => [id, thoughtId, content, createdAt];
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    thoughtId,
+    content,
+    createdAt,
+    uid,
+    updatedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3188,6 +3627,18 @@ class $CommentsTable extends Comments with TableInfo<$CommentsTable, Comment> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -3213,6 +3664,14 @@ class $CommentsTable extends Comments with TableInfo<$CommentsTable, Comment> {
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -3227,11 +3686,15 @@ class Comment extends DataClass implements Insertable<Comment> {
   final int thoughtId;
   final String content;
   final int createdAt;
+  final String uid;
+  final int updatedAt;
   const Comment({
     required this.id,
     required this.thoughtId,
     required this.content,
     required this.createdAt,
+    required this.uid,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3240,6 +3703,8 @@ class Comment extends DataClass implements Insertable<Comment> {
     map['thought_id'] = Variable<int>(thoughtId);
     map['content'] = Variable<String>(content);
     map['created_at'] = Variable<int>(createdAt);
+    map['uid'] = Variable<String>(uid);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -3249,6 +3714,8 @@ class Comment extends DataClass implements Insertable<Comment> {
       thoughtId: Value(thoughtId),
       content: Value(content),
       createdAt: Value(createdAt),
+      uid: Value(uid),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -3262,6 +3729,8 @@ class Comment extends DataClass implements Insertable<Comment> {
       thoughtId: serializer.fromJson<int>(json['thoughtId']),
       content: serializer.fromJson<String>(json['content']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      uid: serializer.fromJson<String>(json['uid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -3272,6 +3741,8 @@ class Comment extends DataClass implements Insertable<Comment> {
       'thoughtId': serializer.toJson<int>(thoughtId),
       'content': serializer.toJson<String>(content),
       'createdAt': serializer.toJson<int>(createdAt),
+      'uid': serializer.toJson<String>(uid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -3280,11 +3751,15 @@ class Comment extends DataClass implements Insertable<Comment> {
     int? thoughtId,
     String? content,
     int? createdAt,
+    String? uid,
+    int? updatedAt,
   }) => Comment(
     id: id ?? this.id,
     thoughtId: thoughtId ?? this.thoughtId,
     content: content ?? this.content,
     createdAt: createdAt ?? this.createdAt,
+    uid: uid ?? this.uid,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   Comment copyWithCompanion(CommentsCompanion data) {
     return Comment(
@@ -3292,6 +3767,8 @@ class Comment extends DataClass implements Insertable<Comment> {
       thoughtId: data.thoughtId.present ? data.thoughtId.value : this.thoughtId,
       content: data.content.present ? data.content.value : this.content,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -3301,13 +3778,16 @@ class Comment extends DataClass implements Insertable<Comment> {
           ..write('id: $id, ')
           ..write('thoughtId: $thoughtId, ')
           ..write('content: $content, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, thoughtId, content, createdAt);
+  int get hashCode =>
+      Object.hash(id, thoughtId, content, createdAt, uid, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3315,7 +3795,9 @@ class Comment extends DataClass implements Insertable<Comment> {
           other.id == this.id &&
           other.thoughtId == this.thoughtId &&
           other.content == this.content &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.uid == this.uid &&
+          other.updatedAt == this.updatedAt);
 }
 
 class CommentsCompanion extends UpdateCompanion<Comment> {
@@ -3323,17 +3805,23 @@ class CommentsCompanion extends UpdateCompanion<Comment> {
   final Value<int> thoughtId;
   final Value<String> content;
   final Value<int> createdAt;
+  final Value<String> uid;
+  final Value<int> updatedAt;
   const CommentsCompanion({
     this.id = const Value.absent(),
     this.thoughtId = const Value.absent(),
     this.content = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   CommentsCompanion.insert({
     this.id = const Value.absent(),
     required int thoughtId,
     required String content,
     required int createdAt,
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   }) : thoughtId = Value(thoughtId),
        content = Value(content),
        createdAt = Value(createdAt);
@@ -3342,12 +3830,16 @@ class CommentsCompanion extends UpdateCompanion<Comment> {
     Expression<int>? thoughtId,
     Expression<String>? content,
     Expression<int>? createdAt,
+    Expression<String>? uid,
+    Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (thoughtId != null) 'thought_id': thoughtId,
       if (content != null) 'content': content,
       if (createdAt != null) 'created_at': createdAt,
+      if (uid != null) 'uid': uid,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -3356,12 +3848,16 @@ class CommentsCompanion extends UpdateCompanion<Comment> {
     Value<int>? thoughtId,
     Value<String>? content,
     Value<int>? createdAt,
+    Value<String>? uid,
+    Value<int>? updatedAt,
   }) {
     return CommentsCompanion(
       id: id ?? this.id,
       thoughtId: thoughtId ?? this.thoughtId,
       content: content ?? this.content,
       createdAt: createdAt ?? this.createdAt,
+      uid: uid ?? this.uid,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -3380,6 +3876,12 @@ class CommentsCompanion extends UpdateCompanion<Comment> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     return map;
   }
 
@@ -3389,7 +3891,9 @@ class CommentsCompanion extends UpdateCompanion<Comment> {
           ..write('id: $id, ')
           ..write('thoughtId: $thoughtId, ')
           ..write('content: $content, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -3448,8 +3952,37 @@ class $ReactionsTable extends Reactions
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
   @override
-  List<GeneratedColumn> get $columns => [id, thoughtId, kind, createdAt];
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    thoughtId,
+    kind,
+    createdAt,
+    uid,
+    updatedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3481,6 +4014,18 @@ class $ReactionsTable extends Reactions
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -3508,6 +4053,14 @@ class $ReactionsTable extends Reactions
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -3525,11 +4078,15 @@ class Reaction extends DataClass implements Insertable<Reaction> {
   final int thoughtId;
   final ReactionKind kind;
   final int createdAt;
+  final String uid;
+  final int updatedAt;
   const Reaction({
     required this.id,
     required this.thoughtId,
     required this.kind,
     required this.createdAt,
+    required this.uid,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3540,6 +4097,8 @@ class Reaction extends DataClass implements Insertable<Reaction> {
       map['kind'] = Variable<int>($ReactionsTable.$converterkind.toSql(kind));
     }
     map['created_at'] = Variable<int>(createdAt);
+    map['uid'] = Variable<String>(uid);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -3549,6 +4108,8 @@ class Reaction extends DataClass implements Insertable<Reaction> {
       thoughtId: Value(thoughtId),
       kind: Value(kind),
       createdAt: Value(createdAt),
+      uid: Value(uid),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -3564,6 +4125,8 @@ class Reaction extends DataClass implements Insertable<Reaction> {
         serializer.fromJson<int>(json['kind']),
       ),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      uid: serializer.fromJson<String>(json['uid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -3576,6 +4139,8 @@ class Reaction extends DataClass implements Insertable<Reaction> {
         $ReactionsTable.$converterkind.toJson(kind),
       ),
       'createdAt': serializer.toJson<int>(createdAt),
+      'uid': serializer.toJson<String>(uid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -3584,11 +4149,15 @@ class Reaction extends DataClass implements Insertable<Reaction> {
     int? thoughtId,
     ReactionKind? kind,
     int? createdAt,
+    String? uid,
+    int? updatedAt,
   }) => Reaction(
     id: id ?? this.id,
     thoughtId: thoughtId ?? this.thoughtId,
     kind: kind ?? this.kind,
     createdAt: createdAt ?? this.createdAt,
+    uid: uid ?? this.uid,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   Reaction copyWithCompanion(ReactionsCompanion data) {
     return Reaction(
@@ -3596,6 +4165,8 @@ class Reaction extends DataClass implements Insertable<Reaction> {
       thoughtId: data.thoughtId.present ? data.thoughtId.value : this.thoughtId,
       kind: data.kind.present ? data.kind.value : this.kind,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -3605,13 +4176,16 @@ class Reaction extends DataClass implements Insertable<Reaction> {
           ..write('id: $id, ')
           ..write('thoughtId: $thoughtId, ')
           ..write('kind: $kind, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, thoughtId, kind, createdAt);
+  int get hashCode =>
+      Object.hash(id, thoughtId, kind, createdAt, uid, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3619,7 +4193,9 @@ class Reaction extends DataClass implements Insertable<Reaction> {
           other.id == this.id &&
           other.thoughtId == this.thoughtId &&
           other.kind == this.kind &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.uid == this.uid &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ReactionsCompanion extends UpdateCompanion<Reaction> {
@@ -3627,17 +4203,23 @@ class ReactionsCompanion extends UpdateCompanion<Reaction> {
   final Value<int> thoughtId;
   final Value<ReactionKind> kind;
   final Value<int> createdAt;
+  final Value<String> uid;
+  final Value<int> updatedAt;
   const ReactionsCompanion({
     this.id = const Value.absent(),
     this.thoughtId = const Value.absent(),
     this.kind = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   ReactionsCompanion.insert({
     this.id = const Value.absent(),
     required int thoughtId,
     required ReactionKind kind,
     required int createdAt,
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   }) : thoughtId = Value(thoughtId),
        kind = Value(kind),
        createdAt = Value(createdAt);
@@ -3646,12 +4228,16 @@ class ReactionsCompanion extends UpdateCompanion<Reaction> {
     Expression<int>? thoughtId,
     Expression<int>? kind,
     Expression<int>? createdAt,
+    Expression<String>? uid,
+    Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (thoughtId != null) 'thought_id': thoughtId,
       if (kind != null) 'kind': kind,
       if (createdAt != null) 'created_at': createdAt,
+      if (uid != null) 'uid': uid,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -3660,12 +4246,16 @@ class ReactionsCompanion extends UpdateCompanion<Reaction> {
     Value<int>? thoughtId,
     Value<ReactionKind>? kind,
     Value<int>? createdAt,
+    Value<String>? uid,
+    Value<int>? updatedAt,
   }) {
     return ReactionsCompanion(
       id: id ?? this.id,
       thoughtId: thoughtId ?? this.thoughtId,
       kind: kind ?? this.kind,
       createdAt: createdAt ?? this.createdAt,
+      uid: uid ?? this.uid,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -3686,6 +4276,12 @@ class ReactionsCompanion extends UpdateCompanion<Reaction> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     return map;
   }
 
@@ -3695,7 +4291,9 @@ class ReactionsCompanion extends UpdateCompanion<Reaction> {
           ..write('id: $id, ')
           ..write('thoughtId: $thoughtId, ')
           ..write('kind: $kind, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -3784,6 +4382,28 @@ class $EventTypesTable extends EventTypes
         requiredDuringInsert: false,
         defaultValue: const Constant(0),
       ).withConverter<EventTypeKind>($EventTypesTable.$converterkind);
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3793,6 +4413,8 @@ class $EventTypesTable extends EventTypes
     sortOrder,
     counter,
     kind,
+    uid,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3843,6 +4465,18 @@ class $EventTypesTable extends EventTypes
         counter.isAcceptableOrUnknown(data['counter']!, _counterMeta),
       );
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -3882,6 +4516,14 @@ class $EventTypesTable extends EventTypes
           data['${effectivePrefix}kind'],
         )!,
       ),
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -3902,6 +4544,8 @@ class EventType extends DataClass implements Insertable<EventType> {
   final int sortOrder;
   final bool counter;
   final EventTypeKind kind;
+  final String uid;
+  final int updatedAt;
   const EventType({
     required this.id,
     required this.name,
@@ -3910,6 +4554,8 @@ class EventType extends DataClass implements Insertable<EventType> {
     required this.sortOrder,
     required this.counter,
     required this.kind,
+    required this.uid,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3925,6 +4571,8 @@ class EventType extends DataClass implements Insertable<EventType> {
     {
       map['kind'] = Variable<int>($EventTypesTable.$converterkind.toSql(kind));
     }
+    map['uid'] = Variable<String>(uid);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -3939,6 +4587,8 @@ class EventType extends DataClass implements Insertable<EventType> {
       sortOrder: Value(sortOrder),
       counter: Value(counter),
       kind: Value(kind),
+      uid: Value(uid),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -3957,6 +4607,8 @@ class EventType extends DataClass implements Insertable<EventType> {
       kind: $EventTypesTable.$converterkind.fromJson(
         serializer.fromJson<int>(json['kind']),
       ),
+      uid: serializer.fromJson<String>(json['uid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -3972,6 +4624,8 @@ class EventType extends DataClass implements Insertable<EventType> {
       'kind': serializer.toJson<int>(
         $EventTypesTable.$converterkind.toJson(kind),
       ),
+      'uid': serializer.toJson<String>(uid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -3983,6 +4637,8 @@ class EventType extends DataClass implements Insertable<EventType> {
     int? sortOrder,
     bool? counter,
     EventTypeKind? kind,
+    String? uid,
+    int? updatedAt,
   }) => EventType(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -3991,6 +4647,8 @@ class EventType extends DataClass implements Insertable<EventType> {
     sortOrder: sortOrder ?? this.sortOrder,
     counter: counter ?? this.counter,
     kind: kind ?? this.kind,
+    uid: uid ?? this.uid,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   EventType copyWithCompanion(EventTypesCompanion data) {
     return EventType(
@@ -4001,6 +4659,8 @@ class EventType extends DataClass implements Insertable<EventType> {
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       counter: data.counter.present ? data.counter.value : this.counter,
       kind: data.kind.present ? data.kind.value : this.kind,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -4013,14 +4673,25 @@ class EventType extends DataClass implements Insertable<EventType> {
           ..write('glyph: $glyph, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('counter: $counter, ')
-          ..write('kind: $kind')
+          ..write('kind: $kind, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, color, glyph, sortOrder, counter, kind);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    color,
+    glyph,
+    sortOrder,
+    counter,
+    kind,
+    uid,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4031,7 +4702,9 @@ class EventType extends DataClass implements Insertable<EventType> {
           other.glyph == this.glyph &&
           other.sortOrder == this.sortOrder &&
           other.counter == this.counter &&
-          other.kind == this.kind);
+          other.kind == this.kind &&
+          other.uid == this.uid &&
+          other.updatedAt == this.updatedAt);
 }
 
 class EventTypesCompanion extends UpdateCompanion<EventType> {
@@ -4042,6 +4715,8 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
   final Value<int> sortOrder;
   final Value<bool> counter;
   final Value<EventTypeKind> kind;
+  final Value<String> uid;
+  final Value<int> updatedAt;
   const EventTypesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -4050,6 +4725,8 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
     this.sortOrder = const Value.absent(),
     this.counter = const Value.absent(),
     this.kind = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   EventTypesCompanion.insert({
     this.id = const Value.absent(),
@@ -4059,6 +4736,8 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
     this.sortOrder = const Value.absent(),
     this.counter = const Value.absent(),
     this.kind = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   }) : name = Value(name),
        color = Value(color);
   static Insertable<EventType> custom({
@@ -4069,6 +4748,8 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
     Expression<int>? sortOrder,
     Expression<bool>? counter,
     Expression<int>? kind,
+    Expression<String>? uid,
+    Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4078,6 +4759,8 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (counter != null) 'counter': counter,
       if (kind != null) 'kind': kind,
+      if (uid != null) 'uid': uid,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -4089,6 +4772,8 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
     Value<int>? sortOrder,
     Value<bool>? counter,
     Value<EventTypeKind>? kind,
+    Value<String>? uid,
+    Value<int>? updatedAt,
   }) {
     return EventTypesCompanion(
       id: id ?? this.id,
@@ -4098,6 +4783,8 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
       sortOrder: sortOrder ?? this.sortOrder,
       counter: counter ?? this.counter,
       kind: kind ?? this.kind,
+      uid: uid ?? this.uid,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -4127,6 +4814,12 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
         $EventTypesTable.$converterkind.toSql(kind.value),
       );
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     return map;
   }
 
@@ -4139,7 +4832,9 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
           ..write('glyph: $glyph, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('counter: $counter, ')
-          ..write('kind: $kind')
+          ..write('kind: $kind, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -4229,6 +4924,28 @@ class $EventStatusesTable extends EventStatuses
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4238,6 +4955,8 @@ class $EventStatusesTable extends EventStatuses
     glyph,
     sortOrder,
     isDone,
+    uid,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4296,6 +5015,18 @@ class $EventStatusesTable extends EventStatuses
         isDone.isAcceptableOrUnknown(data['is_done']!, _isDoneMeta),
       );
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -4333,6 +5064,14 @@ class $EventStatusesTable extends EventStatuses
         DriftSqlType.bool,
         data['${effectivePrefix}is_done'],
       )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -4350,6 +5089,8 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
   final String glyph;
   final int sortOrder;
   final bool isDone;
+  final String uid;
+  final int updatedAt;
   const EventStatus({
     required this.id,
     required this.typeId,
@@ -4358,6 +5099,8 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
     required this.glyph,
     required this.sortOrder,
     required this.isDone,
+    required this.uid,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4369,6 +5112,8 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
     map['glyph'] = Variable<String>(glyph);
     map['sort_order'] = Variable<int>(sortOrder);
     map['is_done'] = Variable<bool>(isDone);
+    map['uid'] = Variable<String>(uid);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -4381,6 +5126,8 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
       glyph: Value(glyph),
       sortOrder: Value(sortOrder),
       isDone: Value(isDone),
+      uid: Value(uid),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -4397,6 +5144,8 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
       glyph: serializer.fromJson<String>(json['glyph']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       isDone: serializer.fromJson<bool>(json['isDone']),
+      uid: serializer.fromJson<String>(json['uid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -4410,6 +5159,8 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
       'glyph': serializer.toJson<String>(glyph),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'isDone': serializer.toJson<bool>(isDone),
+      'uid': serializer.toJson<String>(uid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -4421,6 +5172,8 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
     String? glyph,
     int? sortOrder,
     bool? isDone,
+    String? uid,
+    int? updatedAt,
   }) => EventStatus(
     id: id ?? this.id,
     typeId: typeId ?? this.typeId,
@@ -4429,6 +5182,8 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
     glyph: glyph ?? this.glyph,
     sortOrder: sortOrder ?? this.sortOrder,
     isDone: isDone ?? this.isDone,
+    uid: uid ?? this.uid,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   EventStatus copyWithCompanion(EventStatusesCompanion data) {
     return EventStatus(
@@ -4439,6 +5194,8 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
       glyph: data.glyph.present ? data.glyph.value : this.glyph,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       isDone: data.isDone.present ? data.isDone.value : this.isDone,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -4451,14 +5208,25 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
           ..write('color: $color, ')
           ..write('glyph: $glyph, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('isDone: $isDone')
+          ..write('isDone: $isDone, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, typeId, name, color, glyph, sortOrder, isDone);
+  int get hashCode => Object.hash(
+    id,
+    typeId,
+    name,
+    color,
+    glyph,
+    sortOrder,
+    isDone,
+    uid,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4469,7 +5237,9 @@ class EventStatus extends DataClass implements Insertable<EventStatus> {
           other.color == this.color &&
           other.glyph == this.glyph &&
           other.sortOrder == this.sortOrder &&
-          other.isDone == this.isDone);
+          other.isDone == this.isDone &&
+          other.uid == this.uid &&
+          other.updatedAt == this.updatedAt);
 }
 
 class EventStatusesCompanion extends UpdateCompanion<EventStatus> {
@@ -4480,6 +5250,8 @@ class EventStatusesCompanion extends UpdateCompanion<EventStatus> {
   final Value<String> glyph;
   final Value<int> sortOrder;
   final Value<bool> isDone;
+  final Value<String> uid;
+  final Value<int> updatedAt;
   const EventStatusesCompanion({
     this.id = const Value.absent(),
     this.typeId = const Value.absent(),
@@ -4488,6 +5260,8 @@ class EventStatusesCompanion extends UpdateCompanion<EventStatus> {
     this.glyph = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.isDone = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   EventStatusesCompanion.insert({
     this.id = const Value.absent(),
@@ -4497,6 +5271,8 @@ class EventStatusesCompanion extends UpdateCompanion<EventStatus> {
     this.glyph = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.isDone = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   }) : typeId = Value(typeId),
        name = Value(name),
        color = Value(color);
@@ -4508,6 +5284,8 @@ class EventStatusesCompanion extends UpdateCompanion<EventStatus> {
     Expression<String>? glyph,
     Expression<int>? sortOrder,
     Expression<bool>? isDone,
+    Expression<String>? uid,
+    Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4517,6 +5295,8 @@ class EventStatusesCompanion extends UpdateCompanion<EventStatus> {
       if (glyph != null) 'glyph': glyph,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (isDone != null) 'is_done': isDone,
+      if (uid != null) 'uid': uid,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -4528,6 +5308,8 @@ class EventStatusesCompanion extends UpdateCompanion<EventStatus> {
     Value<String>? glyph,
     Value<int>? sortOrder,
     Value<bool>? isDone,
+    Value<String>? uid,
+    Value<int>? updatedAt,
   }) {
     return EventStatusesCompanion(
       id: id ?? this.id,
@@ -4537,6 +5319,8 @@ class EventStatusesCompanion extends UpdateCompanion<EventStatus> {
       glyph: glyph ?? this.glyph,
       sortOrder: sortOrder ?? this.sortOrder,
       isDone: isDone ?? this.isDone,
+      uid: uid ?? this.uid,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -4564,6 +5348,12 @@ class EventStatusesCompanion extends UpdateCompanion<EventStatus> {
     if (isDone.present) {
       map['is_done'] = Variable<bool>(isDone.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     return map;
   }
 
@@ -4576,7 +5366,9 @@ class EventStatusesCompanion extends UpdateCompanion<EventStatus> {
           ..write('color: $color, ')
           ..write('glyph: $glyph, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('isDone: $isDone')
+          ..write('isDone: $isDone, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -4691,6 +5483,28 @@ class $CalendarEventsTable extends CalendarEvents
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4702,6 +5516,8 @@ class $CalendarEventsTable extends CalendarEvents
     count,
     statusId,
     remindMinutes,
+    uid,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4767,6 +5583,18 @@ class $CalendarEventsTable extends CalendarEvents
         ),
       );
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -4814,6 +5642,14 @@ class $CalendarEventsTable extends CalendarEvents
         DriftSqlType.int,
         data['${effectivePrefix}remind_minutes'],
       ),
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -4836,6 +5672,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
   final int count;
   final int? statusId;
   final int? remindMinutes;
+  final String uid;
+  final int updatedAt;
   const CalendarEvent({
     required this.id,
     required this.typeId,
@@ -4846,6 +5684,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     required this.count,
     this.statusId,
     this.remindMinutes,
+    required this.uid,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4871,6 +5711,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     if (!nullToAbsent || remindMinutes != null) {
       map['remind_minutes'] = Variable<int>(remindMinutes);
     }
+    map['uid'] = Variable<String>(uid);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -4893,6 +5735,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       remindMinutes: remindMinutes == null && nullToAbsent
           ? const Value.absent()
           : Value(remindMinutes),
+      uid: Value(uid),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -4913,6 +5757,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       count: serializer.fromJson<int>(json['count']),
       statusId: serializer.fromJson<int?>(json['statusId']),
       remindMinutes: serializer.fromJson<int?>(json['remindMinutes']),
+      uid: serializer.fromJson<String>(json['uid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -4930,6 +5776,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       'count': serializer.toJson<int>(count),
       'statusId': serializer.toJson<int?>(statusId),
       'remindMinutes': serializer.toJson<int?>(remindMinutes),
+      'uid': serializer.toJson<String>(uid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -4943,6 +5791,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     int? count,
     Value<int?> statusId = const Value.absent(),
     Value<int?> remindMinutes = const Value.absent(),
+    String? uid,
+    int? updatedAt,
   }) => CalendarEvent(
     id: id ?? this.id,
     typeId: typeId ?? this.typeId,
@@ -4955,6 +5805,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     remindMinutes: remindMinutes.present
         ? remindMinutes.value
         : this.remindMinutes,
+    uid: uid ?? this.uid,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   CalendarEvent copyWithCompanion(CalendarEventsCompanion data) {
     return CalendarEvent(
@@ -4971,6 +5823,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       remindMinutes: data.remindMinutes.present
           ? data.remindMinutes.value
           : this.remindMinutes,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -4985,7 +5839,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           ..write('recurrence: $recurrence, ')
           ..write('count: $count, ')
           ..write('statusId: $statusId, ')
-          ..write('remindMinutes: $remindMinutes')
+          ..write('remindMinutes: $remindMinutes, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -5001,6 +5857,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     count,
     statusId,
     remindMinutes,
+    uid,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -5014,7 +5872,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           other.recurrence == this.recurrence &&
           other.count == this.count &&
           other.statusId == this.statusId &&
-          other.remindMinutes == this.remindMinutes);
+          other.remindMinutes == this.remindMinutes &&
+          other.uid == this.uid &&
+          other.updatedAt == this.updatedAt);
 }
 
 class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
@@ -5027,6 +5887,8 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
   final Value<int> count;
   final Value<int?> statusId;
   final Value<int?> remindMinutes;
+  final Value<String> uid;
+  final Value<int> updatedAt;
   const CalendarEventsCompanion({
     this.id = const Value.absent(),
     this.typeId = const Value.absent(),
@@ -5037,6 +5899,8 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.count = const Value.absent(),
     this.statusId = const Value.absent(),
     this.remindMinutes = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   CalendarEventsCompanion.insert({
     this.id = const Value.absent(),
@@ -5048,6 +5912,8 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.count = const Value.absent(),
     this.statusId = const Value.absent(),
     this.remindMinutes = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   }) : typeId = Value(typeId),
        startDate = Value(startDate);
   static Insertable<CalendarEvent> custom({
@@ -5060,6 +5926,8 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Expression<int>? count,
     Expression<int>? statusId,
     Expression<int>? remindMinutes,
+    Expression<String>? uid,
+    Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5071,6 +5939,8 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       if (count != null) 'count': count,
       if (statusId != null) 'status_id': statusId,
       if (remindMinutes != null) 'remind_minutes': remindMinutes,
+      if (uid != null) 'uid': uid,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -5084,6 +5954,8 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Value<int>? count,
     Value<int?>? statusId,
     Value<int?>? remindMinutes,
+    Value<String>? uid,
+    Value<int>? updatedAt,
   }) {
     return CalendarEventsCompanion(
       id: id ?? this.id,
@@ -5095,6 +5967,8 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       count: count ?? this.count,
       statusId: statusId ?? this.statusId,
       remindMinutes: remindMinutes ?? this.remindMinutes,
+      uid: uid ?? this.uid,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -5130,6 +6004,12 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     if (remindMinutes.present) {
       map['remind_minutes'] = Variable<int>(remindMinutes.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     return map;
   }
 
@@ -5144,7 +6024,9 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
           ..write('recurrence: $recurrence, ')
           ..write('count: $count, ')
           ..write('statusId: $statusId, ')
-          ..write('remindMinutes: $remindMinutes')
+          ..write('remindMinutes: $remindMinutes, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -5723,6 +6605,476 @@ class DraftsCompanion extends UpdateCompanion<EntryDraft> {
   }
 }
 
+class $SyncTombstonesTable extends SyncTombstones
+    with TableInfo<$SyncTombstonesTable, SyncTombstone> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncTombstonesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityMeta = const VerificationMeta('entity');
+  @override
+  late final GeneratedColumn<String> entity = GeneratedColumn<String>(
+    'entity',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [uid, entity, deletedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_tombstones';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncTombstone> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uidMeta);
+    }
+    if (data.containsKey('entity')) {
+      context.handle(
+        _entityMeta,
+        entity.isAcceptableOrUnknown(data['entity']!, _entityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uid};
+  @override
+  SyncTombstone map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncTombstone(
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      entity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncTombstonesTable createAlias(String alias) {
+    return $SyncTombstonesTable(attachedDatabase, alias);
+  }
+}
+
+class SyncTombstone extends DataClass implements Insertable<SyncTombstone> {
+  final String uid;
+  final String entity;
+  final int deletedAt;
+  const SyncTombstone({
+    required this.uid,
+    required this.entity,
+    required this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uid'] = Variable<String>(uid);
+    map['entity'] = Variable<String>(entity);
+    map['deleted_at'] = Variable<int>(deletedAt);
+    return map;
+  }
+
+  SyncTombstonesCompanion toCompanion(bool nullToAbsent) {
+    return SyncTombstonesCompanion(
+      uid: Value(uid),
+      entity: Value(entity),
+      deletedAt: Value(deletedAt),
+    );
+  }
+
+  factory SyncTombstone.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncTombstone(
+      uid: serializer.fromJson<String>(json['uid']),
+      entity: serializer.fromJson<String>(json['entity']),
+      deletedAt: serializer.fromJson<int>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uid': serializer.toJson<String>(uid),
+      'entity': serializer.toJson<String>(entity),
+      'deletedAt': serializer.toJson<int>(deletedAt),
+    };
+  }
+
+  SyncTombstone copyWith({String? uid, String? entity, int? deletedAt}) =>
+      SyncTombstone(
+        uid: uid ?? this.uid,
+        entity: entity ?? this.entity,
+        deletedAt: deletedAt ?? this.deletedAt,
+      );
+  SyncTombstone copyWithCompanion(SyncTombstonesCompanion data) {
+    return SyncTombstone(
+      uid: data.uid.present ? data.uid.value : this.uid,
+      entity: data.entity.present ? data.entity.value : this.entity,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncTombstone(')
+          ..write('uid: $uid, ')
+          ..write('entity: $entity, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(uid, entity, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncTombstone &&
+          other.uid == this.uid &&
+          other.entity == this.entity &&
+          other.deletedAt == this.deletedAt);
+}
+
+class SyncTombstonesCompanion extends UpdateCompanion<SyncTombstone> {
+  final Value<String> uid;
+  final Value<String> entity;
+  final Value<int> deletedAt;
+  final Value<int> rowid;
+  const SyncTombstonesCompanion({
+    this.uid = const Value.absent(),
+    this.entity = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncTombstonesCompanion.insert({
+    required String uid,
+    required String entity,
+    required int deletedAt,
+    this.rowid = const Value.absent(),
+  }) : uid = Value(uid),
+       entity = Value(entity),
+       deletedAt = Value(deletedAt);
+  static Insertable<SyncTombstone> custom({
+    Expression<String>? uid,
+    Expression<String>? entity,
+    Expression<int>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uid != null) 'uid': uid,
+      if (entity != null) 'entity': entity,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncTombstonesCompanion copyWith({
+    Value<String>? uid,
+    Value<String>? entity,
+    Value<int>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return SyncTombstonesCompanion(
+      uid: uid ?? this.uid,
+      entity: entity ?? this.entity,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (entity.present) {
+      map['entity'] = Variable<String>(entity.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncTombstonesCompanion(')
+          ..write('uid: $uid, ')
+          ..write('entity: $entity, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncStatesTable extends SyncStates
+    with TableInfo<$SyncStatesTable, SyncStateEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncStatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncStateEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  SyncStateEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncStateEntry(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncStatesTable createAlias(String alias) {
+    return $SyncStatesTable(attachedDatabase, alias);
+  }
+}
+
+class SyncStateEntry extends DataClass implements Insertable<SyncStateEntry> {
+  final String key;
+  final String value;
+  const SyncStateEntry({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  SyncStatesCompanion toCompanion(bool nullToAbsent) {
+    return SyncStatesCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory SyncStateEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncStateEntry(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  SyncStateEntry copyWith({String? key, String? value}) =>
+      SyncStateEntry(key: key ?? this.key, value: value ?? this.value);
+  SyncStateEntry copyWithCompanion(SyncStatesCompanion data) {
+    return SyncStateEntry(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncStateEntry(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncStateEntry &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class SyncStatesCompanion extends UpdateCompanion<SyncStateEntry> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const SyncStatesCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncStatesCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<SyncStateEntry> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncStatesCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return SyncStatesCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncStatesCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$ThoughtsDb extends GeneratedDatabase {
   _$ThoughtsDb(QueryExecutor e) : super(e);
   $ThoughtsDbManager get managers => $ThoughtsDbManager(this);
@@ -5746,6 +7098,8 @@ abstract class _$ThoughtsDb extends GeneratedDatabase {
     this,
   );
   late final $DraftsTable drafts = $DraftsTable(this);
+  late final $SyncTombstonesTable syncTombstones = $SyncTombstonesTable(this);
+  late final $SyncStatesTable syncStates = $SyncStatesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5766,6 +7120,8 @@ abstract class _$ThoughtsDb extends GeneratedDatabase {
     calendarEvents,
     calendarSettings,
     drafts,
+    syncTombstones,
+    syncStates,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5868,6 +7224,7 @@ typedef $$ThoughtsTableCreateCompanionBuilder =
       Value<bool> locked,
       Value<bool> starred,
       Value<int?> pinnedAt,
+      Value<String> uid,
     });
 typedef $$ThoughtsTableUpdateCompanionBuilder =
     ThoughtsCompanion Function({
@@ -5881,6 +7238,7 @@ typedef $$ThoughtsTableUpdateCompanionBuilder =
       Value<bool> locked,
       Value<bool> starred,
       Value<int?> pinnedAt,
+      Value<String> uid,
     });
 
 final class $$ThoughtsTableReferences
@@ -6037,6 +7395,11 @@ class $$ThoughtsTableFilterComposer
 
   ColumnFilters<int> get pinnedAt => $composableBuilder(
     column: $table.pinnedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6224,6 +7587,11 @@ class $$ThoughtsTableOrderingComposer
     column: $table.pinnedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ThoughtsTableAnnotationComposer
@@ -6266,6 +7634,9 @@ class $$ThoughtsTableAnnotationComposer
 
   GeneratedColumn<int> get pinnedAt =>
       $composableBuilder(column: $table.pinnedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
 
   Expression<T> thoughtTagsRefs<T extends Object>(
     Expression<T> Function($$ThoughtTagsTableAnnotationComposer a) f,
@@ -6438,6 +7809,7 @@ class $$ThoughtsTableTableManager
                 Value<bool> locked = const Value.absent(),
                 Value<bool> starred = const Value.absent(),
                 Value<int?> pinnedAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
               }) => ThoughtsCompanion(
                 id: id,
                 content: content,
@@ -6449,6 +7821,7 @@ class $$ThoughtsTableTableManager
                 locked: locked,
                 starred: starred,
                 pinnedAt: pinnedAt,
+                uid: uid,
               ),
           createCompanionCallback:
               ({
@@ -6462,6 +7835,7 @@ class $$ThoughtsTableTableManager
                 Value<bool> locked = const Value.absent(),
                 Value<bool> starred = const Value.absent(),
                 Value<int?> pinnedAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
               }) => ThoughtsCompanion.insert(
                 id: id,
                 content: content,
@@ -6473,6 +7847,7 @@ class $$ThoughtsTableTableManager
                 locked: locked,
                 starred: starred,
                 pinnedAt: pinnedAt,
+                uid: uid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -6642,6 +8017,8 @@ typedef $$EntryTemplatesTableCreateCompanionBuilder =
       required String content,
       Value<int> sortOrder,
       Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 typedef $$EntryTemplatesTableUpdateCompanionBuilder =
     EntryTemplatesCompanion Function({
@@ -6650,6 +8027,8 @@ typedef $$EntryTemplatesTableUpdateCompanionBuilder =
       Value<String> content,
       Value<int> sortOrder,
       Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 
 class $$EntryTemplatesTableFilterComposer
@@ -6683,6 +8062,16 @@ class $$EntryTemplatesTableFilterComposer
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6720,6 +8109,16 @@ class $$EntryTemplatesTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$EntryTemplatesTableAnnotationComposer
@@ -6745,6 +8144,12 @@ class $$EntryTemplatesTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$EntryTemplatesTableTableManager
@@ -6783,12 +8188,16 @@ class $$EntryTemplatesTableTableManager
                 Value<String> content = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => EntryTemplatesCompanion(
                 id: id,
                 name: name,
                 content: content,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           createCompanionCallback:
               ({
@@ -6797,12 +8206,16 @@ class $$EntryTemplatesTableTableManager
                 required String content,
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => EntryTemplatesCompanion.insert(
                 id: id,
                 name: name,
                 content: content,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -6840,6 +8253,8 @@ typedef $$TagCategoriesTableCreateCompanionBuilder =
       Value<String?> glyph,
       Value<int> sortOrder,
       Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 typedef $$TagCategoriesTableUpdateCompanionBuilder =
     TagCategoriesCompanion Function({
@@ -6852,6 +8267,8 @@ typedef $$TagCategoriesTableUpdateCompanionBuilder =
       Value<String?> glyph,
       Value<int> sortOrder,
       Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 
 final class $$TagCategoriesTableReferences
@@ -6953,6 +8370,16 @@ class $$TagCategoriesTableFilterComposer
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7060,6 +8487,16 @@ class $$TagCategoriesTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TagCategoriesTableAnnotationComposer
@@ -7097,6 +8534,12 @@ class $$TagCategoriesTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   Expression<T> tagsRefs<T extends Object>(
     Expression<T> Function($$TagsTableAnnotationComposer a) f,
@@ -7187,6 +8630,8 @@ class $$TagCategoriesTableTableManager
                 Value<String?> glyph = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => TagCategoriesCompanion(
                 id: id,
                 name: name,
@@ -7197,6 +8642,8 @@ class $$TagCategoriesTableTableManager
                 glyph: glyph,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           createCompanionCallback:
               ({
@@ -7209,6 +8656,8 @@ class $$TagCategoriesTableTableManager
                 Value<String?> glyph = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => TagCategoriesCompanion.insert(
                 id: id,
                 name: name,
@@ -7219,6 +8668,8 @@ class $$TagCategoriesTableTableManager
                 glyph: glyph,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -7312,6 +8763,8 @@ typedef $$TagsTableCreateCompanionBuilder =
       Value<String?> glyph,
       Value<int?> color,
       Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 typedef $$TagsTableUpdateCompanionBuilder =
     TagsCompanion Function({
@@ -7322,6 +8775,8 @@ typedef $$TagsTableUpdateCompanionBuilder =
       Value<String?> glyph,
       Value<int?> color,
       Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 
 final class $$TagsTableReferences
@@ -7399,6 +8854,16 @@ class $$TagsTableFilterComposer extends Composer<_$ThoughtsDb, $TagsTable> {
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7489,6 +8954,16 @@ class $$TagsTableOrderingComposer extends Composer<_$ThoughtsDb, $TagsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$TagCategoriesTableOrderingComposer get categoryId {
     final $$TagCategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7538,6 +9013,12 @@ class $$TagsTableAnnotationComposer extends Composer<_$ThoughtsDb, $TagsTable> {
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$TagCategoriesTableAnnotationComposer get categoryId {
     final $$TagCategoriesTableAnnotationComposer composer = $composerBuilder(
@@ -7623,6 +9104,8 @@ class $$TagsTableTableManager
                 Value<String?> glyph = const Value.absent(),
                 Value<int?> color = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => TagsCompanion(
                 id: id,
                 name: name,
@@ -7631,6 +9114,8 @@ class $$TagsTableTableManager
                 glyph: glyph,
                 color: color,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           createCompanionCallback:
               ({
@@ -7641,6 +9126,8 @@ class $$TagsTableTableManager
                 Value<String?> glyph = const Value.absent(),
                 Value<int?> color = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => TagsCompanion.insert(
                 id: id,
                 name: name,
@@ -7649,6 +9136,8 @@ class $$TagsTableTableManager
                 glyph: glyph,
                 color: color,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -8452,6 +9941,8 @@ typedef $$AttachmentsTableCreateCompanionBuilder =
       Value<int?> durationMs,
       required int sizeBytes,
       Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 typedef $$AttachmentsTableUpdateCompanionBuilder =
     AttachmentsCompanion Function({
@@ -8463,6 +9954,8 @@ typedef $$AttachmentsTableUpdateCompanionBuilder =
       Value<int?> durationMs,
       Value<int> sizeBytes,
       Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 
 final class $$AttachmentsTableReferences
@@ -8549,6 +10042,16 @@ class $$AttachmentsTableFilterComposer
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8645,6 +10148,16 @@ class $$AttachmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ThoughtsTableOrderingComposer get thoughtId {
     final $$ThoughtsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8700,6 +10213,12 @@ class $$AttachmentsTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$ThoughtsTableAnnotationComposer get thoughtId {
     final $$ThoughtsTableAnnotationComposer composer = $composerBuilder(
@@ -8786,6 +10305,8 @@ class $$AttachmentsTableTableManager
                 Value<int?> durationMs = const Value.absent(),
                 Value<int> sizeBytes = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => AttachmentsCompanion(
                 id: id,
                 thoughtId: thoughtId,
@@ -8795,6 +10316,8 @@ class $$AttachmentsTableTableManager
                 durationMs: durationMs,
                 sizeBytes: sizeBytes,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           createCompanionCallback:
               ({
@@ -8806,6 +10329,8 @@ class $$AttachmentsTableTableManager
                 Value<int?> durationMs = const Value.absent(),
                 required int sizeBytes,
                 Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => AttachmentsCompanion.insert(
                 id: id,
                 thoughtId: thoughtId,
@@ -8815,6 +10340,8 @@ class $$AttachmentsTableTableManager
                 durationMs: durationMs,
                 sizeBytes: sizeBytes,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -9179,6 +10706,8 @@ typedef $$CommentsTableCreateCompanionBuilder =
       required int thoughtId,
       required String content,
       required int createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 typedef $$CommentsTableUpdateCompanionBuilder =
     CommentsCompanion Function({
@@ -9186,6 +10715,8 @@ typedef $$CommentsTableUpdateCompanionBuilder =
       Value<int> thoughtId,
       Value<String> content,
       Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 
 final class $$CommentsTableReferences
@@ -9231,6 +10762,16 @@ class $$CommentsTableFilterComposer
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9282,6 +10823,16 @@ class $$CommentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ThoughtsTableOrderingComposer get thoughtId {
     final $$ThoughtsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9323,6 +10874,12 @@ class $$CommentsTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$ThoughtsTableAnnotationComposer get thoughtId {
     final $$ThoughtsTableAnnotationComposer composer = $composerBuilder(
@@ -9380,11 +10937,15 @@ class $$CommentsTableTableManager
                 Value<int> thoughtId = const Value.absent(),
                 Value<String> content = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => CommentsCompanion(
                 id: id,
                 thoughtId: thoughtId,
                 content: content,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           createCompanionCallback:
               ({
@@ -9392,11 +10953,15 @@ class $$CommentsTableTableManager
                 required int thoughtId,
                 required String content,
                 required int createdAt,
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => CommentsCompanion.insert(
                 id: id,
                 thoughtId: thoughtId,
                 content: content,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -9471,6 +11036,8 @@ typedef $$ReactionsTableCreateCompanionBuilder =
       required int thoughtId,
       required ReactionKind kind,
       required int createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 typedef $$ReactionsTableUpdateCompanionBuilder =
     ReactionsCompanion Function({
@@ -9478,6 +11045,8 @@ typedef $$ReactionsTableUpdateCompanionBuilder =
       Value<int> thoughtId,
       Value<ReactionKind> kind,
       Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 
 final class $$ReactionsTableReferences
@@ -9524,6 +11093,16 @@ class $$ReactionsTableFilterComposer
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9575,6 +11154,16 @@ class $$ReactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ThoughtsTableOrderingComposer get thoughtId {
     final $$ThoughtsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9616,6 +11205,12 @@ class $$ReactionsTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$ThoughtsTableAnnotationComposer get thoughtId {
     final $$ThoughtsTableAnnotationComposer composer = $composerBuilder(
@@ -9673,11 +11268,15 @@ class $$ReactionsTableTableManager
                 Value<int> thoughtId = const Value.absent(),
                 Value<ReactionKind> kind = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => ReactionsCompanion(
                 id: id,
                 thoughtId: thoughtId,
                 kind: kind,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           createCompanionCallback:
               ({
@@ -9685,11 +11284,15 @@ class $$ReactionsTableTableManager
                 required int thoughtId,
                 required ReactionKind kind,
                 required int createdAt,
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => ReactionsCompanion.insert(
                 id: id,
                 thoughtId: thoughtId,
                 kind: kind,
                 createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -9767,6 +11370,8 @@ typedef $$EventTypesTableCreateCompanionBuilder =
       Value<int> sortOrder,
       Value<bool> counter,
       Value<EventTypeKind> kind,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 typedef $$EventTypesTableUpdateCompanionBuilder =
     EventTypesCompanion Function({
@@ -9777,6 +11382,8 @@ typedef $$EventTypesTableUpdateCompanionBuilder =
       Value<int> sortOrder,
       Value<bool> counter,
       Value<EventTypeKind> kind,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 
 final class $$EventTypesTableReferences
@@ -9864,6 +11471,16 @@ class $$EventTypesTableFilterComposer
         column: $table.kind,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 
   Expression<bool> eventStatusesRefs(
     Expression<bool> Function($$EventStatusesTableFilterComposer f) f,
@@ -9959,6 +11576,16 @@ class $$EventTypesTableOrderingComposer
     column: $table.kind,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$EventTypesTableAnnotationComposer
@@ -9990,6 +11617,12 @@ class $$EventTypesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<EventTypeKind, int> get kind =>
       $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   Expression<T> eventStatusesRefs<T extends Object>(
     Expression<T> Function($$EventStatusesTableAnnotationComposer a) f,
@@ -10080,6 +11713,8 @@ class $$EventTypesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> counter = const Value.absent(),
                 Value<EventTypeKind> kind = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => EventTypesCompanion(
                 id: id,
                 name: name,
@@ -10088,6 +11723,8 @@ class $$EventTypesTableTableManager
                 sortOrder: sortOrder,
                 counter: counter,
                 kind: kind,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           createCompanionCallback:
               ({
@@ -10098,6 +11735,8 @@ class $$EventTypesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> counter = const Value.absent(),
                 Value<EventTypeKind> kind = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => EventTypesCompanion.insert(
                 id: id,
                 name: name,
@@ -10106,6 +11745,8 @@ class $$EventTypesTableTableManager
                 sortOrder: sortOrder,
                 counter: counter,
                 kind: kind,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -10199,6 +11840,8 @@ typedef $$EventStatusesTableCreateCompanionBuilder =
       Value<String> glyph,
       Value<int> sortOrder,
       Value<bool> isDone,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 typedef $$EventStatusesTableUpdateCompanionBuilder =
     EventStatusesCompanion Function({
@@ -10209,6 +11852,8 @@ typedef $$EventStatusesTableUpdateCompanionBuilder =
       Value<String> glyph,
       Value<int> sortOrder,
       Value<bool> isDone,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 
 final class $$EventStatusesTableReferences
@@ -10291,6 +11936,16 @@ class $$EventStatusesTableFilterComposer
 
   ColumnFilters<bool> get isDone => $composableBuilder(
     column: $table.isDone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10382,6 +12037,16 @@ class $$EventStatusesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$EventTypesTableOrderingComposer get typeId {
     final $$EventTypesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -10432,6 +12097,12 @@ class $$EventStatusesTableAnnotationComposer
 
   GeneratedColumn<bool> get isDone =>
       $composableBuilder(column: $table.isDone, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$EventTypesTableAnnotationComposer get typeId {
     final $$EventTypesTableAnnotationComposer composer = $composerBuilder(
@@ -10517,6 +12188,8 @@ class $$EventStatusesTableTableManager
                 Value<String> glyph = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isDone = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => EventStatusesCompanion(
                 id: id,
                 typeId: typeId,
@@ -10525,6 +12198,8 @@ class $$EventStatusesTableTableManager
                 glyph: glyph,
                 sortOrder: sortOrder,
                 isDone: isDone,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           createCompanionCallback:
               ({
@@ -10535,6 +12210,8 @@ class $$EventStatusesTableTableManager
                 Value<String> glyph = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isDone = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => EventStatusesCompanion.insert(
                 id: id,
                 typeId: typeId,
@@ -10543,6 +12220,8 @@ class $$EventStatusesTableTableManager
                 glyph: glyph,
                 sortOrder: sortOrder,
                 isDone: isDone,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -10649,6 +12328,8 @@ typedef $$CalendarEventsTableCreateCompanionBuilder =
       Value<int> count,
       Value<int?> statusId,
       Value<int?> remindMinutes,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 typedef $$CalendarEventsTableUpdateCompanionBuilder =
     CalendarEventsCompanion Function({
@@ -10661,6 +12342,8 @@ typedef $$CalendarEventsTableUpdateCompanionBuilder =
       Value<int> count,
       Value<int?> statusId,
       Value<int?> remindMinutes,
+      Value<String> uid,
+      Value<int> updatedAt,
     });
 
 final class $$CalendarEventsTableReferences
@@ -10748,6 +12431,16 @@ class $$CalendarEventsTableFilterComposer
 
   ColumnFilters<int> get remindMinutes => $composableBuilder(
     column: $table.remindMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10842,6 +12535,16 @@ class $$CalendarEventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$EventTypesTableOrderingComposer get typeId {
     final $$EventTypesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -10923,6 +12626,12 @@ class $$CalendarEventsTableAnnotationComposer
     column: $table.remindMinutes,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$EventTypesTableAnnotationComposer get typeId {
     final $$EventTypesTableAnnotationComposer composer = $composerBuilder(
@@ -11008,6 +12717,8 @@ class $$CalendarEventsTableTableManager
                 Value<int> count = const Value.absent(),
                 Value<int?> statusId = const Value.absent(),
                 Value<int?> remindMinutes = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => CalendarEventsCompanion(
                 id: id,
                 typeId: typeId,
@@ -11018,6 +12729,8 @@ class $$CalendarEventsTableTableManager
                 count: count,
                 statusId: statusId,
                 remindMinutes: remindMinutes,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           createCompanionCallback:
               ({
@@ -11030,6 +12743,8 @@ class $$CalendarEventsTableTableManager
                 Value<int> count = const Value.absent(),
                 Value<int?> statusId = const Value.absent(),
                 Value<int?> remindMinutes = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => CalendarEventsCompanion.insert(
                 id: id,
                 typeId: typeId,
@@ -11040,6 +12755,8 @@ class $$CalendarEventsTableTableManager
                 count: count,
                 statusId: statusId,
                 remindMinutes: remindMinutes,
+                uid: uid,
+                updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -11465,6 +13182,307 @@ typedef $$DraftsTableProcessedTableManager =
       EntryDraft,
       PrefetchHooks Function()
     >;
+typedef $$SyncTombstonesTableCreateCompanionBuilder =
+    SyncTombstonesCompanion Function({
+      required String uid,
+      required String entity,
+      required int deletedAt,
+      Value<int> rowid,
+    });
+typedef $$SyncTombstonesTableUpdateCompanionBuilder =
+    SyncTombstonesCompanion Function({
+      Value<String> uid,
+      Value<String> entity,
+      Value<int> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$SyncTombstonesTableFilterComposer
+    extends Composer<_$ThoughtsDb, $SyncTombstonesTable> {
+  $$SyncTombstonesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entity => $composableBuilder(
+    column: $table.entity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncTombstonesTableOrderingComposer
+    extends Composer<_$ThoughtsDb, $SyncTombstonesTable> {
+  $$SyncTombstonesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entity => $composableBuilder(
+    column: $table.entity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncTombstonesTableAnnotationComposer
+    extends Composer<_$ThoughtsDb, $SyncTombstonesTable> {
+  $$SyncTombstonesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<String> get entity =>
+      $composableBuilder(column: $table.entity, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$SyncTombstonesTableTableManager
+    extends
+        RootTableManager<
+          _$ThoughtsDb,
+          $SyncTombstonesTable,
+          SyncTombstone,
+          $$SyncTombstonesTableFilterComposer,
+          $$SyncTombstonesTableOrderingComposer,
+          $$SyncTombstonesTableAnnotationComposer,
+          $$SyncTombstonesTableCreateCompanionBuilder,
+          $$SyncTombstonesTableUpdateCompanionBuilder,
+          (
+            SyncTombstone,
+            BaseReferences<_$ThoughtsDb, $SyncTombstonesTable, SyncTombstone>,
+          ),
+          SyncTombstone,
+          PrefetchHooks Function()
+        > {
+  $$SyncTombstonesTableTableManager(_$ThoughtsDb db, $SyncTombstonesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncTombstonesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncTombstonesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncTombstonesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uid = const Value.absent(),
+                Value<String> entity = const Value.absent(),
+                Value<int> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncTombstonesCompanion(
+                uid: uid,
+                entity: entity,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uid,
+                required String entity,
+                required int deletedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncTombstonesCompanion.insert(
+                uid: uid,
+                entity: entity,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncTombstonesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ThoughtsDb,
+      $SyncTombstonesTable,
+      SyncTombstone,
+      $$SyncTombstonesTableFilterComposer,
+      $$SyncTombstonesTableOrderingComposer,
+      $$SyncTombstonesTableAnnotationComposer,
+      $$SyncTombstonesTableCreateCompanionBuilder,
+      $$SyncTombstonesTableUpdateCompanionBuilder,
+      (
+        SyncTombstone,
+        BaseReferences<_$ThoughtsDb, $SyncTombstonesTable, SyncTombstone>,
+      ),
+      SyncTombstone,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncStatesTableCreateCompanionBuilder =
+    SyncStatesCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$SyncStatesTableUpdateCompanionBuilder =
+    SyncStatesCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$SyncStatesTableFilterComposer
+    extends Composer<_$ThoughtsDb, $SyncStatesTable> {
+  $$SyncStatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncStatesTableOrderingComposer
+    extends Composer<_$ThoughtsDb, $SyncStatesTable> {
+  $$SyncStatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncStatesTableAnnotationComposer
+    extends Composer<_$ThoughtsDb, $SyncStatesTable> {
+  $$SyncStatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$SyncStatesTableTableManager
+    extends
+        RootTableManager<
+          _$ThoughtsDb,
+          $SyncStatesTable,
+          SyncStateEntry,
+          $$SyncStatesTableFilterComposer,
+          $$SyncStatesTableOrderingComposer,
+          $$SyncStatesTableAnnotationComposer,
+          $$SyncStatesTableCreateCompanionBuilder,
+          $$SyncStatesTableUpdateCompanionBuilder,
+          (
+            SyncStateEntry,
+            BaseReferences<_$ThoughtsDb, $SyncStatesTable, SyncStateEntry>,
+          ),
+          SyncStateEntry,
+          PrefetchHooks Function()
+        > {
+  $$SyncStatesTableTableManager(_$ThoughtsDb db, $SyncStatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncStatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncStatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncStatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncStatesCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncStatesCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncStatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ThoughtsDb,
+      $SyncStatesTable,
+      SyncStateEntry,
+      $$SyncStatesTableFilterComposer,
+      $$SyncStatesTableOrderingComposer,
+      $$SyncStatesTableAnnotationComposer,
+      $$SyncStatesTableCreateCompanionBuilder,
+      $$SyncStatesTableUpdateCompanionBuilder,
+      (
+        SyncStateEntry,
+        BaseReferences<_$ThoughtsDb, $SyncStatesTable, SyncStateEntry>,
+      ),
+      SyncStateEntry,
+      PrefetchHooks Function()
+    >;
 
 class $ThoughtsDbManager {
   final _$ThoughtsDb _db;
@@ -11498,4 +13516,8 @@ class $ThoughtsDbManager {
       $$CalendarSettingsTableTableManager(_db, _db.calendarSettings);
   $$DraftsTableTableManager get drafts =>
       $$DraftsTableTableManager(_db, _db.drafts);
+  $$SyncTombstonesTableTableManager get syncTombstones =>
+      $$SyncTombstonesTableTableManager(_db, _db.syncTombstones);
+  $$SyncStatesTableTableManager get syncStates =>
+      $$SyncStatesTableTableManager(_db, _db.syncStates);
 }

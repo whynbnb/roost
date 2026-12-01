@@ -14,6 +14,7 @@ class SpaceMeta {
   final int? icon;
   final int sortOrder;
   final int createdAt;
+  final int updatedAt;
 
   const SpaceMeta({
     required this.id,
@@ -23,6 +24,7 @@ class SpaceMeta {
     this.icon,
     this.sortOrder = 0,
     this.createdAt = 0,
+    this.updatedAt = 0,
   });
 
   SpaceMeta copyWith({
@@ -39,6 +41,7 @@ class SpaceMeta {
         icon: icon ?? this.icon,
         sortOrder: sortOrder ?? this.sortOrder,
         createdAt: createdAt,
+        updatedAt: updatedAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -49,6 +52,7 @@ class SpaceMeta {
         'icon': icon,
         'sortOrder': sortOrder,
         'createdAt': createdAt,
+        'updatedAt': updatedAt,
       };
 
   factory SpaceMeta.fromJson(Map<String, dynamic> json) => SpaceMeta(
@@ -59,6 +63,7 @@ class SpaceMeta {
         icon: (json['icon'] as num?)?.toInt(),
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
         createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
+        updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
       );
 }
 

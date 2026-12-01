@@ -11,6 +11,7 @@ class SpaceRecords extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   IntColumn get createdAt =>
       integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
+  IntColumn get updatedAt => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -33,6 +34,7 @@ class ViewRecords extends Table {
   IntColumn get sortMode => integer().withDefault(const Constant(0))();
   IntColumn get createdAt =>
       integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
+  IntColumn get updatedAt => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -58,4 +60,15 @@ class MetaSettings extends Table {
 
   @override
   Set<Column> get primaryKey => {key};
+}
+
+/// 同步删除墓碑：库/视图被删除后保留 id
+@DataClassName('MetaTombstone')
+class MetaTombstones extends Table {
+  TextColumn get kind => text()();
+  TextColumn get id => text()();
+  IntColumn get deletedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {kind, id};
 }

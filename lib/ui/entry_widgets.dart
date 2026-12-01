@@ -1478,11 +1478,13 @@ void _addTagsFromField(
     if (!tags.any((t) => t.name == name)) {
         tags.add(Tag(
           id: -1,
+          uid: 'pending-$name',
           name: name,
           icon: null,
           glyph: null,
           color: null,
           createdAt: DateTime.now().millisecondsSinceEpoch,
+          updatedAt: DateTime.now().millisecondsSinceEpoch,
         ));
     }
   }

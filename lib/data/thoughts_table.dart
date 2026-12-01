@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import 'ids.dart';
+
 /// 高级标签组：一组预设选项（心情、天气、食物、洗澡状态…）。
 /// 内置的"心情"组由种子创建（builtin = true，不可删除）。
 /// 每条思绪按需"添加标签组"后才出现该组的候选项
@@ -20,6 +22,10 @@ class TagCategories extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   IntColumn get createdAt =>
       integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
+  // 同步标识与更新时间
+  TextColumn get uid => text().clientDefault(newUid)();
+  IntColumn get updatedAt => integer()
+      .clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 纯粹的思绪：只有内容、记录日、状态与私密/星标。
@@ -44,6 +50,8 @@ class Thoughts extends Table {
   BoolColumn get starred => boolean().withDefault(const Constant(false))();
   // 置顶时间（UTC 毫秒）；非空即置顶，列表排序优先
   IntColumn get pinnedAt => integer().nullable()();
+  // 同步标识（跨设备稳定 id）
+  TextColumn get uid => text().clientDefault(newUid)();
 }
 
 /// 标签：categoryId 为空 = 普通标签（自由输入、多选）；
@@ -63,6 +71,10 @@ class Tags extends Table {
   IntColumn get color => integer().nullable()();
   IntColumn get createdAt =>
       integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
+  // 同步标识与更新时间
+  TextColumn get uid => text().clientDefault(newUid)();
+  IntColumn get updatedAt => integer()
+      .clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 思绪 ↔ 标签 多对多联结表（普通标签与高级标签值共用）
@@ -100,6 +112,10 @@ class EntryTemplates extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   IntColumn get createdAt =>
       integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
+  // 同步标识与更新时间
+  TextColumn get uid => text().clientDefault(newUid)();
+  IntColumn get updatedAt => integer()
+      .clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 编辑器草稿：每个思绪一份，新建草稿用 key = 'new'。
@@ -141,6 +157,10 @@ class Attachments extends Table {
   IntColumn get sizeBytes => integer()();
   IntColumn get createdAt =>
       integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
+  // 同步标识与更新时间
+  TextColumn get uid => text().clientDefault(newUid)();
+  IntColumn get updatedAt => integer()
+      .clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 附件二进制内容（与 Attachments 1:1，按需读取）
@@ -163,6 +183,10 @@ class Comments extends Table {
   TextColumn get content => text()();
   // UTC 时间戳毫秒
   IntColumn get createdAt => integer()();
+  // 同步标识与更新时间
+  TextColumn get uid => text().clientDefault(newUid)();
+  IntColumn get updatedAt => integer()
+      .clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 反应种类：内置 6 个 emoji，每次反应选其一；
@@ -193,6 +217,10 @@ class Reactions extends Table {
       integer().references(Thoughts, #id, onDelete: KeyAction.cascade)();
   IntColumn get kind => intEnum<ReactionKind>()();
   IntColumn get createdAt => integer()();
+  // 同步标识与更新时间
+  TextColumn get uid => text().clientDefault(newUid)();
+  IntColumn get updatedAt => integer()
+      .clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 事件重复规则
@@ -240,6 +268,10 @@ class EventTypes extends Table {
   // 种类：决定创建流程与事件默认行为（状态仅节假日与自定义使用）
   IntColumn get kind =>
       intEnum<EventTypeKind>().withDefault(const Constant(0))();
+  // 同步标识与更新时间
+  TextColumn get uid => text().clientDefault(newUid)();
+  IntColumn get updatedAt => integer()
+      .clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 事件类型的状态（属于类型）：
@@ -259,6 +291,10 @@ class EventStatuses extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   // 完成态：待办聚合视图以"未完成（或无状态）"筛选该类型的事件
   BoolColumn get isDone => boolean().withDefault(const Constant(false))();
+  // 同步标识与更新时间
+  TextColumn get uid => text().clientDefault(newUid)();
+  IntColumn get updatedAt => integer()
+      .clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 日历事件：单日或日期区间，可每年循环（生日）。
@@ -284,12 +320,37 @@ class CalendarEvents extends Table {
       .references(EventStatuses, #id, onDelete: KeyAction.setNull)();
   // 提醒：在开始日当天 09:00 之前多少分钟提醒；null = 不提醒
   IntColumn get remindMinutes => integer().nullable()();
+  // 同步标识与更新时间
+  TextColumn get uid => text().clientDefault(newUid)();
+  IntColumn get updatedAt => integer()
+      .clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
 /// 日历自己的键值设置（周起始日、默认视图等）。
 /// 日期相关设置随日历库一起独立存放，不混进思绪库
 @DataClassName('CalendarSetting')
 class CalendarSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+/// 同步删除墓碑：删除后保留 uid，防止其他设备把旧数据又同步回来
+@DataClassName('SyncTombstone')
+class SyncTombstones extends Table {
+  TextColumn get uid => text()();
+  TextColumn get entity => text()();
+  IntColumn get deletedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {uid};
+}
+
+/// 同步运行时状态（如 applying：正在应用远端快照，抑制触发器）
+@DataClassName('SyncStateEntry')
+class SyncStates extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
 

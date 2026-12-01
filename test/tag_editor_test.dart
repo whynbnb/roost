@@ -17,6 +17,8 @@ Widget _harness() {
             context,
             tag: Tag(
               id: 1,
+              uid: 'tag-1',
+              updatedAt: DateTime(2026, 1, 1).millisecondsSinceEpoch,
               name: '测试',
               icon: null,
               glyph: null,

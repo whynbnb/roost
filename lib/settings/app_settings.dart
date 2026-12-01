@@ -5,6 +5,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/ids.dart';
+import '../data/macos_bookmark.dart';
+
 enum ThemeSetting { system, light, dark }
 
 enum LanguageSetting { system, zh, en }
@@ -50,6 +53,12 @@ class AppSettings extends ChangeNotifier {
   double lineHeight = 1.5;
   double editorWidth = 640;
 
+  /// 多设备同步：共享目录、设备 id、上次同步时间
+  String syncFolder = '';
+  String syncBookmark = '';
+  String syncDeviceId = '';
+  int lastSyncAt = 0;
+
   /// 最近搜索词（最多 10 条，本地保存）
   List<String> searchHistory = const [];
 
@@ -85,7 +94,62 @@ class AppSettings extends ChangeNotifier {
     fontScale = prefs.getDouble('fontScale') ?? 1.0;
     lineHeight = prefs.getDouble('lineHeight') ?? 1.5;
     editorWidth = prefs.getDouble('editorWidth') ?? 640;
+    syncFolder = prefs.getString('syncFolder') ?? '';
+    syncBookmark = prefs.getString('syncBookmark') ?? '';
+    syncDeviceId = prefs.getString('syncDeviceId') ?? '';
+    lastSyncAt = prefs.getInt('lastSyncAt') ?? 0;
     notifyListeners();
+  }
+
+  Future<String> ensureSyncDeviceId() async {
+    if (syncDeviceId.isNotEmpty) return syncDeviceId;
+    syncDeviceId = newDeviceId();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('syncDeviceId', syncDeviceId);
+    notifyListeners();
+    return syncDeviceId;
+  }
+
+  Future<void> setSyncFolder(String value) async {
+    syncFolder = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('syncFolder', value);
+  }
+
+  /// 选择目录后：保存路径 + macOS 安全书签
+  Future<void> rememberSyncFolder(String value) async {
+    syncFolder = value;
+    syncBookmark = await MacosBookmark.create(value) ?? '';
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('syncFolder', value);
+    if (syncBookmark.isEmpty) {
+      await prefs.remove('syncBookmark');
+    } else {
+      await prefs.setString('syncBookmark', syncBookmark);
+    }
+  }
+
+  /// 启动/同步前恢复沙盒访问，返回可用目录
+  Future<String> effectiveSyncFolder() async {
+    if (syncBookmark.isEmpty) return syncFolder;
+    final resolved = await MacosBookmark.resolve(syncBookmark);
+    if (resolved == null) return syncFolder;
+    if (resolved != syncFolder) {
+      syncFolder = resolved;
+      notifyListeners();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('syncFolder', resolved);
+    }
+    return resolved;
+  }
+
+  Future<void> setLastSyncAt(int value) async {
+    lastSyncAt = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('lastSyncAt', value);
   }
 
   Future<void> setFontScale(double value) async {

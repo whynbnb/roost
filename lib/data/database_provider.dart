@@ -175,6 +175,7 @@ class DataStore extends ChangeNotifier {
             icon: Value(icon),
             sortOrder: Value(spaces.length),
             createdAt: Value(createdAt ?? now),
+            updatedAt: Value(createdAt ?? now),
           ),
         );
     await metaDb.setSetting(_activeSpaceSetting, id);
@@ -279,6 +280,7 @@ class DataStore extends ChangeNotifier {
     ViewSort sort = ViewSort.day,
   }) async {
     final valid = spaceIds.where((id) => spaces.any((s) => s.id == id)).toSet();
+    final now = DateTime.now().millisecondsSinceEpoch;
     final view = RoostView(
       id: _newId(),
       name: name.trim().isEmpty
@@ -287,7 +289,8 @@ class DataStore extends ChangeNotifier {
       spaceIds: valid.toList(),
       filter: filter,
       sortOrder: views.length,
-      createdAt: createdAt ?? DateTime.now().millisecondsSinceEpoch,
+      createdAt: createdAt ?? now,
+      updatedAt: now,
       sort: sort,
     );
     await _insertView(view);
@@ -708,6 +711,7 @@ class DataStore extends ChangeNotifier {
           await _seedMeta();
         } else {
           String? firstId;
+          final nowMs = DateTime.now().millisecondsSinceEpoch;
           for (var i = 0; i < files.length; i++) {
             final file = files[i];
             final id = _newId();
@@ -722,6 +726,8 @@ class DataStore extends ChangeNotifier {
                     name: name,
                     file: file,
                     sortOrder: Value(i),
+                    createdAt: Value(nowMs),
+                    updatedAt: Value(nowMs),
                   ),
                 );
           }
@@ -875,6 +881,7 @@ class DataStore extends ChangeNotifier {
               name: seedUseChinese ? '默认' : 'Default',
               file: isTest ? 'space-default' : 'roost-space-default',
               sortOrder: const Value(0),
+              updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
             ),
           );
       await _insertView(RoostView(
@@ -901,6 +908,9 @@ class DataStore extends ChangeNotifier {
               createdAt: sp.createdAt == 0
                   ? const Value.absent()
                   : Value(sp.createdAt),
+              updatedAt: Value(sp.createdAt == 0
+                  ? DateTime.now().millisecondsSinceEpoch
+                  : sp.createdAt),
             ),
           );
     }
@@ -958,6 +968,11 @@ class DataStore extends ChangeNotifier {
             createdAt: view.createdAt == 0
                 ? const Value.absent()
                 : Value(view.createdAt),
+            updatedAt: Value(view.updatedAt == 0
+                ? (view.createdAt == 0
+                    ? DateTime.now().millisecondsSinceEpoch
+                    : view.createdAt)
+                : view.updatedAt),
           ),
         );
     await _replaceViewLinks(view.id, view.spaceIds);
@@ -994,6 +1009,7 @@ class DataStore extends ChangeNotifier {
           icon: s.icon,
           sortOrder: s.sortOrder,
           createdAt: s.createdAt,
+          updatedAt: s.updatedAt,
         ),
     ];
     final viewRows = await (metaDb.select(metaDb.viewRecords)..orderBy([
@@ -1022,6 +1038,7 @@ class DataStore extends ChangeNotifier {
           sortOrder: v.sortOrder,
           builtin: v.builtin,
           createdAt: v.createdAt,
+          updatedAt: v.updatedAt,
           sort: ViewSort.fromValue(v.sortMode),
         ),
     ];
@@ -1103,6 +1120,78 @@ class DataStore extends ChangeNotifier {
       ];
     } catch (_) {
       return const [];
+    }
+  }
+
+  /// 至少保留一个空间（同步删除最后一库后的兜底）
+  Future<void> ensureSpaceExists() async {
+    if (spaces.isNotEmpty) return;
+    await createSpace(name: seedUseChinese ? '默认' : 'Default');
+  }
+
+  /// 同步：重新读取 meta 注册表
+  Future<void> reloadFromMeta() async {
+    await _refreshFromMeta();
+    notifyListeners();
+  }
+
+  Future<void> setSyncApplying(bool value) => metaDb.setSyncApplying(value);
+
+  /// 同步：确保远端空间的本地注册与数据库句柄存在
+  Future<SpaceHandle> ensureSpaceFromSync({
+    required String id,
+    required String name,
+    required String file,
+    int? color,
+    int? icon,
+    int sortOrder = 0,
+    int createdAt = 0,
+    int updatedAt = 0,
+  }) async {
+    await metaDb.into(metaDb.spaceRecords).insertOnConflictUpdate(
+          SpaceRecordsCompanion.insert(
+            id: id,
+            name: name,
+            file: file,
+            color: Value(color),
+            icon: Value(icon),
+            sortOrder: Value(sortOrder),
+            createdAt: createdAt == 0
+                ? const Value.absent()
+                : Value(createdAt),
+            updatedAt: Value(updatedAt == 0
+                ? DateTime.now().millisecondsSinceEpoch
+                : updatedAt),
+          ),
+        );
+    await _refreshFromMeta();
+    final handle = handleFor(id);
+    await handle.db.isHealthy();
+    notifyListeners();
+    return handle;
+  }
+
+  /// 同步：应用远端空间删除（不限制必须保留一个，由同步流程兜底）
+  Future<void> removeSpaceForSync(String id) async {
+    final meta = spaces.where((s) => s.id == id).firstOrNull;
+    await (metaDb.delete(metaDb.spaceRecords)..where((s) => s.id.equals(id)))
+        .go();
+    final db = _dbs.remove(id);
+    try {
+      await db?.close();
+    } catch (_) {}
+    if (meta != null) {
+      try {
+        if (!kIsWeb) await deleteDataFiles(meta.file);
+      } catch (_) {}
+    }
+    if (_activeSpaceId == id) _epoch++;
+    await _refreshFromMeta();
+    if (spaces.isEmpty) {
+      // 同步删除最后一库时兜底，避免界面处于“没有库”的非法状态
+      await createSpace(name: seedUseChinese ? '默认' : 'Default');
+    } else {
+      notifyListeners();
     }
   }
 
