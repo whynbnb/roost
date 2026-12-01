@@ -396,6 +396,7 @@ END
     final typeRows = await select(eventTypes).get();
     final statusRows = await select(eventStatuses).get();
     final eventRows = await select(calendarEvents).get();
+    final tombstoneRows = await select(syncTombstones).get();
     final typeIdByIndex = <int, int>{
       for (var i = 0; i < typeRows.length; i++) typeRows[i].id: i,
     };
@@ -419,6 +420,7 @@ END
       'thoughts': [
         for (final t in thoughtRows)
           {
+            'uid': t.uid,
             'content': t.content,
             'day': t.day,
             'createdAt': t.createdAt,
@@ -433,15 +435,18 @@ END
       'templates': [
         for (final t in templateRows)
           {
+            'uid': t.uid,
             'name': t.name,
             'content': t.content,
             'sortOrder': t.sortOrder,
             'createdAt': t.createdAt,
+            'updatedAt': t.updatedAt,
           },
       ],
       'tagCategories': [
         for (final c in categoryRows)
           {
+            'uid': c.uid,
             'name': c.name,
             'multi': c.multi,
             'builtin': c.builtin,
@@ -449,11 +454,14 @@ END
             'icon': c.icon,
             'glyph': c.glyph,
             'sortOrder': c.sortOrder,
+            'createdAt': c.createdAt,
+            'updatedAt': c.updatedAt,
           },
       ],
       'tags': [
         for (final t in tagRows)
           {
+            'uid': t.uid,
             'name': t.name,
             'category':
                 t.categoryId == null ? null : categoryIndexById[t.categoryId],
@@ -461,6 +469,7 @@ END
             'glyph': t.glyph,
             'color': t.color,
             'createdAt': t.createdAt,
+            'updatedAt': t.updatedAt,
           },
       ],
       'links': [
@@ -486,12 +495,14 @@ END
           if (blobById.containsKey(a.id) &&
               thoughtIndexById.containsKey(a.thoughtId))
             {
+              'uid': a.uid,
               'thought': thoughtIndexById[a.thoughtId],
               'kind': a.kind.value,
               'mime': a.mime,
               'name': a.name,
               'durationMs': a.durationMs,
               'createdAt': a.createdAt,
+              'updatedAt': a.updatedAt,
               'data': base64Encode(blobById[a.id]!),
             },
       ],
@@ -499,24 +510,30 @@ END
         for (final c in commentRows)
           if (thoughtIndexById.containsKey(c.thoughtId))
             {
+              'uid': c.uid,
               'thought': thoughtIndexById[c.thoughtId],
               'content': c.content,
               'createdAt': c.createdAt,
+              'updatedAt': c.updatedAt,
             },
       ],
       'reactions': [
         for (final r in reactionRows)
           if (thoughtIndexById.containsKey(r.thoughtId))
             {
+              'uid': r.uid,
               'thought': thoughtIndexById[r.thoughtId],
               'kind': r.kind.value,
               'createdAt': r.createdAt,
+              'updatedAt': r.updatedAt,
             },
       ],
       // 本库自己的日历
       'eventTypes': [
         for (var i = 0; i < typeRows.length; i++)
           {
+            'uid': typeRows[i].uid,
+            'updatedAt': typeRows[i].updatedAt,
             'name': typeRows[i].name,
             'color': typeRows[i].color,
             'glyph': typeRows[i].glyph,
@@ -527,6 +544,8 @@ END
               for (final s in statusRows.where((s) => s.typeId == typeRows[i].id))
                 {
                   'id': s.id,
+                  'uid': s.uid,
+                  'updatedAt': s.updatedAt,
                   'name': s.name,
                   'color': s.color,
                   'glyph': s.glyph,
@@ -540,6 +559,8 @@ END
         for (final e in eventRows)
           if (typeIdByIndex.containsKey(e.typeId))
             {
+              'uid': e.uid,
+              'updatedAt': e.updatedAt,
               'type': typeIdByIndex[e.typeId],
               'title': e.title,
               'startDate': e.startDate,
@@ -549,6 +570,10 @@ END
               'count': e.count,
               'status': e.statusId,
             },
+      ],
+      'tombstones': [
+        for (final t in tombstoneRows)
+          {'uid': t.uid, 'entity': t.entity, 'deletedAt': t.deletedAt},
       ],
     };
   }
@@ -587,8 +612,12 @@ END
           thoughtIdByIndex[i] = dup.id;
           continue;
         }
+        final uidRaw = m['uid'] as String?;
         final id = await into(thoughts).insert(
           ThoughtsCompanion.insert(
+            uid: uidRaw == null || uidRaw.isEmpty
+                ? const Value.absent()
+                : Value(uidRaw),
             content: content,
             day: day,
             createdAt: createdAt,
@@ -692,6 +721,7 @@ END
         }
         final attachmentId = await into(attachments).insert(
           AttachmentsCompanion.insert(
+            uid: _uidValue(m['uid']),
             thoughtId: thoughtIdByIndex[index]!,
             kind: AttachmentKind.values[kindIdx],
             mime: (m['mime'] ?? '') as String,
@@ -701,6 +731,8 @@ END
             createdAt: (m['createdAt'] as num?) == null
                 ? const Value.absent()
                 : Value((m['createdAt'] as num).toInt()),
+            updatedAt: Value((m['updatedAt'] as num?)?.toInt() ??
+                ((m['createdAt'] as num?)?.toInt() ?? 0)),
           ),
         );
         await into(attachmentBlobs).insert(
@@ -730,9 +762,12 @@ END
         if (tid == null || content.isEmpty) continue;
         await into(comments).insert(
           CommentsCompanion.insert(
+            uid: _uidValue(m['uid']),
             thoughtId: tid,
             content: content,
             createdAt: (m['createdAt'] as num?)?.toInt() ?? 0,
+            updatedAt: Value((m['updatedAt'] as num?)?.toInt() ??
+                ((m['createdAt'] as num?)?.toInt() ?? 0)),
           ),
         );
       }
@@ -744,9 +779,12 @@ END
         if (tid == null || kind == null) continue;
         await into(reactions).insert(
           ReactionsCompanion.insert(
+            uid: _uidValue(m['uid']),
             thoughtId: tid,
             kind: kind,
             createdAt: (m['createdAt'] as num?)?.toInt() ?? 0,
+            updatedAt: Value((m['updatedAt'] as num?)?.toInt() ??
+                ((m['createdAt'] as num?)?.toInt() ?? 0)),
           ),
         );
       }
@@ -763,6 +801,7 @@ END
         final id = existing?.id ??
             await into(eventTypes).insert(
               EventTypesCompanion.insert(
+                uid: _uidValue(m['uid']),
                 name: name,
                 color: (m['color'] as num?)?.toInt() ?? 0xFF4A7DC4,
                 glyph: Value(m['glyph'] as String?),
@@ -770,6 +809,7 @@ END
                 counter: Value((m['counter'] as bool?) ?? false),
                 kind: Value(EventTypeKind.fromValue(
                     (m['kind'] as num?)?.toInt() ?? 0)),
+                updatedAt: Value((m['updatedAt'] as num?)?.toInt() ?? 0),
               ),
             );
         typeIdByIndex[i] = id;
@@ -784,12 +824,15 @@ END
           final sid = dup?.id ??
               await into(eventStatuses).insert(
                 EventStatusesCompanion.insert(
+                  uid: _uidValue(sm['uid']),
                   typeId: id,
                   name: sName,
                   color: (sm['color'] as num?)?.toInt() ?? 0xFF9E9E9E,
                   glyph: Value((sm['glyph'] ?? '') as String),
                   sortOrder: Value((sm['sortOrder'] as num?)?.toInt() ?? 0),
                   isDone: Value((sm['isDone'] as bool?) ?? false),
+                  updatedAt:
+                      Value((sm['updatedAt'] as num?)?.toInt() ?? 0),
                 ),
               );
           if (oldSid != null) statusIdMap[oldSid] = sid;
@@ -801,8 +844,16 @@ END
         final start = m['startDate'] as String?;
         if (typeId == null || start == null || start.isEmpty) continue;
         final rawStatus = (m['status'] as num?)?.toInt();
+        final eventUid = m['uid'] as String?;
+        if (eventUid != null && eventUid.isNotEmpty) {
+          final dupEvent = await (select(calendarEvents)
+                ..where((e) => e.uid.equals(eventUid)))
+              .getSingleOrNull();
+          if (dupEvent != null) continue;
+        }
         await into(calendarEvents).insert(
           CalendarEventsCompanion.insert(
+            uid: _uidValue(m['uid']),
             typeId: typeId,
             title: Value(m['title'] as String?),
             startDate: start,
@@ -812,6 +863,21 @@ END
             count: Value((m['count'] as num?)?.toInt() ?? 1),
             statusId:
                 Value(rawStatus == null ? null : statusIdMap[rawStatus]),
+            updatedAt: Value((m['updatedAt'] as num?)?.toInt() ?? 0),
+          ),
+        );
+      }
+      for (final raw in (data['tombstones'] as List?) ?? const []) {
+        final m = raw as Map;
+        final uid = m['uid'] as String?;
+        final entity = m['entity'] as String?;
+        final deletedAt = (m['deletedAt'] as num?)?.toInt() ?? 0;
+        if (uid == null || entity == null) continue;
+        await into(syncTombstones).insertOnConflictUpdate(
+          SyncTombstonesCompanion.insert(
+            uid: uid,
+            entity: entity,
+            deletedAt: deletedAt,
           ),
         );
       }
@@ -1222,6 +1288,10 @@ END
       return EventRecurrence.none;
     }
     return EventRecurrence.values[v];
+  }
+
+  static Value<String> _uidValue(dynamic raw) {
+    return raw is String && raw.isNotEmpty ? Value(raw) : const Value.absent();
   }
 
   static QueryExecutor _open(String name) {

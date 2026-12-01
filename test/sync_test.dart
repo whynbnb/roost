@@ -181,6 +181,37 @@ void main() {
     expect(await dbA.select(dbA.thoughts).get(), isEmpty);
   });
 
+  test('备份导出导入保留同步 uid 与墓碑', () async {
+    final dbA = a.activeDb;
+    final keepId = await dbA.insertThought(content: '保留', day: '2026-03-01');
+    final dropId = await dbA.insertThought(content: '删除', day: '2026-03-02');
+    final keepUid = (await (dbA.select(dbA.thoughts)
+              ..where((t) => t.id.equals(keepId)))
+            .getSingle())
+        .uid;
+    final dropUid = (await (dbA.select(dbA.thoughts)
+              ..where((t) => t.id.equals(dropId)))
+            .getSingle())
+        .uid;
+    await dbA.deleteThought(dropId);
+
+    final payload = await a.exportAll();
+    await b.importAll(payload);
+
+    final spaceId = a.activeSpace!.id;
+    final dbB = b.handleFor(spaceId).db;
+    final kept = await (dbB.select(dbB.thoughts)
+          ..where((t) => t.uid.equals(keepUid)))
+        .getSingle();
+    expect(kept.content, '保留');
+    expect(await dbB.select(dbB.thoughts).get(), hasLength(1));
+    expect(
+      (await dbB.select(dbB.syncTombstones).get())
+          .any((t) => t.uid == dropUid),
+      isTrue,
+    );
+  });
+
   test('新建空间与视图跨设备同步', () async {
     final spaceId = await a.createSpace(name: '共享库');
     await a.createView(

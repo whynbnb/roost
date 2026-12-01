@@ -354,10 +354,11 @@ void main() {
       final other = ThoughtsDb.connect(NativeDatabase.memory());
       await other.importData(payload);
       expect(await other.select(other.calendarEvents).get(), hasLength(1));
-      // 再导入同类型不重复建类型，但事件会追加（合并语义）
+      // 再导入同一份备份：按 uid 幂等，不重复建类型/状态/事件
       await other.importData(payload);
       expect(await other.select(other.eventTypes).get(), hasLength(1));
-      expect(await other.select(other.calendarEvents).get(), hasLength(2));
+      expect(await other.select(other.eventStatuses).get(), hasLength(2));
+      expect(await other.select(other.calendarEvents).get(), hasLength(1));
       await other.close();
     });
   });

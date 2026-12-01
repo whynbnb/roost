@@ -161,16 +161,17 @@ class DataStore extends ChangeNotifier {
     int? color,
     int? icon,
     int? createdAt,
+    String? id,
   }) async {
-    final id = _newId();
+    final spaceId = id ?? _newId();
     final now = DateTime.now().millisecondsSinceEpoch;
     await metaDb.into(metaDb.spaceRecords).insert(
           SpaceRecordsCompanion.insert(
-            id: id,
+            id: spaceId,
             name: name.trim().isEmpty
                 ? (seedUseChinese ? '新空间' : 'New space')
                 : name.trim(),
-            file: isTest ? 'space-$id' : 'roost-space-$id',
+            file: isTest ? 'space-$spaceId' : 'roost-space-$spaceId',
             color: Value(color),
             icon: Value(icon),
             sortOrder: Value(spaces.length),
@@ -178,14 +179,14 @@ class DataStore extends ChangeNotifier {
             updatedAt: Value(createdAt ?? now),
           ),
         );
-    await metaDb.setSetting(_activeSpaceSetting, id);
-    _activeSpaceId = id;
+    await metaDb.setSetting(_activeSpaceSetting, spaceId);
+    _activeSpaceId = spaceId;
     _epoch++;
     await _refreshFromMeta();
-    await handleFor(id).db.isHealthy();
-    await _loadWeekStartFrom(id);
+    await handleFor(spaceId).db.isHealthy();
+    await _loadWeekStartFrom(spaceId);
     notifyListeners();
-    return id;
+    return spaceId;
   }
 
   Future<void> renameSpace(String id, String name) async {
@@ -278,11 +279,12 @@ class DataStore extends ChangeNotifier {
     ViewFilter filter = const ViewFilter(),
     int? createdAt,
     ViewSort sort = ViewSort.day,
+    String? id,
   }) async {
     final valid = spaceIds.where((id) => spaces.any((s) => s.id == id)).toSet();
     final now = DateTime.now().millisecondsSinceEpoch;
     final view = RoostView(
-      id: _newId(),
+      id: id ?? _newId(),
       name: name.trim().isEmpty
           ? (seedUseChinese ? '新视图' : 'New view')
           : name.trim(),
@@ -790,6 +792,10 @@ class DataStore extends ChangeNotifier {
           },
       ],
       'views': [for (final v in views) v.toJson()],
+      'metaTombstones': [
+        for (final t in await metaDb.select(metaDb.metaTombstones).get())
+          {'kind': t.kind, 'id': t.id, 'deletedAt': t.deletedAt},
+      ],
     };
   }
 
@@ -810,11 +816,15 @@ class DataStore extends ChangeNotifier {
       final name = ((metaJson['name'] ?? '') as String).trim();
       if (name.isEmpty) continue;
       final oldId = (metaJson['id'] ?? '') as String;
-      var meta = spaces.where((s) => s.name == name).firstOrNull;
+      SpaceMeta? meta = oldId.isEmpty
+          ? null
+          : spaces.where((s) => s.id == oldId).firstOrNull;
+      meta ??= spaces.where((s) => s.name == name).firstOrNull;
       if (meta == null) {
         final id = await createSpace(
           name: name,
           createdAt: (metaJson['createdAt'] as num?)?.toInt(),
+          id: oldId.isEmpty ? null : oldId,
         );
         meta = spaces.firstWhere((s) => s.id == id);
       }
@@ -839,7 +849,22 @@ class DataStore extends ChangeNotifier {
         filter: v.filter,
         createdAt: v.createdAt == 0 ? null : v.createdAt,
         sort: v.sort,
+        id: views.any((x) => x.id == v.id) ? null : v.id,
       );
+    }
+    for (final raw in (data['metaTombstones'] as List?) ?? const []) {
+      final m = raw as Map;
+      final kind = m['kind'] as String?;
+      final id = m['id'] as String?;
+      final deletedAt = (m['deletedAt'] as num?)?.toInt() ?? 0;
+      if (kind == null || id == null) continue;
+      await metaDb.into(metaDb.metaTombstones).insertOnConflictUpdate(
+            MetaTombstonesCompanion.insert(
+              kind: kind,
+              id: id,
+              deletedAt: deletedAt,
+            ),
+          );
     }
     if (previousActive != null &&
         spaces.any((s) => s.id == previousActive)) {
