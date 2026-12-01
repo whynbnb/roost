@@ -490,5 +490,7 @@
   "sortByDay": "记录日",
   "sortByCreated": "创建时间",
   "sortByUpdated": "更新时间",
-  "sortByLength": "字数"
+  "sortByLength": "字数",
+  "pasteImage": "粘贴图片",
+  "pasteEmpty": "剪贴板里没有可粘贴的图片"
 }

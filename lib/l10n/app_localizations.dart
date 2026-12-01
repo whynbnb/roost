@@ -2839,6 +2839,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Length'**
   String get sortByLength;
+
+  /// No description provided for @pasteImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste image'**
+  String get pasteImage;
+
+  /// No description provided for @pasteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No image in the clipboard'**
+  String get pasteEmpty;
 }
 
 class _AppLocalizationsDelegate

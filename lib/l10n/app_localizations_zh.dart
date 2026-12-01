@@ -1486,4 +1486,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sortByLength => '字数';
+
+  @override
+  String get pasteImage => '粘贴图片';
+
+  @override
+  String get pasteEmpty => '剪贴板里没有可粘贴的图片';
 }

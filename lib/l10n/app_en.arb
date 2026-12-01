@@ -497,5 +497,7 @@
   "sortByDay": "Entry date",
   "sortByCreated": "Created",
   "sortByUpdated": "Updated",
-  "sortByLength": "Length"
+  "sortByLength": "Length",
+  "pasteImage": "Paste image",
+  "pasteEmpty": "No image in the clipboard"
 }

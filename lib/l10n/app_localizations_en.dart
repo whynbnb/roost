@@ -1530,4 +1530,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sortByLength => 'Length';
+
+  @override
+  String get pasteImage => 'Paste image';
+
+  @override
+  String get pasteEmpty => 'No image in the clipboard';
 }

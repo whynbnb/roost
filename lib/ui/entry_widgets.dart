@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:pasteboard/pasteboard.dart';
 
 import '../data/database_provider.dart';
 import '../data/dates.dart';
@@ -1071,6 +1073,16 @@ Future<void> showEntryEditor(
                 style: Theme.of(context).textTheme.labelLarge),
             const Spacer(),
             Tooltip(
+              message: l.pasteImage,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () =>
+                    _pasteImage(context, pending, () => setState(() {})),
+                child: const Icon(Icons.content_paste, size: 20),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Tooltip(
               message: l.addImage,
               child: InkWell(
                 borderRadius: BorderRadius.circular(8),
@@ -1299,7 +1311,14 @@ Future<void> showEntryEditor(
     final titleText = current == null ? l.newThought : l.editThought;
     // 宽屏：对话框；窄屏：整页
     if (wide) {
-      return AlertDialog(
+      return DropTarget(
+        onDragDone: (details) => _handleDrop(
+          context,
+          details.files,
+          pending,
+          () => setState(() {}),
+        ),
+        child: AlertDialog(
         constraints: BoxConstraints(
           maxWidth: AppSettings.instance.editorWidth,
         ),
@@ -1314,11 +1333,19 @@ Future<void> showEntryEditor(
           child: buildFields(context, setState),
         ),
         actions: bottomActions(context),
+      ),
       );
     }
     // 整页：取消/保存放右上角（底部会被手机键盘遮住）
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    return DropTarget(
+      onDragDone: (details) => _handleDrop(
+        context,
+        details.files,
+        pending,
+        () => setState(() {}),
+      ),
+      child: Scaffold(
       appBar: AppBar(
         title: Text(titleText),
         actions: [
@@ -1405,6 +1432,7 @@ Future<void> showEntryEditor(
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: buildFields(context, setState),
+      ),
       ),
     );
   }
@@ -1679,6 +1707,111 @@ Future<void> _pickImages(
           .showSnackBar(SnackBar(content: Text(l.opFailed)));
     }
   }
+}
+
+bool _isImageFileName(String name) {
+  final ext = name.toLowerCase().split('.').last;
+  return const ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic']
+      .contains(ext);
+}
+
+String _imageBytesMime(List<int> bytes) {
+  if (bytes.length >= 8 &&
+      bytes[0] == 0x89 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x4E &&
+      bytes[3] == 0x47) {
+    return 'image/png';
+  }
+  if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8) {
+    return 'image/jpeg';
+  }
+  if (bytes.length >= 3 &&
+      bytes[0] == 0x47 &&
+      bytes[1] == 0x49 &&
+      bytes[2] == 0x46) {
+    return 'image/gif';
+  }
+  if (bytes.length >= 12 &&
+      bytes[0] == 0x52 &&
+      bytes[1] == 0x49 &&
+      bytes[2] == 0x46 &&
+      bytes[3] == 0x46) {
+    return 'image/webp';
+  }
+  return 'image/png';
+}
+
+/// 从系统剪贴板粘贴图片
+Future<void> _pasteImage(
+  BuildContext context,
+  List<_PendingAttachment> pending,
+  VoidCallback onChanged,
+) async {
+  final l = AppLocalizations.of(context)!;
+  try {
+    final bytes = await Pasteboard.image;
+    if (bytes == null || bytes.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.pasteEmpty)));
+      }
+      return;
+    }
+    if (bytes.lengthInBytes > kMaxAttachmentBytes) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.attachmentTooLarge)),
+        );
+      }
+      return;
+    }
+    pending.add(_PendingAttachment(
+      bytes: bytes,
+      mime: _imageBytesMime(bytes),
+      kind: AttachmentKind.image,
+    ));
+    onChanged();
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.opFailed)));
+    }
+  }
+}
+
+/// 拖入文件：图片进图片列表，其余作为文件附件
+Future<void> _handleDrop(
+  BuildContext context,
+  List<DropItem> files,
+  List<_PendingAttachment> pending,
+  VoidCallback onChanged,
+) async {
+  final l = AppLocalizations.of(context)!;
+  for (final f in files) {
+    try {
+      final bytes = await f.readAsBytes();
+      if (bytes.lengthInBytes > kMaxAttachmentBytes) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l.attachmentTooLarge)),
+          );
+        }
+        continue;
+      }
+      final isImage =
+          (f.mimeType ?? '').startsWith('image/') || _isImageFileName(f.name);
+      pending.add(_PendingAttachment(
+        bytes: bytes,
+        mime: isImage
+            ? guessImageMime(f.mimeType, f.name)
+            : _mimeForName(f.name),
+        kind: isImage ? AttachmentKind.image : AttachmentKind.file,
+        name: isImage ? null : f.name,
+      ));
+    } catch (_) {}
+  }
+  onChanged();
 }
 
 String _mimeForName(String name) {
