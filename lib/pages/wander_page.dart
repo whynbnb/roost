@@ -1,8 +1,12 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../data/app_database.dart';
 import '../data/database_provider.dart';
+import '../data/dates.dart';
+import '../data/thoughts_db.dart';
+import '../data/views.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/app_settings.dart';
 import '../ui/entry_widgets.dart';
@@ -10,6 +14,7 @@ import '../ui/tag_view.dart';
 import '../ui/vault_switcher.dart';
 import 'insights_page.dart';
 
+/// 漫步：按当前视图聚合，提供本周/本月回顾、那年今日与随机漫游
 class WanderPage extends StatefulWidget {
   const WanderPage({super.key});
 
@@ -18,30 +23,10 @@ class WanderPage extends StatefulWidget {
 }
 
 class _WanderPageState extends State<WanderPage> {
-  List<ThoughtEntry>? _onThisDay;
-  List<ThoughtEntry>? _random;
   bool _showAllOnThisDay = false;
   bool _showAllWeek = false;
   bool _showAllMonth = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final now = DateTime.now();
-    final results = await Future.wait([
-      appDb.onThisDay(month: now.month, day: now.day),
-      appDb.randomThoughts(limit: 5),
-    ]);
-    if (!mounted) return;
-    setState(() {
-      _onThisDay = results[0];
-      _random = results[1];
-    });
-  }
+  int _randomSeed = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -50,49 +35,57 @@ class _WanderPageState extends State<WanderPage> {
     final width = MediaQuery.sizeOf(context).width;
     final twoColumn = width >= 900;
     final contentWidth = width > 1200 ? 720.0 : double.infinity;
-
-    final onThisDay = _onThisDay;
-    final random = _random;
+    final store = DataStore.instance;
 
     return Scaffold(
       appBar: AppBar(
-        leading: appBarVaultSwitcher(context),
+        leading: appBarSpaceSwitcher(context),
         title: Text(l.wanderTitle),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          setState(() => _random = null);
-          final list = await appDb.randomThoughts(limit: 5);
-          if (mounted) setState(() => _random = list);
-        },
+        onPressed: () => setState(() => _randomSeed++),
         tooltip: l.shuffle,
         child: const Icon(Icons.shuffle),
       ),
-      body: StreamBuilder<List<ThoughtEntry>>(
-        stream: appDb.watchAllEntries(),
-        builder: (context, snap) {
-          final all = snap.data ?? const <ThoughtEntry>[];
-          return StreamBuilder<Map<int, List<TagWithCategory>>>(
-            stream: appDb.watchAllThoughtTags(),
-            builder: (context, tagSnap) {
-              final tagMap =
-                  tagSnap.data ?? const <int, List<TagWithCategory>>{};
-              if (onThisDay == null || random == null) {
+      body: ListenableBuilder(
+        listenable: store,
+        builder: (context, _) {
+          final view = store.activeView;
+          return StreamBuilder<List<EntryRef>>(
+            stream: view == null
+                ? Stream.value(const [])
+                : store.watchView(view),
+            builder: (context, snap) {
+              final all = snap.data ?? const <EntryRef>[];
+              if (snap.connectionState == ConnectionState.waiting &&
+                  all.isEmpty) {
                 return const Center(child: CircularProgressIndicator());
               }
-              // 回顾周期：本周按设置的每周起始日；本月为自然月
+
               final now = DateTime.now();
-              final today = DateTime(now.year, now.month, now.day);
+              final todayDate = DateTime(now.year, now.month, now.day);
               final firstWeekday =
                   AppSettings.instance.weekStart == WeekStart.monday
                       ? DateTime.monday
                       : DateTime.sunday;
-              final weekStart = today.subtract(
-                  Duration(days: (today.weekday - firstWeekday + 7) % 7));
+              final weekStart = todayDate.subtract(Duration(
+                  days: (todayDate.weekday - firstWeekday + 7) % 7));
               final weekEnd = weekStart.add(const Duration(days: 7));
               final monthStart = DateTime(now.year, now.month, 1);
               final monthEnd = DateTime(now.year, now.month + 1, 1);
               final weekFmt = DateFormat.MMMd(locale);
+
+              final onThisDay = all
+                  .where((r) =>
+                      r.entry.day.substring(5) ==
+                          '${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}' &&
+                      r.entry.day != formatDay(now))
+                  .toList();
+              final candidates = all
+                  .where((r) => r.entry.day != formatDay(now))
+                  .toList()
+                ..shuffle(Random(_randomSeed));
+              final random = candidates.take(5).toList();
 
               final weekRecap = _recapSection(
                 context,
@@ -101,7 +94,6 @@ class _WanderPageState extends State<WanderPage> {
                 periodLabel:
                     '${weekFmt.format(weekStart)} – ${weekFmt.format(weekEnd.subtract(const Duration(days: 1)))}',
                 entries: _inRange(all, weekStart, weekEnd),
-                tagMap: tagMap,
                 locale: locale,
                 expanded: _showAllWeek,
                 onToggle: () =>
@@ -113,7 +105,6 @@ class _WanderPageState extends State<WanderPage> {
                 title: l.thisMonthTitle,
                 periodLabel: DateFormat.yMMMM(locale).format(monthStart),
                 entries: _inRange(all, monthStart, monthEnd),
-                tagMap: tagMap,
                 locale: locale,
                 expanded: _showAllMonth,
                 onToggle: () =>
@@ -176,12 +167,14 @@ class _WanderPageState extends State<WanderPage> {
   }
 
   /// 周期内的活跃思绪（[start, end)），最近在前
-  List<ThoughtEntry> _inRange(
-      List<ThoughtEntry> all, DateTime start, DateTime end) {
-    final startDay = AppDatabase.formatDay(start);
-    final endDay = AppDatabase.formatDay(end);
+  List<EntryRef> _inRange(
+      List<EntryRef> all, DateTime start, DateTime end) {
+    final startDay = formatDay(start);
+    final endDay = formatDay(end);
     return all
-        .where((e) => e.day.compareTo(startDay) >= 0 && e.day.compareTo(endDay) < 0)
+        .where((e) =>
+            e.entry.day.compareTo(startDay) >= 0 &&
+            e.entry.day.compareTo(endDay) < 0)
         .toList(growable: false);
   }
 
@@ -192,8 +185,7 @@ class _WanderPageState extends State<WanderPage> {
     required IconData icon,
     required String title,
     required String periodLabel,
-    required List<ThoughtEntry> entries,
-    required Map<int, List<TagWithCategory>> tagMap,
+    required List<EntryRef> entries,
     required String locale,
     required bool expanded,
     required VoidCallback onToggle,
@@ -204,22 +196,22 @@ class _WanderPageState extends State<WanderPage> {
     // 小结统计：条数、字数、活跃天数、心情分布、普通标签
     final activeDays = <String>{};
     var words = 0;
-    final byMood = <int, int>{};
-    final moodById = <int, Tag>{};
+    final byMood = <String, int>{};
+    final moodById = <String, Tag>{};
     final tagCounts = <String, int>{};
     for (final e in entries) {
-      activeDays.add(e.day);
-      words += countWords(e.content);
-      for (final t in tagMap[e.id] ?? const <TagWithCategory>[]) {
+      activeDays.add(e.entry.day);
+      words += countWords(e.entry.content);
+      for (final t in e.tags) {
         if (t.isBuiltin) {
-          byMood[t.tag.id] = (byMood[t.tag.id] ?? 0) + 1;
-          moodById[t.tag.id] = t.tag;
+          byMood[t.tag.name] = (byMood[t.tag.name] ?? 0) + 1;
+          moodById[t.tag.name] = t.tag;
         } else if (t.isNormal) {
           tagCounts[t.tag.name] = (tagCounts[t.tag.name] ?? 0) + 1;
         }
       }
     }
-    final moodIds = byMood.keys.toList()
+    final moodNames = byMood.keys.toList()
       ..sort((a, b) => byMood[b]!.compareTo(byMood[a]!));
     final topTags = tagCounts.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
@@ -261,15 +253,15 @@ class _WanderPageState extends State<WanderPage> {
                 .bodySmall
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
-          if (moodIds.isNotEmpty || topTags.isNotEmpty) ...[
+          if (moodNames.isNotEmpty || topTags.isNotEmpty) ...[
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final id in moodIds.take(5))
-                  _recapChip(context, '${moodById[id]!.name} ${byMood[id]}',
-                      moodById[id]!.uiColor),
+                for (final name in moodNames.take(5))
+                  _recapChip(context, '$name ${byMood[name]}',
+                      moodById[name]!.uiColor),
                 for (final t in topTags.take(6))
                   _recapChip(context, '#${t.key} ${t.value}', null),
               ],
@@ -278,7 +270,8 @@ class _WanderPageState extends State<WanderPage> {
           const SizedBox(height: 8),
           for (final e in visible)
             EntryCard(
-              entry: e,
+              ref: e,
+              showSpace: true,
               onTap: () => showEntryEditor(context, existing: e),
               onLongPress: () => showEntryActions(context, e),
             ),
@@ -322,13 +315,13 @@ class _WanderPageState extends State<WanderPage> {
   }
 
   Widget _onThisDaySection(
-      BuildContext context, List<ThoughtEntry> entries, String locale) {
+      BuildContext context, List<EntryRef> entries, String locale) {
     final l = AppLocalizations.of(context)!;
     final now = DateTime.now();
     // 按年份分组（最近的年份在前）
-    final byYear = <int, List<ThoughtEntry>>{};
+    final byYear = <int, List<EntryRef>>{};
     for (final e in entries) {
-      byYear.putIfAbsent(e.year, () => []).add(e);
+      byYear.putIfAbsent(e.entry.year, () => []).add(e);
     }
     final years = byYear.keys.toList()..sort((a, b) => b.compareTo(a));
     final visibleYears = _showAllOnThisDay ? years : years.take(2).toList();
@@ -370,7 +363,8 @@ class _WanderPageState extends State<WanderPage> {
             ),
             ...byYear[year]!.map(
               (e) => EntryCard(
-                entry: e,
+                ref: e,
+                showSpace: true,
                 onTap: () => showEntryEditor(context, existing: e),
                 onLongPress: () => showEntryActions(context, e),
               ),
@@ -386,7 +380,7 @@ class _WanderPageState extends State<WanderPage> {
   }
 
   Widget _randomSection(
-      BuildContext context, List<ThoughtEntry> entries, String locale) {
+      BuildContext context, List<EntryRef> entries, String locale) {
     final l = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,7 +389,8 @@ class _WanderPageState extends State<WanderPage> {
           children: [
             Icon(Icons.explore, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
-            Text(l.randomHeader, style: Theme.of(context).textTheme.titleMedium),
+            Text(l.randomHeader,
+                style: Theme.of(context).textTheme.titleMedium),
           ],
         ),
         const SizedBox(height: 12),
@@ -407,11 +402,12 @@ class _WanderPageState extends State<WanderPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  DateFormat.yMMMd(locale).format(e.dayDate),
+                  DateFormat.yMMMd(locale).format(e.entry.dayDate),
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
                 EntryCard(
-                  entry: e,
+                  ref: e,
+                  showSpace: true,
                   onTap: () => showEntryEditor(context, existing: e),
                   onLongPress: () => showEntryActions(context, e),
                 ),

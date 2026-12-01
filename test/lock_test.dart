@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:roost/data/app_database.dart';
+import 'package:roost/data/thoughts_db.dart';
 import 'package:roost/settings/app_settings.dart';
 import 'package:roost/settings/lock_session.dart';
 import 'package:roost/ui/lock_widgets.dart';
@@ -72,7 +72,7 @@ void main() {
     final session = LockSession.instance;
     session.reset();
 
-    final lockedEntry = const ThoughtEntry(
+    const lockedEntry = ThoughtEntry(
       id: 1,
       content: '私密',
       day: '2026-09-20',
@@ -81,7 +81,7 @@ void main() {
       locked: true,
       starred: false,
     );
-    final publicEntry = const ThoughtEntry(
+    const publicEntry = ThoughtEntry(
       id: 2,
       content: '公开',
       day: '2026-09-20',
@@ -90,32 +90,17 @@ void main() {
       locked: false,
       starred: false,
     );
-    const event = CalendarEvent(
-      id: 1,
-      typeId: 1,
-      title: '私密内容',
-      startDate: '2026-09-20',
-      annual: false,
-      count: 1,
-      thoughtId: 1,
-    );
 
     // 未配置锁：一律不遮罩
     expect(isEntryMasked(lockedEntry), isFalse);
-    expect(isEventTitleMasked(event, const {1}), isFalse);
 
     await s.setLockSecret(LockMethod.pin, '1234');
     session.reset();
     expect(isEntryMasked(lockedEntry), isTrue);
     expect(isEntryMasked(publicEntry), isFalse);
-    expect(isEventTitleMasked(event, const {1}), isTrue);
-    expect(isEventTitleMasked(event, const {}), isFalse);
-    expect(eventDisplayTitle(event, '类型', const {1}), '类型');
-    expect(eventDisplayTitle(event, '类型', const {}), '私密内容');
 
     session.unlock();
     expect(isEntryMasked(lockedEntry), isFalse);
-    expect(isEventTitleMasked(event, const {1}), isFalse);
 
     await s.clearLock();
     session.reset();

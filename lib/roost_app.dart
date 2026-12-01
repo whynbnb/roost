@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'data/data_io.dart';
 import 'data/database_provider.dart';
 import 'l10n/app_localizations.dart';
 import 'pages/calendar_page.dart';
@@ -106,7 +105,9 @@ class ResponsiveShell extends StatefulWidget {
 }
 
 class _ResponsiveShellState extends State<ResponsiveShell> {
-  int _index = 0;
+  // 切换空间会以 epoch 重建整棵树；记住当前 tab，避免跳回首页
+  static int _lastIndex = 0;
+  int _index = _lastIndex;
 
   static const _pages = [
     HomePage(),
@@ -146,7 +147,10 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: NavigationRail(
                   selectedIndex: _index,
-                  onDestinationSelected: (i) => setState(() => _index = i),
+                  onDestinationSelected: (i) => setState(() {
+                    _index = i;
+                    _lastIndex = i;
+                  }),
                   labelType: NavigationRailLabelType.all,
                   leading: Padding(
                     padding: const EdgeInsets.only(bottom: 16),
@@ -174,7 +178,7 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
                    // 左下角：当前保险库快速切换（底部留出呼吸边距）
                    trailing: const Padding(
                      padding: EdgeInsets.only(bottom: 12),
-                     child: VaultSwitchButton.rail(),
+                     child: SpaceSwitchButton.rail(),
                    ),
                    trailingAtBottom: true,
                  ),
@@ -187,8 +191,10 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
           ? null
           : NavigationBar(
               selectedIndex: mobileIndex >= 0 ? mobileIndex : 0,
-              onDestinationSelected: (i) =>
-                  setState(() => _index = mobileTabs[i]),
+              onDestinationSelected: (i) => setState(() {
+                _index = mobileTabs[i];
+                _lastIndex = mobileTabs[i];
+              }),
               destinations: [
                 for (final i in mobileTabs)
                   NavigationDestination(
@@ -247,21 +253,14 @@ class _CorruptedDataView extends StatelessWidget {
       ),
     );
     if (second != true) return;
-    // 依次尝试：SQL 清空 → 换新库实例 → 删除库文件重建
+    // 清空全部空间与日历业务数据，然后恢复内置心情
     try {
-      await appDb.resetAllData();
+      await DataStore.instance.resetAllData();
     } catch (_) {
-      await DataStore.instance.reopen();
       try {
-        await appDb.resetAllData();
-      } catch (_) {
-        try {
-          await deleteDataFiles(
-            DataStore.instance.currentVault?.file ?? 'roost',
-          );
-        } catch (_) {}
-        await DataStore.instance.reopen();
-      }
+        await DataStore.instance.closeAll();
+        await DataStore.instance.resetAllData();
+      } catch (_) {}
     }
     DataStore.instance.setCorrupted(false);
   }

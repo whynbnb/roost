@@ -6,9 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 
 import '../data/attachment_io.dart';
-import '../data/app_database.dart';
-import '../data/database_provider.dart';
-import '../data/thoughts_table.dart';
+import '../data/spaces.dart';
+import '../data/thoughts_db.dart';
 import '../l10n/app_localizations.dart';
 
 /// 单个附件大小上限（20 MB）
@@ -59,9 +58,9 @@ class AttachmentAudioHost extends ChangeNotifier {
 
   bool get playing => _state == PlayerState.playing;
 
-  /// 播放/暂停已入库附件
-  Future<void> toggleAttachment(Attachment a) =>
-      _toggle('att-${a.id}', () => appDb.attachmentData(a.id), a.mime);
+  /// 播放/暂停已入库附件（所属空间库显式传入）
+  Future<void> toggleAttachment(ThoughtsDb db, Attachment a) =>
+      _toggle('att-${a.id}', () => db.attachmentData(a.id), a.mime);
 
   /// 播放/暂停尚未入库的音频（编辑器预览）
   Future<void> toggleBytes(String key, Uint8List bytes, String mime) =>
@@ -133,7 +132,7 @@ class AttachmentStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<Attachment>>(
-      stream: appDb.watchAttachmentsFor(thoughtId),
+      stream: SpaceScope.of(context).db.watchAttachmentsFor(thoughtId),
       builder: (context, snap) {
         final atts = snap.data;
         if (atts == null || atts.isEmpty) return const SizedBox.shrink();
@@ -196,9 +195,20 @@ class _AttachmentImageThumbState extends State<AttachmentImageThumb> {
     _load();
   }
 
+  bool _depsLoaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_depsLoaded) {
+      _depsLoaded = true;
+      _load();
+    }
+  }
+
   void _load() {
     _loadedId = widget.attachment.id;
-    appDb.attachmentData(widget.attachment.id).then((bytes) {
+    SpaceScope.of(context).db.attachmentData(widget.attachment.id).then((bytes) {
       if (mounted && _loadedId == widget.attachment.id) {
         setState(() => _bytes = bytes);
       }
@@ -355,7 +365,8 @@ class AudioChip extends StatelessWidget {
               else
                 InkWell(
                   customBorder: const CircleBorder(),
-                  onTap: () => host.toggleAttachment(attachment),
+                  onTap: () => host.toggleAttachment(
+                      SpaceScope.of(context).db, attachment),
                   child: Padding(
                     padding: const EdgeInsets.all(3),
                     child: Icon(
@@ -493,8 +504,10 @@ Future<void> showImageViewer(
   BuildContext context,
   List<ImageViewerItem> items, {
   int initialIndex = 0,
+  ThoughtsDb? db,
 }) async {
   if (items.isEmpty) return;
+  final spaceDb = db ?? SpaceScope.maybeOf(context)?.db;
   final controller = PageController(
     initialPage: initialIndex.clamp(0, items.length - 1),
   );
@@ -508,7 +521,10 @@ Future<void> showImageViewer(
             children: [
               PageView(
                 controller: controller,
-                children: [for (final item in items) _ViewerPage(item: item)],
+                children: [
+                  for (final item in items)
+                    _ViewerPage(item: item, db: spaceDb),
+                ],
               ),
               Positioned(
                 top: 8,
@@ -584,9 +600,10 @@ Future<void> showAttachmentImages(
 }
 
 class _ViewerPage extends StatefulWidget {
-  const _ViewerPage({required this.item});
+  const _ViewerPage({required this.item, this.db});
 
   final ImageViewerItem item;
+  final ThoughtsDb? db;
 
   @override
   State<_ViewerPage> createState() => _ViewerPageState();
@@ -602,7 +619,7 @@ class _ViewerPageState extends State<_ViewerPage> {
     if (direct != null) {
       _bytes = direct;
     } else {
-      appDb.attachmentData(widget.item.attachmentId!).then((bytes) {
+      widget.db?.attachmentData(widget.item.attachmentId!).then((bytes) {
         if (mounted) setState(() => _bytes = bytes);
       });
     }

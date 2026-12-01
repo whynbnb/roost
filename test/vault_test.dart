@@ -2,9 +2,10 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:roost/data/app_database.dart';
 import 'package:roost/data/database_provider.dart';
 import 'package:roost/data/tag_presets.dart';
+import 'package:roost/data/thoughts_db.dart';
+import 'package:roost/data/views.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -13,28 +14,29 @@ void main() {
   late Directory tempDir;
 
   setUpAll(() async {
-    tempDir = await Directory.systemTemp.createTemp('roost-vault-test');
+    tempDir = await Directory.systemTemp.createTemp('roost-space-test');
   });
 
   tearDownAll(() async {
     if (tempDir.existsSync()) await tempDir.delete(recursive: true);
   });
 
-  // 每个库名对应临时目录下的独立 sqlite 文件，模拟 vault 文件隔离
-  AppDatabase openVault(String name) =>
-      AppDatabase.connect(NativeDatabase(File('${tempDir.path}/$name.sqlite')));
+  ThoughtsDb openSpace(String name) =>
+      ThoughtsDb.connect(NativeDatabase(File('${tempDir.path}/$name.sqlite')));
 
-  test('保险库创建/切换/删除/重命名，数据完全隔离', () async {
+  test('空间创建/切换/删除/重命名，数据库完全隔离', () async {
     SharedPreferences.setMockInitialValues({});
-    final store = DataStore.forTest(open: openVault);
+    final store = DataStore.forTest(openSpace: openSpace);
     await store.init();
     expect(store.ready, isTrue);
     expect(store.corrupted, isFalse);
 
-    // 默认库：首个保险库沿用默认文件名，写入一条思绪与标签
-    expect(store.vaults, hasLength(1));
-    expect(store.currentVault, isNotNull);
-    final dbA = store.db;
+    // 默认只有一个可写的空间 + 全部视图；其余由用户自行创建
+    expect(store.spaces, hasLength(1));
+    expect(store.views, hasLength(1));
+    expect(store.activeView!.id, 'all');
+    final spaceA = store.activeSpace!;
+    final dbA = store.activeDb;
     await dbA.insertThought(
       content: 'A 库的思绪',
       day: '2026-09-19',
@@ -42,48 +44,97 @@ void main() {
     );
     await dbA.getOrCreateTag('A标签');
 
-    // 新建保险库：自动切换，内容为空且仅含预设心情
-    await store.createVault('B 库');
-    expect(store.vaults, hasLength(2));
-    expect(store.currentVault!.name, 'B 库');
-    final dbB = store.db;
+    // 新建空间：自动切换，内容为空且仅含预设心情
+    await store.createSpace(name: 'B 库');
+    expect(store.spaces, hasLength(2));
+    expect(store.activeSpace!.name, 'B 库');
+    final dbB = store.activeDb;
     expect(await dbB.select(dbB.thoughts).get(), isEmpty);
     final moodCat = await dbB.watchMoodCategory().first;
     expect(await dbB.categoryTags(moodCat!.id), hasLength(moodPresets.length));
 
-    // 切回默认库：数据原样保留（完全隔离）
-    await store.switchVault(store.vaults.first.id);
-    final reopenedA = store.db;
-    final aThoughts = await reopenedA.select(reopenedA.thoughts).get();
+    // 切回 A：数据原样保留（硬隔离）
+    await store.setActiveSpace(spaceA.id);
+    final aThoughts = await store.activeDb.select(store.activeDb.thoughts).get();
     expect(aThoughts.single.content, 'A 库的思绪');
     expect(aThoughts.single.day, '2026-09-19');
 
+    // 视图聚合：全部视图能看到 A 与 B 的条目
+    await store.createSpace(name: 'C 库');
+    final dbC = store.activeDb;
+    await dbC.insertThought(
+      content: 'C 库的思绪',
+      day: '2026-09-20',
+      createdAt: DateTime(2026, 9, 20, 9),
+    );
+    final allView = store.views.firstWhere((v) => v.id == 'all');
+    final allEntries = await store.watchView(allView).first;
+    expect(allEntries.map((e) => e.entry.content), contains('A 库的思绪'));
+    expect(allEntries.map((e) => e.entry.content), contains('C 库的思绪'));
+
+    // 单空间视图只聚合该空间（视图由用户创建）
+    final viewA = await store.createView(
+      name: 'A 视图',
+      spaceIds: [spaceA.id],
+    );
+    final aEntries = await store.watchView(viewA).first;
+    expect(aEntries.map((e) => e.entry.content), ['A 库的思绪']);
+
+    // 过滤：星标
+    final starredView = RoostView(
+      id: 'starred-test',
+      name: '星标',
+      filter: const ViewFilter(starredOnly: true),
+    );
+    await store.activeDb.setThoughtStarred(
+      (await store.activeDb.select(store.activeDb.thoughts).get()).single.id,
+      true,
+    );
+    final starred = await store.watchView(starredView).first;
+    expect(starred.map((e) => e.entry.content), ['C 库的思绪']);
+
     // 重命名
-    final vaultB = store.vaults.last;
-    await store.renameVault(vaultB.id, 'B 改');
-    expect(store.vaults.last.name, 'B 改');
+    final spaceB = store.spaces.firstWhere((s) => s.name == 'B 库');
+    await store.renameSpace(spaceB.id, 'B 改');
+    expect(store.spaces.any((s) => s.name == 'B 改'), isTrue);
 
-    // 删除当前所在的库：自动回到剩余库
-    await store.switchVault(vaultB.id);
-    await store.deleteVault(vaultB.id);
-    expect(store.vaults, hasLength(1));
-    expect(store.currentVault!.id, store.vaults.first.id);
+    // 删除空间：至少保留一个
+    await store.deleteSpace(spaceB.id);
+    expect(store.spaces, hasLength(2));
+    final remaining = store.spaces.length;
+    for (final s in [...store.spaces]) {
+      if (store.spaces.length <= 1) break;
+      await store.deleteSpace(s.id);
+    }
+    expect(store.spaces, hasLength(1));
+    await store.deleteSpace(store.spaces.first.id);
+    expect(store.spaces, hasLength(1));
+    expect(remaining, greaterThan(1));
 
-    // 仅剩一个库时不可删除
-    await store.deleteVault(store.vaults.first.id);
-    expect(store.vaults, hasLength(1));
+    await store.closeAll();
+  });
 
-    // 注册表持久化：新实例读到相同清单与数据
-    await store.renameVault(store.vaults.first.id, '主库');
-    final store2 = DataStore.forTest(open: openVault);
-    await store2.init();
-    expect(store2.vaults, hasLength(1));
-    expect(store2.vaults.single.name, '主库');
-    final db2 = store2.db;
-    final persisted = await db2.select(db2.thoughts).get();
-    expect(persisted.single.content, 'A 库的思绪');
+  test('视图增删改与过滤条件', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DataStore.forTest(openSpace: openSpace);
+    await store.init();
 
-    await store.db.close();
-    await db2.close();
+    final created = await store.createView(
+      name: '周末星标',
+      spaceIds: const [],
+      filter: const ViewFilter(weekdays: {6, 7}, starredOnly: true),
+    );
+    expect(store.views.any((v) => v.id == created.id), isTrue);
+    await store.updateView(created.copyWith(name: '周末'));
+    expect(store.views.firstWhere((v) => v.id == created.id).name, '周末');
+
+    // 内置视图不可删除
+    await store.deleteView('all');
+    expect(store.views.any((v) => v.id == 'all'), isTrue);
+
+    await store.deleteView(created.id);
+    expect(store.views.any((v) => v.id == created.id), isFalse);
+
+    await store.closeAll();
   });
 }

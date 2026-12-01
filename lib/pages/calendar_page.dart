@@ -3,14 +3,15 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../data/app_database.dart';
 import '../data/database_provider.dart';
+import '../data/thoughts_db.dart';
+import '../data/dates.dart';
+import '../data/views.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/app_settings.dart';
 import '../settings/lock_session.dart';
 import '../ui/entry_widgets.dart';
 import '../ui/heatmap.dart';
-import '../ui/lock_widgets.dart';
 import '../ui/mood.dart';
 import '../ui/vault_switcher.dart';
 import 'calendar_manage_page.dart';
@@ -28,7 +29,7 @@ class _CalendarPageState extends State<CalendarPage> {
   int _year = DateTime.now().year;
   int _month = DateTime.now().month;
   // 默认选中今天，日历打开即显示当天记录（点按选中日可取消选择）
-  String? _selectedDay = AppDatabase.today();
+  String? _selectedDay = today();
 
   static const _topGutter = 20.0;
   static const _leftGutter = 20.0;
@@ -52,7 +53,7 @@ class _CalendarPageState extends State<CalendarPage> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: appBarVaultSwitcher(context),
+        leading: appBarSpaceSwitcher(context),
         title: Text(l.navCalendar),
         actions: [
           // 窄屏（手机）：洞察为独立页面，入口放在标题右侧
@@ -101,13 +102,13 @@ class _CalendarPageState extends State<CalendarPage> {
           const SizedBox(width: 4),
         ],
       ),
-      body: StreamBuilder<List<ThoughtEntry>>(
-        stream: appDb.watchAllEntries(),
+      body: StreamBuilder<List<EntryRef>>(
+        stream: DataStore.instance.watchActiveEntries(),
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          final entries = snap.data ?? const <ThoughtEntry>[];
+          final entries = snap.data ?? const <EntryRef>[];
           return StreamBuilder<List<EventType>>(
             stream: appDb.watchEventTypes(),
             builder: (context, typeSnap) {
@@ -127,7 +128,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       // 事件按年展开：day → 事件；并汇总状态角标与彩点
                       final eventsByDay = <String, List<CalendarEvent>>{};
                       for (final e in evSnap.data ?? const <CalendarEvent>[]) {
-                        for (final d in AppDatabase.eventDaysInYear(e, _year)) {
+                        for (final d in ThoughtsDb.eventDaysInYear(e, _year)) {
                           eventsByDay.putIfAbsent(d, () => []).add(e);
                         }
                       }
@@ -161,7 +162,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       }
                   final counts = <String, int>{};
                   for (final e in entries) {
-                    counts[e.day] = (counts[e.day] ?? 0) + 1;
+                    counts[e.entry.day] = (counts[e.entry.day] ?? 0) + 1;
                   }
                   final streak = _computeStreak(counts);
                   final longest = _longestStreakInYear(counts);
@@ -170,7 +171,9 @@ class _CalendarPageState extends State<CalendarPage> {
                       .fold(0, (sum, d) => sum + counts[d]!);
                   final selectedEntries = _selectedDay == null
                       ? null
-                      : entries.where((e) => e.day == _selectedDay).toList();
+                      : entries
+                          .where((e) => e.entry.day == _selectedDay)
+                          .toList();
                   final counterTypes = (typeSnap.data ?? const <EventType>[])
                       .where((t) => t.counter)
                       .toList();
@@ -190,26 +193,12 @@ class _CalendarPageState extends State<CalendarPage> {
                       : (eventsByDay[_selectedDay!] ?? const <CalendarEvent>[])
                           .where((e) => !(typeById[e.typeId]?.counter ?? false))
                           .toList();
-                  // 私密思绪 id：事件标题遮罩（关联私密思绪的事件标题即其内容）
-                  return StreamBuilder<Set<int>>(
-                    stream: appDb.watchLockedThoughtIds(),
-                    builder: (context, lockSnap) {
-                    final lockedIds = lockSnap.data ?? const <int>{};
-                    return StreamBuilder<List<ThoughtEntry>>(
-                    stream: appDb.watchAnnualEvents(),
-                    builder: (context, thSnap) {
-                      // MM-DD → 特殊日子思绪
-                      final eventsByMd = <String, List<ThoughtEntry>>{};
-                      for (final e in thSnap.data ?? const <ThoughtEntry>[]) {
-                        eventsByMd.putIfAbsent(
-                            e.annualDate!, () => []).add(e);
-                      }
-                      final dayThoughts = _selectedDay == null
-                          ? const <ThoughtEntry>[]
-                          : (eventsByMd[_selectedDay!.substring(5)] ??
-                              const <ThoughtEntry>[]);
-
-                      return Center(
+                  // 每年循环的事件已包含在 eventsByDay 中
+                  final annualMds = <String>{
+                    for (final e in evSnap.data ?? const <CalendarEvent>[])
+                      if (e.annual) e.startDate.substring(5),
+                  };
+                  return Center(
                         child: SizedBox(
                           width: 900,
                           child: ListView(
@@ -243,9 +232,9 @@ class _CalendarPageState extends State<CalendarPage> {
                               ),
                               const SizedBox(height: 12),
                               narrow
-                                  ? _monthCard(context, counts, eventsByMd,
+                                  ? _monthCard(context, counts, annualMds,
                                       badgesByDay, dotsByDay, locale)
-                                  : _heatmap(context, counts, eventsByMd,
+                                  : _heatmap(context, counts, annualMds,
                                       badgesByDay, dotsByDay, locale),
                               const SizedBox(height: 24),
                               if (_selectedDay != null) ...[
@@ -376,60 +365,8 @@ class _CalendarPageState extends State<CalendarPage> {
                                            typeById[e.typeId],
                                            e.statusId == null
                                                ? null
-                                               : statusById[e.statusId],
-                                           lockedIds),
+                                               : statusById[e.statusId]),
                                      ),
-                                  const SizedBox(height: 12),
-                                ],
-                                // 当日特殊日子（每年循环的思绪）
-                                if (dayThoughts.isNotEmpty) ...[
-                                  Text(
-                                    l.specialDaysTitle,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelLarge
-                                        ?.copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .tertiary),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  for (final t in dayThoughts)
-                                    ListenableBuilder(
-                                      listenable: LockSession.instance,
-                                      builder: (context, _) => Card(
-                                        child: ListTile(
-                                          leading: Icon(
-                                              Icons.celebration_outlined,
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .tertiary),
-                                          title: isEntryMasked(t)
-                                              ? Text(
-                                                  l.lockedBadge,
-                                                  style: TextStyle(
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .onSurfaceVariant,
-                                                    fontStyle:
-                                                        FontStyle.italic,
-                                                  ),
-                                                )
-                                              : Text(t.content),
-                                          onTap: () => openEntryGuarded(
-                                              context,
-                                              t,
-                                              () => showEntryEditor(
-                                                  context, existing: t)),
-                                          trailing: IconButton(
-                                            icon: const Icon(
-                                                Icons.delete_outline),
-                                            onPressed: () =>
-                                                trashEntry(context, t),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
                                   const SizedBox(height: 12),
                                 ],
                                 if (selectedEntries!.isEmpty)
@@ -437,7 +374,8 @@ class _CalendarPageState extends State<CalendarPage> {
                                 else
                                   ...selectedEntries.map(
                                     (e) => EntryCard(
-                                      entry: e,
+                                      ref: e,
+                                      showSpace: true,
                                       onTap: () => showEntryEditor(
                                           context,
                                           existing: e),
@@ -449,12 +387,8 @@ class _CalendarPageState extends State<CalendarPage> {
                             ],
                           ),
                         ),
-                       );
-                     },
-                   );
-                   },
-                 );
-                     }, // events builder
+                      );
+                    }, // events builder
                    );   // StreamBuilder(events)
                   },    // statuses builder
                 );      // StreamBuilder(statuses)
@@ -472,13 +406,12 @@ class _CalendarPageState extends State<CalendarPage> {
     CalendarEvent e,
     EventType? type,
     EventStatus? status,
-    Set<int> lockedThoughtIds,
   ) {
     if (type == null) return const SizedBox.shrink();
     final l = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final color = Color(type.color);
-    final title = eventDisplayTitle(e, type.name, lockedThoughtIds);
+    final title = e.title ?? type.name;
     final range = e.endDate == null
         ? null
         : '${DateFormat.MMMd(locale).format(DateTime.parse(e.startDate))} ~ ${DateFormat.MMMd(locale).format(DateTime.parse(e.endDate!))}';
@@ -554,7 +487,7 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget _monthCard(
     BuildContext context,
     Map<String, int> counts,
-    Map<String, List<ThoughtEntry>> eventsByMd,
+    Set<String> annualMds,
     Map<String, EventStatus> badgesByDay,
     Map<String, List<Color>> dotsByDay,
     String locale,
@@ -565,18 +498,18 @@ class _CalendarPageState extends State<CalendarPage> {
     final first = DateTime(_year, _month, 1);
     final daysInMonth = DateTime(_year, _month + 1, 1).difference(first).inDays;
     final leading = _rowIndex(first.weekday);
-    final today = AppDatabase.today();
+    final todayStr = today();
 
     Widget dayCell(DateTime date) {
-      final dayStr = AppDatabase.formatDay(date);
+      final dayStr = formatDay(date);
       final count = counts[dayStr] ?? 0;
       final level = heatLevel(count);
       final isSelected = _selectedDay == dayStr;
-      final isToday = dayStr == today;
+      final isToday = dayStr == todayStr;
       final color = _heatColor(context, level, date.isAfter(DateTime.now()));
       final badge = badgesByDay[dayStr];
       final isWeekend = date.weekday >= DateTime.saturday;
-      final hasEvent = eventsByMd.containsKey(dayStr.substring(5));
+      final hasEvent = annualMds.contains(dayStr.substring(5));
       final dots = dotsByDay[dayStr] ?? const <Color>[];
 
       Border? border;
@@ -788,11 +721,11 @@ class _CalendarPageState extends State<CalendarPage> {
   /// 宽屏：GitHub 年度热力图。格子尺寸按视口宽度自适应缩放，
   /// 保证整年（含 12 月）完整显示、无需滚动。
   Widget _heatmap(BuildContext context, Map<String, int> counts,
-      Map<String, List<ThoughtEntry>> eventsByMd,
+      Set<String> annualMds,
       Map<String, EventStatus> badgesByDay, Map<String, List<Color>> dotsByDay,
       String locale) {
     final now = DateTime.now();
-    final today = AppDatabase.today();
+    final todayStr = today();
     final weeks = _buildWeeks();
 
     return Card(
@@ -848,18 +781,18 @@ class _CalendarPageState extends State<CalendarPage> {
                       _cell(
                         context,
                         date: date,
-                        count: counts[AppDatabase.formatDay(date)] ?? 0,
+                        count: counts[formatDay(date)] ?? 0,
                         isFuture: date.isAfter(now),
-                        isToday: AppDatabase.formatDay(date) == today,
+                        isToday: formatDay(date) == todayStr,
                         // 状态角标日（法定假日/调休补班等）上彩色点；
                         // 周末默认休不上点，靠列位置已可辨识
                         badge:
-                            badgesByDay[AppDatabase.formatDay(date)],
-                        dotColor: (dotsByDay[AppDatabase.formatDay(date)] ??
+                            badgesByDay[formatDay(date)],
+                        dotColor: (dotsByDay[formatDay(date)] ??
                                 const <Color>[])
                             .firstOrNull,
-                        hasEvent: eventsByMd
-                            .containsKey(AppDatabase.formatDay(date).substring(5)),
+                        hasEvent: annualMds
+                            .contains(formatDay(date).substring(5)),
                         locale: locale,
                         cellSize: cell,
                         left: _leftGutter + w * pitch,
@@ -923,7 +856,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }) {
     final scheme = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
-    final dayStr = AppDatabase.formatDay(date);
+    final dayStr = formatDay(date);
     final isSelected = _selectedDay == dayStr;
     final level = heatLevel(count);
     final color = _heatColor(context, level, isFuture);
@@ -1033,10 +966,10 @@ class _CalendarPageState extends State<CalendarPage> {
     var streak = 0;
     var d = DateTime.now();
     // 今天没写不影响连击
-    if (counts[AppDatabase.formatDay(d)] == null) {
+    if (counts[formatDay(d)] == null) {
       d = d.subtract(const Duration(days: 1));
     }
-    while (counts[AppDatabase.formatDay(d)] != null) {
+    while (counts[formatDay(d)] != null) {
       streak++;
       d = d.subtract(const Duration(days: 1));
     }

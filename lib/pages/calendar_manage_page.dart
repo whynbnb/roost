@@ -2,13 +2,11 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../data/app_database.dart';
 import '../data/database_provider.dart';
+import '../data/thoughts_db.dart';
+import '../data/dates.dart';
 import '../data/tag_presets.dart';
-import '../data/thoughts_table.dart';
 import '../l10n/app_localizations.dart';
-import '../settings/lock_session.dart';
-import '../ui/lock_widgets.dart';
 
 /// 创建种类：创建前先选中，字段随种类显隐。
 /// 节假日为单一类型（内置 放假/补班 两个状态）；生日下的事件默认每年循环；
@@ -472,21 +470,11 @@ class CalendarManagePage extends StatelessWidget {
     CalendarEvent? existing,
     String? initialDate,
   }) async {
-    // 事件标题可能即所关联思绪的内容：关联私密思绪时编辑前需先解锁
-    final linkedThoughtId = existing?.thoughtId;
-    if (linkedThoughtId != null) {
-      final lockedIds = await appDb.watchLockedThoughtIds().first;
-      if (!context.mounted) return;
-      if (lockedIds.contains(linkedThoughtId)) {
-        final ok = await showLockVerify(context);
-        if (!ok || !context.mounted) return;
-      }
-    }
     final l = AppLocalizations.of(context)!;
     final title = TextEditingController(text: existing?.title ?? '');
     var start = DateTime.parse(existing?.startDate ??
         initialDate ??
-        AppDatabase.today());
+        today());
     DateTime? end = existing?.endDate == null
         ? null
         : DateTime.parse(existing!.endDate!);
@@ -606,14 +594,14 @@ class CalendarManagePage extends StatelessWidget {
     );
     if (ok != true || !context.mounted) return;
     final endDateStr = (end != null && !end!.isBefore(start))
-        ? AppDatabase.formatDay(end!)
+        ? formatDay(end!)
         : null;
     final titleText = title.text.trim().isEmpty ? null : title.text.trim();
     if (existing == null) {
       await appDb.insertEvent(
         typeId: type.id,
         title: titleText,
-        startDate: AppDatabase.formatDay(start),
+        startDate: formatDay(start),
         endDate: endDateStr,
         annual: annual,
         statusId: selStatus,
@@ -622,7 +610,7 @@ class CalendarManagePage extends StatelessWidget {
       await appDb.updateEvent(
         existing.id,
         title: titleText,
-        startDate: AppDatabase.formatDay(start),
+        startDate: formatDay(start),
         endDate: endDateStr,
         annual: annual,
         statusId: selStatus,
@@ -722,11 +710,7 @@ class CalendarManagePage extends StatelessWidget {
                     .putIfAbsent(s.typeId, () => [])
                     .add(s);
               }
-              return StreamBuilder<Set<int>>(
-                stream: appDb.watchLockedThoughtIds(),
-                builder: (context, lockSnap) {
-                final lockedIds = lockSnap.data ?? const <int>{};
-                return StreamBuilder<List<CalendarEvent>>(
+              return StreamBuilder<List<CalendarEvent>>(
                 stream: appDb.watchEvents(),
                 builder: (context, evSnap) {
                   final events = evSnap.data ?? const <CalendarEvent>[];
@@ -752,7 +736,7 @@ class CalendarManagePage extends StatelessWidget {
                           title: Text(l.addOne),
                           onTap: () => appDb.incrementCounter(
                             typeId: type.id,
-                            date: AppDatabase.today(),
+                            date: today(),
                           ),
                         ),
                         // 按日计次列表（新日期在前）
@@ -799,12 +783,7 @@ class CalendarManagePage extends StatelessWidget {
                         ListTile(
                           dense: true,
                           leading: typeIcon(type, size: 24),
-                          title: ListenableBuilder(
-                            listenable: LockSession.instance,
-                            builder: (context, _) => Text(
-                              eventDisplayTitle(e, type.name, lockedIds),
-                            ),
-                          ),
+                          title: Text(e.title ?? type.name),
                           subtitle: Text(
                             [
                               _eventRange(e, locale),
@@ -815,16 +794,6 @@ class CalendarManagePage extends StatelessWidget {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (e.thoughtId != null)
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.only(right: 4),
-                                  child: Icon(
-                                    Icons.link,
-                                    size: 16,
-                                    color: scheme.primary,
-                                  ),
-                                ),
                               if (e.annual)
                                 Padding(
                                   padding:
@@ -942,8 +911,6 @@ class CalendarManagePage extends StatelessWidget {
                   );
                 },
               );
-              },
-            );
             },
           );
         },

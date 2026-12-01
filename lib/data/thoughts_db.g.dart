@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'app_database.dart';
+part of 'thoughts_db.dart';
 
 // ignore_for_file: type=lint
 class $ThoughtsTable extends Thoughts
@@ -64,17 +64,6 @@ class $ThoughtsTable extends Thoughts
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _annualDateMeta = const VerificationMeta(
-    'annualDate',
-  );
-  @override
-  late final GeneratedColumn<String> annualDate = GeneratedColumn<String>(
-    'annual_date',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
   static const VerificationMeta _archivedAtMeta = const VerificationMeta(
     'archivedAt',
   );
@@ -132,7 +121,6 @@ class $ThoughtsTable extends Thoughts
     day,
     createdAt,
     updatedAt,
-    annualDate,
     archivedAt,
     deletedAt,
     locked,
@@ -184,12 +172,6 @@ class $ThoughtsTable extends Thoughts
       );
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
-    }
-    if (data.containsKey('annual_date')) {
-      context.handle(
-        _annualDateMeta,
-        annualDate.isAcceptableOrUnknown(data['annual_date']!, _annualDateMeta),
-      );
     }
     if (data.containsKey('archived_at')) {
       context.handle(
@@ -244,10 +226,6 @@ class $ThoughtsTable extends Thoughts
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
       )!,
-      annualDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}annual_date'],
-      ),
       archivedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}archived_at'],
@@ -279,7 +257,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
   final String day;
   final int createdAt;
   final int updatedAt;
-  final String? annualDate;
   final int? archivedAt;
   final int? deletedAt;
   final bool locked;
@@ -290,7 +267,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     required this.day,
     required this.createdAt,
     required this.updatedAt,
-    this.annualDate,
     this.archivedAt,
     this.deletedAt,
     required this.locked,
@@ -304,9 +280,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     map['day'] = Variable<String>(day);
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
-    if (!nullToAbsent || annualDate != null) {
-      map['annual_date'] = Variable<String>(annualDate);
-    }
     if (!nullToAbsent || archivedAt != null) {
       map['archived_at'] = Variable<int>(archivedAt);
     }
@@ -325,9 +298,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       day: Value(day),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
-      annualDate: annualDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(annualDate),
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
@@ -350,7 +320,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       day: serializer.fromJson<String>(json['day']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
-      annualDate: serializer.fromJson<String?>(json['annualDate']),
       archivedAt: serializer.fromJson<int?>(json['archivedAt']),
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
       locked: serializer.fromJson<bool>(json['locked']),
@@ -366,7 +335,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       'day': serializer.toJson<String>(day),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
-      'annualDate': serializer.toJson<String?>(annualDate),
       'archivedAt': serializer.toJson<int?>(archivedAt),
       'deletedAt': serializer.toJson<int?>(deletedAt),
       'locked': serializer.toJson<bool>(locked),
@@ -380,7 +348,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     String? day,
     int? createdAt,
     int? updatedAt,
-    Value<String?> annualDate = const Value.absent(),
     Value<int?> archivedAt = const Value.absent(),
     Value<int?> deletedAt = const Value.absent(),
     bool? locked,
@@ -391,7 +358,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     day: day ?? this.day,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
-    annualDate: annualDate.present ? annualDate.value : this.annualDate,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     locked: locked ?? this.locked,
@@ -404,9 +370,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       day: data.day.present ? data.day.value : this.day,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      annualDate: data.annualDate.present
-          ? data.annualDate.value
-          : this.annualDate,
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
@@ -424,7 +387,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
           ..write('day: $day, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('annualDate: $annualDate, ')
           ..write('archivedAt: $archivedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('locked: $locked, ')
@@ -440,7 +402,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     day,
     createdAt,
     updatedAt,
-    annualDate,
     archivedAt,
     deletedAt,
     locked,
@@ -455,7 +416,6 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
           other.day == this.day &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
-          other.annualDate == this.annualDate &&
           other.archivedAt == this.archivedAt &&
           other.deletedAt == this.deletedAt &&
           other.locked == this.locked &&
@@ -468,7 +428,6 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
   final Value<String> day;
   final Value<int> createdAt;
   final Value<int> updatedAt;
-  final Value<String?> annualDate;
   final Value<int?> archivedAt;
   final Value<int?> deletedAt;
   final Value<bool> locked;
@@ -479,7 +438,6 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     this.day = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
-    this.annualDate = const Value.absent(),
     this.archivedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.locked = const Value.absent(),
@@ -491,7 +449,6 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     required String day,
     required int createdAt,
     required int updatedAt,
-    this.annualDate = const Value.absent(),
     this.archivedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.locked = const Value.absent(),
@@ -506,7 +463,6 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     Expression<String>? day,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
-    Expression<String>? annualDate,
     Expression<int>? archivedAt,
     Expression<int>? deletedAt,
     Expression<bool>? locked,
@@ -518,7 +474,6 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
       if (day != null) 'day': day,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
-      if (annualDate != null) 'annual_date': annualDate,
       if (archivedAt != null) 'archived_at': archivedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (locked != null) 'locked': locked,
@@ -532,7 +487,6 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     Value<String>? day,
     Value<int>? createdAt,
     Value<int>? updatedAt,
-    Value<String?>? annualDate,
     Value<int?>? archivedAt,
     Value<int?>? deletedAt,
     Value<bool>? locked,
@@ -544,7 +498,6 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
       day: day ?? this.day,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      annualDate: annualDate ?? this.annualDate,
       archivedAt: archivedAt ?? this.archivedAt,
       deletedAt: deletedAt ?? this.deletedAt,
       locked: locked ?? this.locked,
@@ -570,9 +523,6 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
-    if (annualDate.present) {
-      map['annual_date'] = Variable<String>(annualDate.value);
-    }
     if (archivedAt.present) {
       map['archived_at'] = Variable<int>(archivedAt.value);
     }
@@ -596,7 +546,6 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
           ..write('day: $day, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('annualDate: $annualDate, ')
           ..write('archivedAt: $archivedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('locked: $locked, ')
@@ -4631,20 +4580,6 @@ class $CalendarEventsTable extends CalendarEvents
       'REFERENCES event_statuses (id) ON DELETE SET NULL',
     ),
   );
-  static const VerificationMeta _thoughtIdMeta = const VerificationMeta(
-    'thoughtId',
-  );
-  @override
-  late final GeneratedColumn<int> thoughtId = GeneratedColumn<int>(
-    'thought_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES thoughts (id) ON DELETE SET NULL',
-    ),
-  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4655,7 +4590,6 @@ class $CalendarEventsTable extends CalendarEvents
     annual,
     count,
     statusId,
-    thoughtId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4718,12 +4652,6 @@ class $CalendarEventsTable extends CalendarEvents
         statusId.isAcceptableOrUnknown(data['status_id']!, _statusIdMeta),
       );
     }
-    if (data.containsKey('thought_id')) {
-      context.handle(
-        _thoughtIdMeta,
-        thoughtId.isAcceptableOrUnknown(data['thought_id']!, _thoughtIdMeta),
-      );
-    }
     return context;
   }
 
@@ -4765,10 +4693,6 @@ class $CalendarEventsTable extends CalendarEvents
         DriftSqlType.int,
         data['${effectivePrefix}status_id'],
       ),
-      thoughtId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}thought_id'],
-      ),
     );
   }
 
@@ -4787,7 +4711,6 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
   final bool annual;
   final int count;
   final int? statusId;
-  final int? thoughtId;
   const CalendarEvent({
     required this.id,
     required this.typeId,
@@ -4797,7 +4720,6 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     required this.annual,
     required this.count,
     this.statusId,
-    this.thoughtId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4815,9 +4737,6 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     map['count'] = Variable<int>(count);
     if (!nullToAbsent || statusId != null) {
       map['status_id'] = Variable<int>(statusId);
-    }
-    if (!nullToAbsent || thoughtId != null) {
-      map['thought_id'] = Variable<int>(thoughtId);
     }
     return map;
   }
@@ -4838,9 +4757,6 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       statusId: statusId == null && nullToAbsent
           ? const Value.absent()
           : Value(statusId),
-      thoughtId: thoughtId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(thoughtId),
     );
   }
 
@@ -4858,7 +4774,6 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       annual: serializer.fromJson<bool>(json['annual']),
       count: serializer.fromJson<int>(json['count']),
       statusId: serializer.fromJson<int?>(json['statusId']),
-      thoughtId: serializer.fromJson<int?>(json['thoughtId']),
     );
   }
   @override
@@ -4873,7 +4788,6 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       'annual': serializer.toJson<bool>(annual),
       'count': serializer.toJson<int>(count),
       'statusId': serializer.toJson<int?>(statusId),
-      'thoughtId': serializer.toJson<int?>(thoughtId),
     };
   }
 
@@ -4886,7 +4800,6 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     bool? annual,
     int? count,
     Value<int?> statusId = const Value.absent(),
-    Value<int?> thoughtId = const Value.absent(),
   }) => CalendarEvent(
     id: id ?? this.id,
     typeId: typeId ?? this.typeId,
@@ -4896,7 +4809,6 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     annual: annual ?? this.annual,
     count: count ?? this.count,
     statusId: statusId.present ? statusId.value : this.statusId,
-    thoughtId: thoughtId.present ? thoughtId.value : this.thoughtId,
   );
   CalendarEvent copyWithCompanion(CalendarEventsCompanion data) {
     return CalendarEvent(
@@ -4908,7 +4820,6 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       annual: data.annual.present ? data.annual.value : this.annual,
       count: data.count.present ? data.count.value : this.count,
       statusId: data.statusId.present ? data.statusId.value : this.statusId,
-      thoughtId: data.thoughtId.present ? data.thoughtId.value : this.thoughtId,
     );
   }
 
@@ -4922,8 +4833,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           ..write('endDate: $endDate, ')
           ..write('annual: $annual, ')
           ..write('count: $count, ')
-          ..write('statusId: $statusId, ')
-          ..write('thoughtId: $thoughtId')
+          ..write('statusId: $statusId')
           ..write(')'))
         .toString();
   }
@@ -4938,7 +4848,6 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     annual,
     count,
     statusId,
-    thoughtId,
   );
   @override
   bool operator ==(Object other) =>
@@ -4951,8 +4860,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           other.endDate == this.endDate &&
           other.annual == this.annual &&
           other.count == this.count &&
-          other.statusId == this.statusId &&
-          other.thoughtId == this.thoughtId);
+          other.statusId == this.statusId);
 }
 
 class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
@@ -4964,7 +4872,6 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
   final Value<bool> annual;
   final Value<int> count;
   final Value<int?> statusId;
-  final Value<int?> thoughtId;
   const CalendarEventsCompanion({
     this.id = const Value.absent(),
     this.typeId = const Value.absent(),
@@ -4974,7 +4881,6 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.annual = const Value.absent(),
     this.count = const Value.absent(),
     this.statusId = const Value.absent(),
-    this.thoughtId = const Value.absent(),
   });
   CalendarEventsCompanion.insert({
     this.id = const Value.absent(),
@@ -4985,7 +4891,6 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.annual = const Value.absent(),
     this.count = const Value.absent(),
     this.statusId = const Value.absent(),
-    this.thoughtId = const Value.absent(),
   }) : typeId = Value(typeId),
        startDate = Value(startDate);
   static Insertable<CalendarEvent> custom({
@@ -4997,7 +4902,6 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Expression<bool>? annual,
     Expression<int>? count,
     Expression<int>? statusId,
-    Expression<int>? thoughtId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5008,7 +4912,6 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       if (annual != null) 'annual': annual,
       if (count != null) 'count': count,
       if (statusId != null) 'status_id': statusId,
-      if (thoughtId != null) 'thought_id': thoughtId,
     });
   }
 
@@ -5021,7 +4924,6 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Value<bool>? annual,
     Value<int>? count,
     Value<int?>? statusId,
-    Value<int?>? thoughtId,
   }) {
     return CalendarEventsCompanion(
       id: id ?? this.id,
@@ -5032,7 +4934,6 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       annual: annual ?? this.annual,
       count: count ?? this.count,
       statusId: statusId ?? this.statusId,
-      thoughtId: thoughtId ?? this.thoughtId,
     );
   }
 
@@ -5063,9 +4964,6 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     if (statusId.present) {
       map['status_id'] = Variable<int>(statusId.value);
     }
-    if (thoughtId.present) {
-      map['thought_id'] = Variable<int>(thoughtId.value);
-    }
     return map;
   }
 
@@ -5079,16 +4977,223 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
           ..write('endDate: $endDate, ')
           ..write('annual: $annual, ')
           ..write('count: $count, ')
-          ..write('statusId: $statusId, ')
-          ..write('thoughtId: $thoughtId')
+          ..write('statusId: $statusId')
           ..write(')'))
         .toString();
   }
 }
 
-abstract class _$AppDatabase extends GeneratedDatabase {
-  _$AppDatabase(QueryExecutor e) : super(e);
-  $AppDatabaseManager get managers => $AppDatabaseManager(this);
+class $CalendarSettingsTable extends CalendarSettings
+    with TableInfo<$CalendarSettingsTable, CalendarSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CalendarSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'calendar_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CalendarSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  CalendarSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CalendarSetting(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $CalendarSettingsTable createAlias(String alias) {
+    return $CalendarSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class CalendarSetting extends DataClass implements Insertable<CalendarSetting> {
+  final String key;
+  final String value;
+  const CalendarSetting({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  CalendarSettingsCompanion toCompanion(bool nullToAbsent) {
+    return CalendarSettingsCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory CalendarSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CalendarSetting(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  CalendarSetting copyWith({String? key, String? value}) =>
+      CalendarSetting(key: key ?? this.key, value: value ?? this.value);
+  CalendarSetting copyWithCompanion(CalendarSettingsCompanion data) {
+    return CalendarSetting(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarSetting(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CalendarSetting &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class CalendarSettingsCompanion extends UpdateCompanion<CalendarSetting> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const CalendarSettingsCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CalendarSettingsCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<CalendarSetting> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CalendarSettingsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return CalendarSettingsCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarSettingsCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+abstract class _$ThoughtsDb extends GeneratedDatabase {
+  _$ThoughtsDb(QueryExecutor e) : super(e);
+  $ThoughtsDbManager get managers => $ThoughtsDbManager(this);
   late final $ThoughtsTable thoughts = $ThoughtsTable(this);
   late final $EntryTemplatesTable entryTemplates = $EntryTemplatesTable(this);
   late final $TagCategoriesTable tagCategories = $TagCategoriesTable(this);
@@ -5105,6 +5210,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $EventTypesTable eventTypes = $EventTypesTable(this);
   late final $EventStatusesTable eventStatuses = $EventStatusesTable(this);
   late final $CalendarEventsTable calendarEvents = $CalendarEventsTable(this);
+  late final $CalendarSettingsTable calendarSettings = $CalendarSettingsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5123,6 +5231,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     eventTypes,
     eventStatuses,
     calendarEvents,
+    calendarSettings,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5210,13 +5319,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       ),
       result: [TableUpdate('calendar_events', kind: UpdateKind.update)],
     ),
-    WritePropagation(
-      on: TableUpdateQuery.onTableName(
-        'thoughts',
-        limitUpdateKind: UpdateKind.delete,
-      ),
-      result: [TableUpdate('calendar_events', kind: UpdateKind.update)],
-    ),
   ]);
 }
 
@@ -5227,7 +5329,6 @@ typedef $$ThoughtsTableCreateCompanionBuilder =
       required String day,
       required int createdAt,
       required int updatedAt,
-      Value<String?> annualDate,
       Value<int?> archivedAt,
       Value<int?> deletedAt,
       Value<bool> locked,
@@ -5240,7 +5341,6 @@ typedef $$ThoughtsTableUpdateCompanionBuilder =
       Value<String> day,
       Value<int> createdAt,
       Value<int> updatedAt,
-      Value<String?> annualDate,
       Value<int?> archivedAt,
       Value<int?> deletedAt,
       Value<bool> locked,
@@ -5248,11 +5348,11 @@ typedef $$ThoughtsTableUpdateCompanionBuilder =
     });
 
 final class $$ThoughtsTableReferences
-    extends BaseReferences<_$AppDatabase, $ThoughtsTable, ThoughtEntry> {
+    extends BaseReferences<_$ThoughtsDb, $ThoughtsTable, ThoughtEntry> {
   $$ThoughtsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$ThoughtTagsTable, List<ThoughtTag>>
-  _thoughtTagsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+  _thoughtTagsRefsTable(_$ThoughtsDb db) => MultiTypedResultKey.fromTable(
     db.thoughtTags,
     aliasName: 'thoughts__id__thought_tags__thought_id',
   );
@@ -5270,11 +5370,10 @@ final class $$ThoughtsTableReferences
   }
 
   static MultiTypedResultKey<$ThoughtCategoriesTable, List<ThoughtCategory>>
-  _thoughtCategoriesRefsTable(_$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.thoughtCategories,
-        aliasName: 'thoughts__id__thought_categories__thought_id',
-      );
+  _thoughtCategoriesRefsTable(_$ThoughtsDb db) => MultiTypedResultKey.fromTable(
+    db.thoughtCategories,
+    aliasName: 'thoughts__id__thought_categories__thought_id',
+  );
 
   $$ThoughtCategoriesTableProcessedTableManager get thoughtCategoriesRefs {
     final manager = $$ThoughtCategoriesTableTableManager(
@@ -5291,7 +5390,7 @@ final class $$ThoughtsTableReferences
   }
 
   static MultiTypedResultKey<$AttachmentsTable, List<Attachment>>
-  _attachmentsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+  _attachmentsRefsTable(_$ThoughtsDb db) => MultiTypedResultKey.fromTable(
     db.attachments,
     aliasName: 'thoughts__id__attachments__thought_id',
   );
@@ -5309,7 +5408,7 @@ final class $$ThoughtsTableReferences
   }
 
   static MultiTypedResultKey<$CommentsTable, List<Comment>> _commentsRefsTable(
-    _$AppDatabase db,
+    _$ThoughtsDb db,
   ) => MultiTypedResultKey.fromTable(
     db.comments,
     aliasName: 'thoughts__id__comments__thought_id',
@@ -5328,7 +5427,7 @@ final class $$ThoughtsTableReferences
   }
 
   static MultiTypedResultKey<$ReactionsTable, List<Reaction>>
-  _reactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+  _reactionsRefsTable(_$ThoughtsDb db) => MultiTypedResultKey.fromTable(
     db.reactions,
     aliasName: 'thoughts__id__reactions__thought_id',
   );
@@ -5344,28 +5443,10 @@ final class $$ThoughtsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
-
-  static MultiTypedResultKey<$CalendarEventsTable, List<CalendarEvent>>
-  _calendarEventsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.calendarEvents,
-    aliasName: 'thoughts__id__calendar_events__thought_id',
-  );
-
-  $$CalendarEventsTableProcessedTableManager get calendarEventsRefs {
-    final manager = $$CalendarEventsTableTableManager(
-      $_db,
-      $_db.calendarEvents,
-    ).filter((f) => f.thoughtId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_calendarEventsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
 }
 
 class $$ThoughtsTableFilterComposer
-    extends Composer<_$AppDatabase, $ThoughtsTable> {
+    extends Composer<_$ThoughtsDb, $ThoughtsTable> {
   $$ThoughtsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -5395,11 +5476,6 @@ class $$ThoughtsTableFilterComposer
 
   ColumnFilters<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get annualDate => $composableBuilder(
-    column: $table.annualDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5547,35 +5623,10 @@ class $$ThoughtsTableFilterComposer
     );
     return f(composer);
   }
-
-  Expression<bool> calendarEventsRefs(
-    Expression<bool> Function($$CalendarEventsTableFilterComposer f) f,
-  ) {
-    final $$CalendarEventsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.calendarEvents,
-      getReferencedColumn: (t) => t.thoughtId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CalendarEventsTableFilterComposer(
-            $db: $db,
-            $table: $db.calendarEvents,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 }
 
 class $$ThoughtsTableOrderingComposer
-    extends Composer<_$AppDatabase, $ThoughtsTable> {
+    extends Composer<_$ThoughtsDb, $ThoughtsTable> {
   $$ThoughtsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -5608,11 +5659,6 @@ class $$ThoughtsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get annualDate => $composableBuilder(
-    column: $table.annualDate,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<int> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
     builder: (column) => ColumnOrderings(column),
@@ -5635,7 +5681,7 @@ class $$ThoughtsTableOrderingComposer
 }
 
 class $$ThoughtsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ThoughtsTable> {
+    extends Composer<_$ThoughtsDb, $ThoughtsTable> {
   $$ThoughtsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -5657,11 +5703,6 @@ class $$ThoughtsTableAnnotationComposer
 
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<String> get annualDate => $composableBuilder(
-    column: $table.annualDate,
-    builder: (column) => column,
-  );
 
   GeneratedColumn<int> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
@@ -5802,37 +5843,12 @@ class $$ThoughtsTableAnnotationComposer
     );
     return f(composer);
   }
-
-  Expression<T> calendarEventsRefs<T extends Object>(
-    Expression<T> Function($$CalendarEventsTableAnnotationComposer a) f,
-  ) {
-    final $$CalendarEventsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.calendarEvents,
-      getReferencedColumn: (t) => t.thoughtId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CalendarEventsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.calendarEvents,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 }
 
 class $$ThoughtsTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $ThoughtsTable,
           ThoughtEntry,
           $$ThoughtsTableFilterComposer,
@@ -5848,10 +5864,9 @@ class $$ThoughtsTableTableManager
             bool attachmentsRefs,
             bool commentsRefs,
             bool reactionsRefs,
-            bool calendarEventsRefs,
           })
         > {
-  $$ThoughtsTableTableManager(_$AppDatabase db, $ThoughtsTable table)
+  $$ThoughtsTableTableManager(_$ThoughtsDb db, $ThoughtsTable table)
     : super(
         TableManagerState(
           db: db,
@@ -5869,7 +5884,6 @@ class $$ThoughtsTableTableManager
                 Value<String> day = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
-                Value<String?> annualDate = const Value.absent(),
                 Value<int?> archivedAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
                 Value<bool> locked = const Value.absent(),
@@ -5880,7 +5894,6 @@ class $$ThoughtsTableTableManager
                 day: day,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
-                annualDate: annualDate,
                 archivedAt: archivedAt,
                 deletedAt: deletedAt,
                 locked: locked,
@@ -5893,7 +5906,6 @@ class $$ThoughtsTableTableManager
                 required String day,
                 required int createdAt,
                 required int updatedAt,
-                Value<String?> annualDate = const Value.absent(),
                 Value<int?> archivedAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
                 Value<bool> locked = const Value.absent(),
@@ -5904,7 +5916,6 @@ class $$ThoughtsTableTableManager
                 day: day,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
-                annualDate: annualDate,
                 archivedAt: archivedAt,
                 deletedAt: deletedAt,
                 locked: locked,
@@ -5925,7 +5936,6 @@ class $$ThoughtsTableTableManager
                 attachmentsRefs = false,
                 commentsRefs = false,
                 reactionsRefs = false,
-                calendarEventsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -5935,7 +5945,6 @@ class $$ThoughtsTableTableManager
                     if (attachmentsRefs) db.attachments,
                     if (commentsRefs) db.comments,
                     if (reactionsRefs) db.reactions,
-                    if (calendarEventsRefs) db.calendarEvents,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -6045,27 +6054,6 @@ class $$ThoughtsTableTableManager
                               ),
                           typedResults: items,
                         ),
-                      if (calendarEventsRefs)
-                        await $_getPrefetchedData<
-                          ThoughtEntry,
-                          $ThoughtsTable,
-                          CalendarEvent
-                        >(
-                          currentTable: table,
-                          referencedTable: $$ThoughtsTableReferences
-                              ._calendarEventsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ThoughtsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).calendarEventsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.thoughtId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
                     ];
                   },
                 );
@@ -6076,7 +6064,7 @@ class $$ThoughtsTableTableManager
 
 typedef $$ThoughtsTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $ThoughtsTable,
       ThoughtEntry,
       $$ThoughtsTableFilterComposer,
@@ -6092,7 +6080,6 @@ typedef $$ThoughtsTableProcessedTableManager =
         bool attachmentsRefs,
         bool commentsRefs,
         bool reactionsRefs,
-        bool calendarEventsRefs,
       })
     >;
 typedef $$EntryTemplatesTableCreateCompanionBuilder =
@@ -6113,7 +6100,7 @@ typedef $$EntryTemplatesTableUpdateCompanionBuilder =
     });
 
 class $$EntryTemplatesTableFilterComposer
-    extends Composer<_$AppDatabase, $EntryTemplatesTable> {
+    extends Composer<_$ThoughtsDb, $EntryTemplatesTable> {
   $$EntryTemplatesTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -6148,7 +6135,7 @@ class $$EntryTemplatesTableFilterComposer
 }
 
 class $$EntryTemplatesTableOrderingComposer
-    extends Composer<_$AppDatabase, $EntryTemplatesTable> {
+    extends Composer<_$ThoughtsDb, $EntryTemplatesTable> {
   $$EntryTemplatesTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -6183,7 +6170,7 @@ class $$EntryTemplatesTableOrderingComposer
 }
 
 class $$EntryTemplatesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $EntryTemplatesTable> {
+    extends Composer<_$ThoughtsDb, $EntryTemplatesTable> {
   $$EntryTemplatesTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -6210,7 +6197,7 @@ class $$EntryTemplatesTableAnnotationComposer
 class $$EntryTemplatesTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $EntryTemplatesTable,
           EntryTemplate,
           $$EntryTemplatesTableFilterComposer,
@@ -6220,15 +6207,13 @@ class $$EntryTemplatesTableTableManager
           $$EntryTemplatesTableUpdateCompanionBuilder,
           (
             EntryTemplate,
-            BaseReferences<_$AppDatabase, $EntryTemplatesTable, EntryTemplate>,
+            BaseReferences<_$ThoughtsDb, $EntryTemplatesTable, EntryTemplate>,
           ),
           EntryTemplate,
           PrefetchHooks Function()
         > {
-  $$EntryTemplatesTableTableManager(
-    _$AppDatabase db,
-    $EntryTemplatesTable table,
-  ) : super(
+  $$EntryTemplatesTableTableManager(_$ThoughtsDb db, $EntryTemplatesTable table)
+    : super(
         TableManagerState(
           db: db,
           table: table,
@@ -6276,7 +6261,7 @@ class $$EntryTemplatesTableTableManager
 
 typedef $$EntryTemplatesTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $EntryTemplatesTable,
       EntryTemplate,
       $$EntryTemplatesTableFilterComposer,
@@ -6286,7 +6271,7 @@ typedef $$EntryTemplatesTableProcessedTableManager =
       $$EntryTemplatesTableUpdateCompanionBuilder,
       (
         EntryTemplate,
-        BaseReferences<_$AppDatabase, $EntryTemplatesTable, EntryTemplate>,
+        BaseReferences<_$ThoughtsDb, $EntryTemplatesTable, EntryTemplate>,
       ),
       EntryTemplate,
       PrefetchHooks Function()
@@ -6317,7 +6302,7 @@ typedef $$TagCategoriesTableUpdateCompanionBuilder =
     });
 
 final class $$TagCategoriesTableReferences
-    extends BaseReferences<_$AppDatabase, $TagCategoriesTable, TagCategory> {
+    extends BaseReferences<_$ThoughtsDb, $TagCategoriesTable, TagCategory> {
   $$TagCategoriesTableReferences(
     super.$_db,
     super.$_table,
@@ -6325,7 +6310,7 @@ final class $$TagCategoriesTableReferences
   );
 
   static MultiTypedResultKey<$TagsTable, List<Tag>> _tagsRefsTable(
-    _$AppDatabase db,
+    _$ThoughtsDb db,
   ) => MultiTypedResultKey.fromTable(
     db.tags,
     aliasName: 'tag_categories__id__tags__category_id',
@@ -6344,11 +6329,10 @@ final class $$TagCategoriesTableReferences
   }
 
   static MultiTypedResultKey<$ThoughtCategoriesTable, List<ThoughtCategory>>
-  _thoughtCategoriesRefsTable(_$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.thoughtCategories,
-        aliasName: 'tag_categories__id__thought_categories__category_id',
-      );
+  _thoughtCategoriesRefsTable(_$ThoughtsDb db) => MultiTypedResultKey.fromTable(
+    db.thoughtCategories,
+    aliasName: 'tag_categories__id__thought_categories__category_id',
+  );
 
   $$ThoughtCategoriesTableProcessedTableManager get thoughtCategoriesRefs {
     final manager = $$ThoughtCategoriesTableTableManager(
@@ -6366,7 +6350,7 @@ final class $$TagCategoriesTableReferences
 }
 
 class $$TagCategoriesTableFilterComposer
-    extends Composer<_$AppDatabase, $TagCategoriesTable> {
+    extends Composer<_$ThoughtsDb, $TagCategoriesTable> {
   $$TagCategoriesTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -6471,7 +6455,7 @@ class $$TagCategoriesTableFilterComposer
 }
 
 class $$TagCategoriesTableOrderingComposer
-    extends Composer<_$AppDatabase, $TagCategoriesTable> {
+    extends Composer<_$ThoughtsDb, $TagCategoriesTable> {
   $$TagCategoriesTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -6526,7 +6510,7 @@ class $$TagCategoriesTableOrderingComposer
 }
 
 class $$TagCategoriesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $TagCategoriesTable> {
+    extends Composer<_$ThoughtsDb, $TagCategoriesTable> {
   $$TagCategoriesTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -6616,7 +6600,7 @@ class $$TagCategoriesTableAnnotationComposer
 class $$TagCategoriesTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $TagCategoriesTable,
           TagCategory,
           $$TagCategoriesTableFilterComposer,
@@ -6628,7 +6612,7 @@ class $$TagCategoriesTableTableManager
           TagCategory,
           PrefetchHooks Function({bool tagsRefs, bool thoughtCategoriesRefs})
         > {
-  $$TagCategoriesTableTableManager(_$AppDatabase db, $TagCategoriesTable table)
+  $$TagCategoriesTableTableManager(_$ThoughtsDb db, $TagCategoriesTable table)
     : super(
         TableManagerState(
           db: db,
@@ -6754,7 +6738,7 @@ class $$TagCategoriesTableTableManager
 
 typedef $$TagCategoriesTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $TagCategoriesTable,
       TagCategory,
       $$TagCategoriesTableFilterComposer,
@@ -6788,10 +6772,10 @@ typedef $$TagsTableUpdateCompanionBuilder =
     });
 
 final class $$TagsTableReferences
-    extends BaseReferences<_$AppDatabase, $TagsTable, Tag> {
+    extends BaseReferences<_$ThoughtsDb, $TagsTable, Tag> {
   $$TagsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $TagCategoriesTable _categoryIdTable(_$AppDatabase db) =>
+  static $TagCategoriesTable _categoryIdTable(_$ThoughtsDb db) =>
       db.tagCategories.createAlias('tags__category_id__tag_categories__id');
 
   $$TagCategoriesTableProcessedTableManager? get categoryId {
@@ -6809,7 +6793,7 @@ final class $$TagsTableReferences
   }
 
   static MultiTypedResultKey<$ThoughtTagsTable, List<ThoughtTag>>
-  _thoughtTagsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+  _thoughtTagsRefsTable(_$ThoughtsDb db) => MultiTypedResultKey.fromTable(
     db.thoughtTags,
     aliasName: 'tags__id__thought_tags__tag_id',
   );
@@ -6827,7 +6811,7 @@ final class $$TagsTableReferences
   }
 }
 
-class $$TagsTableFilterComposer extends Composer<_$AppDatabase, $TagsTable> {
+class $$TagsTableFilterComposer extends Composer<_$ThoughtsDb, $TagsTable> {
   $$TagsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -6914,7 +6898,7 @@ class $$TagsTableFilterComposer extends Composer<_$AppDatabase, $TagsTable> {
   }
 }
 
-class $$TagsTableOrderingComposer extends Composer<_$AppDatabase, $TagsTable> {
+class $$TagsTableOrderingComposer extends Composer<_$ThoughtsDb, $TagsTable> {
   $$TagsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -6976,8 +6960,7 @@ class $$TagsTableOrderingComposer extends Composer<_$AppDatabase, $TagsTable> {
   }
 }
 
-class $$TagsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $TagsTable> {
+class $$TagsTableAnnotationComposer extends Composer<_$ThoughtsDb, $TagsTable> {
   $$TagsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -7055,7 +7038,7 @@ class $$TagsTableAnnotationComposer
 class $$TagsTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $TagsTable,
           Tag,
           $$TagsTableFilterComposer,
@@ -7067,7 +7050,7 @@ class $$TagsTableTableManager
           Tag,
           PrefetchHooks Function({bool categoryId, bool thoughtTagsRefs})
         > {
-  $$TagsTableTableManager(_$AppDatabase db, $TagsTable table)
+  $$TagsTableTableManager(_$ThoughtsDb db, $TagsTable table)
     : super(
         TableManagerState(
           db: db,
@@ -7187,7 +7170,7 @@ class $$TagsTableTableManager
 
 typedef $$TagsTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $TagsTable,
       Tag,
       $$TagsTableFilterComposer,
@@ -7213,10 +7196,10 @@ typedef $$ThoughtTagsTableUpdateCompanionBuilder =
     });
 
 final class $$ThoughtTagsTableReferences
-    extends BaseReferences<_$AppDatabase, $ThoughtTagsTable, ThoughtTag> {
+    extends BaseReferences<_$ThoughtsDb, $ThoughtTagsTable, ThoughtTag> {
   $$ThoughtTagsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $ThoughtsTable _thoughtIdTable(_$AppDatabase db) =>
+  static $ThoughtsTable _thoughtIdTable(_$ThoughtsDb db) =>
       db.thoughts.createAlias('thought_tags__thought_id__thoughts__id');
 
   $$ThoughtsTableProcessedTableManager get thoughtId {
@@ -7233,7 +7216,7 @@ final class $$ThoughtTagsTableReferences
     );
   }
 
-  static $TagsTable _tagIdTable(_$AppDatabase db) =>
+  static $TagsTable _tagIdTable(_$ThoughtsDb db) =>
       db.tags.createAlias('thought_tags__tag_id__tags__id');
 
   $$TagsTableProcessedTableManager get tagId {
@@ -7252,7 +7235,7 @@ final class $$ThoughtTagsTableReferences
 }
 
 class $$ThoughtTagsTableFilterComposer
-    extends Composer<_$AppDatabase, $ThoughtTagsTable> {
+    extends Composer<_$ThoughtsDb, $ThoughtTagsTable> {
   $$ThoughtTagsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -7308,7 +7291,7 @@ class $$ThoughtTagsTableFilterComposer
 }
 
 class $$ThoughtTagsTableOrderingComposer
-    extends Composer<_$AppDatabase, $ThoughtTagsTable> {
+    extends Composer<_$ThoughtsDb, $ThoughtTagsTable> {
   $$ThoughtTagsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -7364,7 +7347,7 @@ class $$ThoughtTagsTableOrderingComposer
 }
 
 class $$ThoughtTagsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ThoughtTagsTable> {
+    extends Composer<_$ThoughtsDb, $ThoughtTagsTable> {
   $$ThoughtTagsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -7422,7 +7405,7 @@ class $$ThoughtTagsTableAnnotationComposer
 class $$ThoughtTagsTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $ThoughtTagsTable,
           ThoughtTag,
           $$ThoughtTagsTableFilterComposer,
@@ -7434,7 +7417,7 @@ class $$ThoughtTagsTableTableManager
           ThoughtTag,
           PrefetchHooks Function({bool thoughtId, bool tagId})
         > {
-  $$ThoughtTagsTableTableManager(_$AppDatabase db, $ThoughtTagsTable table)
+  $$ThoughtTagsTableTableManager(_$ThoughtsDb db, $ThoughtTagsTable table)
     : super(
         TableManagerState(
           db: db,
@@ -7533,7 +7516,7 @@ class $$ThoughtTagsTableTableManager
 
 typedef $$ThoughtTagsTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $ThoughtTagsTable,
       ThoughtTag,
       $$ThoughtTagsTableFilterComposer,
@@ -7560,18 +7543,14 @@ typedef $$ThoughtCategoriesTableUpdateCompanionBuilder =
 
 final class $$ThoughtCategoriesTableReferences
     extends
-        BaseReferences<
-          _$AppDatabase,
-          $ThoughtCategoriesTable,
-          ThoughtCategory
-        > {
+        BaseReferences<_$ThoughtsDb, $ThoughtCategoriesTable, ThoughtCategory> {
   $$ThoughtCategoriesTableReferences(
     super.$_db,
     super.$_table,
     super.$_typedResult,
   );
 
-  static $ThoughtsTable _thoughtIdTable(_$AppDatabase db) =>
+  static $ThoughtsTable _thoughtIdTable(_$ThoughtsDb db) =>
       db.thoughts.createAlias('thought_categories__thought_id__thoughts__id');
 
   $$ThoughtsTableProcessedTableManager get thoughtId {
@@ -7588,7 +7567,7 @@ final class $$ThoughtCategoriesTableReferences
     );
   }
 
-  static $TagCategoriesTable _categoryIdTable(_$AppDatabase db) => db
+  static $TagCategoriesTable _categoryIdTable(_$ThoughtsDb db) => db
       .tagCategories
       .createAlias('thought_categories__category_id__tag_categories__id');
 
@@ -7608,7 +7587,7 @@ final class $$ThoughtCategoriesTableReferences
 }
 
 class $$ThoughtCategoriesTableFilterComposer
-    extends Composer<_$AppDatabase, $ThoughtCategoriesTable> {
+    extends Composer<_$ThoughtsDb, $ThoughtCategoriesTable> {
   $$ThoughtCategoriesTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -7664,7 +7643,7 @@ class $$ThoughtCategoriesTableFilterComposer
 }
 
 class $$ThoughtCategoriesTableOrderingComposer
-    extends Composer<_$AppDatabase, $ThoughtCategoriesTable> {
+    extends Composer<_$ThoughtsDb, $ThoughtCategoriesTable> {
   $$ThoughtCategoriesTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -7720,7 +7699,7 @@ class $$ThoughtCategoriesTableOrderingComposer
 }
 
 class $$ThoughtCategoriesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ThoughtCategoriesTable> {
+    extends Composer<_$ThoughtsDb, $ThoughtCategoriesTable> {
   $$ThoughtCategoriesTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -7778,7 +7757,7 @@ class $$ThoughtCategoriesTableAnnotationComposer
 class $$ThoughtCategoriesTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $ThoughtCategoriesTable,
           ThoughtCategory,
           $$ThoughtCategoriesTableFilterComposer,
@@ -7791,7 +7770,7 @@ class $$ThoughtCategoriesTableTableManager
           PrefetchHooks Function({bool thoughtId, bool categoryId})
         > {
   $$ThoughtCategoriesTableTableManager(
-    _$AppDatabase db,
+    _$ThoughtsDb db,
     $ThoughtCategoriesTable table,
   ) : super(
         TableManagerState(
@@ -7898,7 +7877,7 @@ class $$ThoughtCategoriesTableTableManager
 
 typedef $$ThoughtCategoriesTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $ThoughtCategoriesTable,
       ThoughtCategory,
       $$ThoughtCategoriesTableFilterComposer,
@@ -7932,10 +7911,10 @@ typedef $$AttachmentsTableUpdateCompanionBuilder =
     });
 
 final class $$AttachmentsTableReferences
-    extends BaseReferences<_$AppDatabase, $AttachmentsTable, Attachment> {
+    extends BaseReferences<_$ThoughtsDb, $AttachmentsTable, Attachment> {
   $$AttachmentsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $ThoughtsTable _thoughtIdTable(_$AppDatabase db) =>
+  static $ThoughtsTable _thoughtIdTable(_$ThoughtsDb db) =>
       db.thoughts.createAlias('attachments__thought_id__thoughts__id');
 
   $$ThoughtsTableProcessedTableManager get thoughtId {
@@ -7953,7 +7932,7 @@ final class $$AttachmentsTableReferences
   }
 
   static MultiTypedResultKey<$AttachmentBlobsTable, List<AttachmentBlob>>
-  _attachmentBlobsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+  _attachmentBlobsRefsTable(_$ThoughtsDb db) => MultiTypedResultKey.fromTable(
     db.attachmentBlobs,
     aliasName: 'attachments__id__attachment_blobs__attachment_id',
   );
@@ -7974,7 +7953,7 @@ final class $$AttachmentsTableReferences
 }
 
 class $$AttachmentsTableFilterComposer
-    extends Composer<_$AppDatabase, $AttachmentsTable> {
+    extends Composer<_$ThoughtsDb, $AttachmentsTable> {
   $$AttachmentsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8063,7 +8042,7 @@ class $$AttachmentsTableFilterComposer
 }
 
 class $$AttachmentsTableOrderingComposer
-    extends Composer<_$AppDatabase, $AttachmentsTable> {
+    extends Composer<_$ThoughtsDb, $AttachmentsTable> {
   $$AttachmentsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8126,7 +8105,7 @@ class $$AttachmentsTableOrderingComposer
 }
 
 class $$AttachmentsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AttachmentsTable> {
+    extends Composer<_$ThoughtsDb, $AttachmentsTable> {
   $$AttachmentsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8206,7 +8185,7 @@ class $$AttachmentsTableAnnotationComposer
 class $$AttachmentsTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $AttachmentsTable,
           Attachment,
           $$AttachmentsTableFilterComposer,
@@ -8218,7 +8197,7 @@ class $$AttachmentsTableTableManager
           Attachment,
           PrefetchHooks Function({bool thoughtId, bool attachmentBlobsRefs})
         > {
-  $$AttachmentsTableTableManager(_$AppDatabase db, $AttachmentsTable table)
+  $$AttachmentsTableTableManager(_$ThoughtsDb db, $AttachmentsTable table)
     : super(
         TableManagerState(
           db: db,
@@ -8347,7 +8326,7 @@ class $$AttachmentsTableTableManager
 
 typedef $$AttachmentsTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $AttachmentsTable,
       Attachment,
       $$AttachmentsTableFilterComposer,
@@ -8372,15 +8351,14 @@ typedef $$AttachmentBlobsTableUpdateCompanionBuilder =
 
 final class $$AttachmentBlobsTableReferences
     extends
-        BaseReferences<_$AppDatabase, $AttachmentBlobsTable, AttachmentBlob> {
+        BaseReferences<_$ThoughtsDb, $AttachmentBlobsTable, AttachmentBlob> {
   $$AttachmentBlobsTableReferences(
     super.$_db,
     super.$_table,
     super.$_typedResult,
   );
 
-  static $AttachmentsTable _attachmentIdTable(_$AppDatabase db) => db
-      .attachments
+  static $AttachmentsTable _attachmentIdTable(_$ThoughtsDb db) => db.attachments
       .createAlias('attachment_blobs__attachment_id__attachments__id');
 
   $$AttachmentsTableProcessedTableManager get attachmentId {
@@ -8399,7 +8377,7 @@ final class $$AttachmentBlobsTableReferences
 }
 
 class $$AttachmentBlobsTableFilterComposer
-    extends Composer<_$AppDatabase, $AttachmentBlobsTable> {
+    extends Composer<_$ThoughtsDb, $AttachmentBlobsTable> {
   $$AttachmentBlobsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8437,7 +8415,7 @@ class $$AttachmentBlobsTableFilterComposer
 }
 
 class $$AttachmentBlobsTableOrderingComposer
-    extends Composer<_$AppDatabase, $AttachmentBlobsTable> {
+    extends Composer<_$ThoughtsDb, $AttachmentBlobsTable> {
   $$AttachmentBlobsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8475,7 +8453,7 @@ class $$AttachmentBlobsTableOrderingComposer
 }
 
 class $$AttachmentBlobsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AttachmentBlobsTable> {
+    extends Composer<_$ThoughtsDb, $AttachmentBlobsTable> {
   $$AttachmentBlobsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8513,7 +8491,7 @@ class $$AttachmentBlobsTableAnnotationComposer
 class $$AttachmentBlobsTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $AttachmentBlobsTable,
           AttachmentBlob,
           $$AttachmentBlobsTableFilterComposer,
@@ -8526,7 +8504,7 @@ class $$AttachmentBlobsTableTableManager
           PrefetchHooks Function({bool attachmentId})
         > {
   $$AttachmentBlobsTableTableManager(
-    _$AppDatabase db,
+    _$ThoughtsDb db,
     $AttachmentBlobsTable table,
   ) : super(
         TableManagerState(
@@ -8611,7 +8589,7 @@ class $$AttachmentBlobsTableTableManager
 
 typedef $$AttachmentBlobsTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $AttachmentBlobsTable,
       AttachmentBlob,
       $$AttachmentBlobsTableFilterComposer,
@@ -8639,10 +8617,10 @@ typedef $$CommentsTableUpdateCompanionBuilder =
     });
 
 final class $$CommentsTableReferences
-    extends BaseReferences<_$AppDatabase, $CommentsTable, Comment> {
+    extends BaseReferences<_$ThoughtsDb, $CommentsTable, Comment> {
   $$CommentsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $ThoughtsTable _thoughtIdTable(_$AppDatabase db) =>
+  static $ThoughtsTable _thoughtIdTable(_$ThoughtsDb db) =>
       db.thoughts.createAlias('comments__thought_id__thoughts__id');
 
   $$ThoughtsTableProcessedTableManager get thoughtId {
@@ -8661,7 +8639,7 @@ final class $$CommentsTableReferences
 }
 
 class $$CommentsTableFilterComposer
-    extends Composer<_$AppDatabase, $CommentsTable> {
+    extends Composer<_$ThoughtsDb, $CommentsTable> {
   $$CommentsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8709,7 +8687,7 @@ class $$CommentsTableFilterComposer
 }
 
 class $$CommentsTableOrderingComposer
-    extends Composer<_$AppDatabase, $CommentsTable> {
+    extends Composer<_$ThoughtsDb, $CommentsTable> {
   $$CommentsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8757,7 +8735,7 @@ class $$CommentsTableOrderingComposer
 }
 
 class $$CommentsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $CommentsTable> {
+    extends Composer<_$ThoughtsDb, $CommentsTable> {
   $$CommentsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8801,7 +8779,7 @@ class $$CommentsTableAnnotationComposer
 class $$CommentsTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $CommentsTable,
           Comment,
           $$CommentsTableFilterComposer,
@@ -8813,7 +8791,7 @@ class $$CommentsTableTableManager
           Comment,
           PrefetchHooks Function({bool thoughtId})
         > {
-  $$CommentsTableTableManager(_$AppDatabase db, $CommentsTable table)
+  $$CommentsTableTableManager(_$ThoughtsDb db, $CommentsTable table)
     : super(
         TableManagerState(
           db: db,
@@ -8903,7 +8881,7 @@ class $$CommentsTableTableManager
 
 typedef $$CommentsTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $CommentsTable,
       Comment,
       $$CommentsTableFilterComposer,
@@ -8931,10 +8909,10 @@ typedef $$ReactionsTableUpdateCompanionBuilder =
     });
 
 final class $$ReactionsTableReferences
-    extends BaseReferences<_$AppDatabase, $ReactionsTable, Reaction> {
+    extends BaseReferences<_$ThoughtsDb, $ReactionsTable, Reaction> {
   $$ReactionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $ThoughtsTable _thoughtIdTable(_$AppDatabase db) =>
+  static $ThoughtsTable _thoughtIdTable(_$ThoughtsDb db) =>
       db.thoughts.createAlias('reactions__thought_id__thoughts__id');
 
   $$ThoughtsTableProcessedTableManager get thoughtId {
@@ -8953,7 +8931,7 @@ final class $$ReactionsTableReferences
 }
 
 class $$ReactionsTableFilterComposer
-    extends Composer<_$AppDatabase, $ReactionsTable> {
+    extends Composer<_$ThoughtsDb, $ReactionsTable> {
   $$ReactionsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -9002,7 +8980,7 @@ class $$ReactionsTableFilterComposer
 }
 
 class $$ReactionsTableOrderingComposer
-    extends Composer<_$AppDatabase, $ReactionsTable> {
+    extends Composer<_$ThoughtsDb, $ReactionsTable> {
   $$ReactionsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -9050,7 +9028,7 @@ class $$ReactionsTableOrderingComposer
 }
 
 class $$ReactionsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ReactionsTable> {
+    extends Composer<_$ThoughtsDb, $ReactionsTable> {
   $$ReactionsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -9094,7 +9072,7 @@ class $$ReactionsTableAnnotationComposer
 class $$ReactionsTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $ReactionsTable,
           Reaction,
           $$ReactionsTableFilterComposer,
@@ -9106,7 +9084,7 @@ class $$ReactionsTableTableManager
           Reaction,
           PrefetchHooks Function({bool thoughtId})
         > {
-  $$ReactionsTableTableManager(_$AppDatabase db, $ReactionsTable table)
+  $$ReactionsTableTableManager(_$ThoughtsDb db, $ReactionsTable table)
     : super(
         TableManagerState(
           db: db,
@@ -9196,7 +9174,7 @@ class $$ReactionsTableTableManager
 
 typedef $$ReactionsTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $ReactionsTable,
       Reaction,
       $$ReactionsTableFilterComposer,
@@ -9230,11 +9208,11 @@ typedef $$EventTypesTableUpdateCompanionBuilder =
     });
 
 final class $$EventTypesTableReferences
-    extends BaseReferences<_$AppDatabase, $EventTypesTable, EventType> {
+    extends BaseReferences<_$ThoughtsDb, $EventTypesTable, EventType> {
   $$EventTypesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$EventStatusesTable, List<EventStatus>>
-  _eventStatusesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+  _eventStatusesRefsTable(_$ThoughtsDb db) => MultiTypedResultKey.fromTable(
     db.eventStatuses,
     aliasName: 'event_types__id__event_statuses__type_id',
   );
@@ -9252,7 +9230,7 @@ final class $$EventTypesTableReferences
   }
 
   static MultiTypedResultKey<$CalendarEventsTable, List<CalendarEvent>>
-  _calendarEventsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+  _calendarEventsRefsTable(_$ThoughtsDb db) => MultiTypedResultKey.fromTable(
     db.calendarEvents,
     aliasName: 'event_types__id__calendar_events__type_id',
   );
@@ -9271,7 +9249,7 @@ final class $$EventTypesTableReferences
 }
 
 class $$EventTypesTableFilterComposer
-    extends Composer<_$AppDatabase, $EventTypesTable> {
+    extends Composer<_$ThoughtsDb, $EventTypesTable> {
   $$EventTypesTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -9367,7 +9345,7 @@ class $$EventTypesTableFilterComposer
 }
 
 class $$EventTypesTableOrderingComposer
-    extends Composer<_$AppDatabase, $EventTypesTable> {
+    extends Composer<_$ThoughtsDb, $EventTypesTable> {
   $$EventTypesTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -9412,7 +9390,7 @@ class $$EventTypesTableOrderingComposer
 }
 
 class $$EventTypesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $EventTypesTable> {
+    extends Composer<_$ThoughtsDb, $EventTypesTable> {
   $$EventTypesTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -9495,7 +9473,7 @@ class $$EventTypesTableAnnotationComposer
 class $$EventTypesTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $EventTypesTable,
           EventType,
           $$EventTypesTableFilterComposer,
@@ -9510,7 +9488,7 @@ class $$EventTypesTableTableManager
             bool calendarEventsRefs,
           })
         > {
-  $$EventTypesTableTableManager(_$AppDatabase db, $EventTypesTable table)
+  $$EventTypesTableTableManager(_$ThoughtsDb db, $EventTypesTable table)
     : super(
         TableManagerState(
           db: db,
@@ -9628,7 +9606,7 @@ class $$EventTypesTableTableManager
 
 typedef $$EventTypesTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $EventTypesTable,
       EventType,
       $$EventTypesTableFilterComposer,
@@ -9662,14 +9640,14 @@ typedef $$EventStatusesTableUpdateCompanionBuilder =
     });
 
 final class $$EventStatusesTableReferences
-    extends BaseReferences<_$AppDatabase, $EventStatusesTable, EventStatus> {
+    extends BaseReferences<_$ThoughtsDb, $EventStatusesTable, EventStatus> {
   $$EventStatusesTableReferences(
     super.$_db,
     super.$_table,
     super.$_typedResult,
   );
 
-  static $EventTypesTable _typeIdTable(_$AppDatabase db) =>
+  static $EventTypesTable _typeIdTable(_$ThoughtsDb db) =>
       db.eventTypes.createAlias('event_statuses__type_id__event_types__id');
 
   $$EventTypesTableProcessedTableManager get typeId {
@@ -9687,7 +9665,7 @@ final class $$EventStatusesTableReferences
   }
 
   static MultiTypedResultKey<$CalendarEventsTable, List<CalendarEvent>>
-  _calendarEventsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+  _calendarEventsRefsTable(_$ThoughtsDb db) => MultiTypedResultKey.fromTable(
     db.calendarEvents,
     aliasName: 'event_statuses__id__calendar_events__status_id',
   );
@@ -9706,7 +9684,7 @@ final class $$EventStatusesTableReferences
 }
 
 class $$EventStatusesTableFilterComposer
-    extends Composer<_$AppDatabase, $EventStatusesTable> {
+    extends Composer<_$ThoughtsDb, $EventStatusesTable> {
   $$EventStatusesTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -9794,7 +9772,7 @@ class $$EventStatusesTableFilterComposer
 }
 
 class $$EventStatusesTableOrderingComposer
-    extends Composer<_$AppDatabase, $EventStatusesTable> {
+    extends Composer<_$ThoughtsDb, $EventStatusesTable> {
   $$EventStatusesTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -9857,7 +9835,7 @@ class $$EventStatusesTableOrderingComposer
 }
 
 class $$EventStatusesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $EventStatusesTable> {
+    extends Composer<_$ThoughtsDb, $EventStatusesTable> {
   $$EventStatusesTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -9935,7 +9913,7 @@ class $$EventStatusesTableAnnotationComposer
 class $$EventStatusesTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $EventStatusesTable,
           EventStatus,
           $$EventStatusesTableFilterComposer,
@@ -9947,7 +9925,7 @@ class $$EventStatusesTableTableManager
           EventStatus,
           PrefetchHooks Function({bool typeId, bool calendarEventsRefs})
         > {
-  $$EventStatusesTableTableManager(_$AppDatabase db, $EventStatusesTable table)
+  $$EventStatusesTableTableManager(_$ThoughtsDb db, $EventStatusesTable table)
     : super(
         TableManagerState(
           db: db,
@@ -10076,7 +10054,7 @@ class $$EventStatusesTableTableManager
 
 typedef $$EventStatusesTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $EventStatusesTable,
       EventStatus,
       $$EventStatusesTableFilterComposer,
@@ -10098,7 +10076,6 @@ typedef $$CalendarEventsTableCreateCompanionBuilder =
       Value<bool> annual,
       Value<int> count,
       Value<int?> statusId,
-      Value<int?> thoughtId,
     });
 typedef $$CalendarEventsTableUpdateCompanionBuilder =
     CalendarEventsCompanion Function({
@@ -10110,18 +10087,17 @@ typedef $$CalendarEventsTableUpdateCompanionBuilder =
       Value<bool> annual,
       Value<int> count,
       Value<int?> statusId,
-      Value<int?> thoughtId,
     });
 
 final class $$CalendarEventsTableReferences
-    extends BaseReferences<_$AppDatabase, $CalendarEventsTable, CalendarEvent> {
+    extends BaseReferences<_$ThoughtsDb, $CalendarEventsTable, CalendarEvent> {
   $$CalendarEventsTableReferences(
     super.$_db,
     super.$_table,
     super.$_typedResult,
   );
 
-  static $EventTypesTable _typeIdTable(_$AppDatabase db) =>
+  static $EventTypesTable _typeIdTable(_$ThoughtsDb db) =>
       db.eventTypes.createAlias('calendar_events__type_id__event_types__id');
 
   $$EventTypesTableProcessedTableManager get typeId {
@@ -10138,8 +10114,7 @@ final class $$CalendarEventsTableReferences
     );
   }
 
-  static $EventStatusesTable _statusIdTable(_$AppDatabase db) => db
-      .eventStatuses
+  static $EventStatusesTable _statusIdTable(_$ThoughtsDb db) => db.eventStatuses
       .createAlias('calendar_events__status_id__event_statuses__id');
 
   $$EventStatusesTableProcessedTableManager? get statusId {
@@ -10155,27 +10130,10 @@ final class $$CalendarEventsTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
-
-  static $ThoughtsTable _thoughtIdTable(_$AppDatabase db) =>
-      db.thoughts.createAlias('calendar_events__thought_id__thoughts__id');
-
-  $$ThoughtsTableProcessedTableManager? get thoughtId {
-    final $_column = $_itemColumn<int>('thought_id');
-    if ($_column == null) return null;
-    final manager = $$ThoughtsTableTableManager(
-      $_db,
-      $_db.thoughts,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_thoughtIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
 }
 
 class $$CalendarEventsTableFilterComposer
-    extends Composer<_$AppDatabase, $CalendarEventsTable> {
+    extends Composer<_$ThoughtsDb, $CalendarEventsTable> {
   $$CalendarEventsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -10258,33 +10216,10 @@ class $$CalendarEventsTableFilterComposer
     );
     return composer;
   }
-
-  $$ThoughtsTableFilterComposer get thoughtId {
-    final $$ThoughtsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.thoughtId,
-      referencedTable: $db.thoughts,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ThoughtsTableFilterComposer(
-            $db: $db,
-            $table: $db.thoughts,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
 class $$CalendarEventsTableOrderingComposer
-    extends Composer<_$AppDatabase, $CalendarEventsTable> {
+    extends Composer<_$ThoughtsDb, $CalendarEventsTable> {
   $$CalendarEventsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -10367,33 +10302,10 @@ class $$CalendarEventsTableOrderingComposer
     );
     return composer;
   }
-
-  $$ThoughtsTableOrderingComposer get thoughtId {
-    final $$ThoughtsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.thoughtId,
-      referencedTable: $db.thoughts,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ThoughtsTableOrderingComposer(
-            $db: $db,
-            $table: $db.thoughts,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
 class $$CalendarEventsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $CalendarEventsTable> {
+    extends Composer<_$ThoughtsDb, $CalendarEventsTable> {
   $$CalendarEventsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -10464,35 +10376,12 @@ class $$CalendarEventsTableAnnotationComposer
     );
     return composer;
   }
-
-  $$ThoughtsTableAnnotationComposer get thoughtId {
-    final $$ThoughtsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.thoughtId,
-      referencedTable: $db.thoughts,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ThoughtsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.thoughts,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
 class $$CalendarEventsTableTableManager
     extends
         RootTableManager<
-          _$AppDatabase,
+          _$ThoughtsDb,
           $CalendarEventsTable,
           CalendarEvent,
           $$CalendarEventsTableFilterComposer,
@@ -10502,12 +10391,10 @@ class $$CalendarEventsTableTableManager
           $$CalendarEventsTableUpdateCompanionBuilder,
           (CalendarEvent, $$CalendarEventsTableReferences),
           CalendarEvent,
-          PrefetchHooks Function({bool typeId, bool statusId, bool thoughtId})
+          PrefetchHooks Function({bool typeId, bool statusId})
         > {
-  $$CalendarEventsTableTableManager(
-    _$AppDatabase db,
-    $CalendarEventsTable table,
-  ) : super(
+  $$CalendarEventsTableTableManager(_$ThoughtsDb db, $CalendarEventsTable table)
+    : super(
         TableManagerState(
           db: db,
           table: table,
@@ -10527,7 +10414,6 @@ class $$CalendarEventsTableTableManager
                 Value<bool> annual = const Value.absent(),
                 Value<int> count = const Value.absent(),
                 Value<int?> statusId = const Value.absent(),
-                Value<int?> thoughtId = const Value.absent(),
               }) => CalendarEventsCompanion(
                 id: id,
                 typeId: typeId,
@@ -10537,7 +10423,6 @@ class $$CalendarEventsTableTableManager
                 annual: annual,
                 count: count,
                 statusId: statusId,
-                thoughtId: thoughtId,
               ),
           createCompanionCallback:
               ({
@@ -10549,7 +10434,6 @@ class $$CalendarEventsTableTableManager
                 Value<bool> annual = const Value.absent(),
                 Value<int> count = const Value.absent(),
                 Value<int?> statusId = const Value.absent(),
-                Value<int?> thoughtId = const Value.absent(),
               }) => CalendarEventsCompanion.insert(
                 id: id,
                 typeId: typeId,
@@ -10559,7 +10443,6 @@ class $$CalendarEventsTableTableManager
                 annual: annual,
                 count: count,
                 statusId: statusId,
-                thoughtId: thoughtId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -10569,87 +10452,69 @@ class $$CalendarEventsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback:
-              ({typeId = false, statusId = false, thoughtId = false}) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [],
-                  addJoins:
-                      <
-                        T extends TableManagerState<
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic
-                        >
-                      >(state) {
-                        if (typeId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.typeId,
-                                    referencedTable:
-                                        $$CalendarEventsTableReferences
-                                            ._typeIdTable(db),
-                                    referencedColumn:
-                                        $$CalendarEventsTableReferences
-                                            ._typeIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
-                        }
-                        if (statusId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.statusId,
-                                    referencedTable:
-                                        $$CalendarEventsTableReferences
-                                            ._statusIdTable(db),
-                                    referencedColumn:
-                                        $$CalendarEventsTableReferences
-                                            ._statusIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
-                        }
-                        if (thoughtId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.thoughtId,
-                                    referencedTable:
-                                        $$CalendarEventsTableReferences
-                                            ._thoughtIdTable(db),
-                                    referencedColumn:
-                                        $$CalendarEventsTableReferences
-                                            ._thoughtIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
-                        }
+          prefetchHooksCallback: ({typeId = false, statusId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (typeId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.typeId,
+                                referencedTable: $$CalendarEventsTableReferences
+                                    ._typeIdTable(db),
+                                referencedColumn:
+                                    $$CalendarEventsTableReferences
+                                        ._typeIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (statusId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.statusId,
+                                referencedTable: $$CalendarEventsTableReferences
+                                    ._statusIdTable(db),
+                                referencedColumn:
+                                    $$CalendarEventsTableReferences
+                                        ._statusIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
 
-                        return state;
-                      },
-                  getPrefetchedDataCallback: (items) async {
-                    return [];
+                    return state;
                   },
-                );
+              getPrefetchedDataCallback: (items) async {
+                return [];
               },
+            );
+          },
         ),
       );
 }
 
 typedef $$CalendarEventsTableProcessedTableManager =
     ProcessedTableManager<
-      _$AppDatabase,
+      _$ThoughtsDb,
       $CalendarEventsTable,
       CalendarEvent,
       $$CalendarEventsTableFilterComposer,
@@ -10659,12 +10524,161 @@ typedef $$CalendarEventsTableProcessedTableManager =
       $$CalendarEventsTableUpdateCompanionBuilder,
       (CalendarEvent, $$CalendarEventsTableReferences),
       CalendarEvent,
-      PrefetchHooks Function({bool typeId, bool statusId, bool thoughtId})
+      PrefetchHooks Function({bool typeId, bool statusId})
+    >;
+typedef $$CalendarSettingsTableCreateCompanionBuilder =
+    CalendarSettingsCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$CalendarSettingsTableUpdateCompanionBuilder =
+    CalendarSettingsCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$CalendarSettingsTableFilterComposer
+    extends Composer<_$ThoughtsDb, $CalendarSettingsTable> {
+  $$CalendarSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CalendarSettingsTableOrderingComposer
+    extends Composer<_$ThoughtsDb, $CalendarSettingsTable> {
+  $$CalendarSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CalendarSettingsTableAnnotationComposer
+    extends Composer<_$ThoughtsDb, $CalendarSettingsTable> {
+  $$CalendarSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$CalendarSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$ThoughtsDb,
+          $CalendarSettingsTable,
+          CalendarSetting,
+          $$CalendarSettingsTableFilterComposer,
+          $$CalendarSettingsTableOrderingComposer,
+          $$CalendarSettingsTableAnnotationComposer,
+          $$CalendarSettingsTableCreateCompanionBuilder,
+          $$CalendarSettingsTableUpdateCompanionBuilder,
+          (
+            CalendarSetting,
+            BaseReferences<
+              _$ThoughtsDb,
+              $CalendarSettingsTable,
+              CalendarSetting
+            >,
+          ),
+          CalendarSetting,
+          PrefetchHooks Function()
+        > {
+  $$CalendarSettingsTableTableManager(
+    _$ThoughtsDb db,
+    $CalendarSettingsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CalendarSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CalendarSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CalendarSettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarSettingsCompanion(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarSettingsCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CalendarSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ThoughtsDb,
+      $CalendarSettingsTable,
+      CalendarSetting,
+      $$CalendarSettingsTableFilterComposer,
+      $$CalendarSettingsTableOrderingComposer,
+      $$CalendarSettingsTableAnnotationComposer,
+      $$CalendarSettingsTableCreateCompanionBuilder,
+      $$CalendarSettingsTableUpdateCompanionBuilder,
+      (
+        CalendarSetting,
+        BaseReferences<_$ThoughtsDb, $CalendarSettingsTable, CalendarSetting>,
+      ),
+      CalendarSetting,
+      PrefetchHooks Function()
     >;
 
-class $AppDatabaseManager {
-  final _$AppDatabase _db;
-  $AppDatabaseManager(this._db);
+class $ThoughtsDbManager {
+  final _$ThoughtsDb _db;
+  $ThoughtsDbManager(this._db);
   $$ThoughtsTableTableManager get thoughts =>
       $$ThoughtsTableTableManager(_db, _db.thoughts);
   $$EntryTemplatesTableTableManager get entryTemplates =>
@@ -10690,4 +10704,6 @@ class $AppDatabaseManager {
       $$EventStatusesTableTableManager(_db, _db.eventStatuses);
   $$CalendarEventsTableTableManager get calendarEvents =>
       $$CalendarEventsTableTableManager(_db, _db.calendarEvents);
+  $$CalendarSettingsTableTableManager get calendarSettings =>
+      $$CalendarSettingsTableTableManager(_db, _db.calendarSettings);
 }

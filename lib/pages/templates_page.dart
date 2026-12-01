@@ -1,25 +1,30 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_database.dart';
+import '../data/thoughts_db.dart';
 import '../data/database_provider.dart';
+import '../data/spaces.dart';
 import '../l10n/app_localizations.dart';
 
 /// 写作模板管理页：列表 + 新建/编辑/删除 + 上移下移排序
 class TemplatesPage extends StatelessWidget {
-  const TemplatesPage({super.key});
+  const TemplatesPage({super.key, this.handle});
+
+  /// 指定空间；为空则使用当前空间
+  final SpaceHandle? handle;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final db = (handle ?? DataStore.instance.activeHandle).db;
     return Scaffold(
       appBar: AppBar(title: Text(l.manageTemplates)),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showTemplateEditor(context),
+        onPressed: () => showTemplateEditor(context, db: db),
         icon: const Icon(Icons.add),
         label: Text(l.newTemplate),
       ),
       body: StreamBuilder<List<EntryTemplate>>(
-        stream: appDb.watchEntryTemplates(),
+        stream: db.watchEntryTemplates(),
         builder: (context, snap) {
           final templates = snap.data ?? const <EntryTemplate>[];
           if (templates.isEmpty) {
@@ -53,7 +58,7 @@ class TemplatesPage extends StatelessWidget {
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                             ),
-                      onTap: () => showTemplateEditor(context, existing: t),
+                      onTap: () => showTemplateEditor(context, existing: t, db: db),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -63,7 +68,7 @@ class TemplatesPage extends StatelessWidget {
                             tooltip: l.moveUp,
                             onPressed: i == 0
                                 ? null
-                                : () => appDb.moveEntryTemplate(t.id, -1),
+                                : () => db.moveEntryTemplate(t.id, -1),
                           ),
                           IconButton(
                             visualDensity: VisualDensity.compact,
@@ -71,13 +76,13 @@ class TemplatesPage extends StatelessWidget {
                             tooltip: l.moveDown,
                             onPressed: i == templates.length - 1
                                 ? null
-                                : () => appDb.moveEntryTemplate(t.id, 1),
+                                : () => db.moveEntryTemplate(t.id, 1),
                           ),
                           IconButton(
                             visualDensity: VisualDensity.compact,
                             icon: const Icon(Icons.delete_outline),
                             tooltip: l.delete,
-                            onPressed: () => _confirmDelete(context, t),
+                            onPressed: () => _confirmDelete(context, t, db),
                           ),
                         ],
                       ),
@@ -92,7 +97,8 @@ class TemplatesPage extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmDelete(BuildContext context, EntryTemplate t) async {
+  Future<void> _confirmDelete(
+      BuildContext context, EntryTemplate t, ThoughtsDb db) async {
     final l = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
@@ -114,7 +120,7 @@ class TemplatesPage extends StatelessWidget {
         ],
       ),
     );
-    if (ok == true) await appDb.deleteEntryTemplate(t.id);
+    if (ok == true) await db.deleteEntryTemplate(t.id);
   }
 }
 
@@ -122,8 +128,10 @@ class TemplatesPage extends StatelessWidget {
 Future<void> showTemplateEditor(
   BuildContext context, {
   EntryTemplate? existing,
+  ThoughtsDb? db,
 }) async {
   final l = AppLocalizations.of(context)!;
+  final target = db ?? DataStore.instance.activeDb;
   final isCreate = existing == null;
   final nameController = TextEditingController(text: existing?.name ?? '');
   final contentController =
@@ -198,9 +206,9 @@ Future<void> showTemplateEditor(
     final name = nameController.text.trim();
     final content = contentController.text.trim();
     if (existing == null) {
-      await appDb.createEntryTemplate(name: name, content: content);
+      await target.createEntryTemplate(name: name, content: content);
     } else {
-      await appDb.updateEntryTemplate(existing.id, name: name, content: content);
+      await target.updateEntryTemplate(existing.id, name: name, content: content);
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context)

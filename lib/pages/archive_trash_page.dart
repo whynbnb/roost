@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../data/app_database.dart';
 import '../data/database_provider.dart';
+import '../data/spaces.dart';
+import '../data/thoughts_db.dart';
+import '../data/views.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/lock_session.dart';
 import '../ui/entry_widgets.dart';
@@ -44,10 +46,10 @@ class _ArchiveList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    return StreamBuilder<List<ThoughtEntry>>(
-      stream: appDb.watchArchivedEntries(),
+    return StreamBuilder<List<EntryRef>>(
+      stream: DataStore.instance.watchArchivedAll(),
       builder: (context, snap) {
-        final entries = snap.data ?? const <ThoughtEntry>[];
+        final entries = snap.data ?? const <EntryRef>[];
         if (entries.isEmpty) {
           return Center(
             child: Padding(
@@ -75,16 +77,15 @@ class _ArchiveList extends StatelessWidget {
                 children: [
                   for (final e in entries)
                     _EntryManagementCard(
-                      entry: e,
-                      subtitle: DateFormat.yMMMd(
-                              Localizations.localeOf(context).toString())
-                          .format(e.dayDate),
+                      ref: e,
+                      subtitle:
+                          '${e.space.name} · ${DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(e.entry.dayDate)}',
                       actions: [
                         _actionIcon(
                           context,
                           icon: Icons.unarchive_outlined,
                           tooltip: l.unarchive,
-                          onPressed: () => appDb.unarchiveThought(e.id),
+                          onPressed: () => e.db.unarchiveThought(e.entry.id),
                         ),
                         _actionIcon(
                           context,
@@ -114,10 +115,10 @@ class _TrashList extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final locale = Localizations.localeOf(context).toString();
-    return StreamBuilder<List<ThoughtEntry>>(
-      stream: appDb.watchTrashedEntries(),
+    return StreamBuilder<List<EntryRef>>(
+      stream: DataStore.instance.watchTrashedAll(),
       builder: (context, snap) {
-        final entries = snap.data ?? const <ThoughtEntry>[];
+        final entries = snap.data ?? const <EntryRef>[];
         return Column(
           children: [
             Padding(
@@ -156,15 +157,15 @@ class _TrashList extends StatelessWidget {
                       children: [
                         for (final e in entries)
                           _EntryManagementCard(
-                            entry: e,
-                            subtitle: DateFormat.yMMMd(locale)
-                                .format(e.dayDate),
+                            ref: e,
+                            subtitle:
+                                '${e.space.name} · ${DateFormat.yMMMd(locale).format(e.entry.dayDate)}',
                             actions: [
                               _actionIcon(
                                 context,
                                 icon: Icons.restore,
                                 tooltip: l.restore,
-                                onPressed: () => appDb.restoreThought(e.id),
+                                onPressed: () => e.db.restoreThought(e.entry.id),
                               ),
                               _actionIcon(
                                 context,
@@ -204,7 +205,12 @@ class _TrashList extends StatelessWidget {
         ],
       ),
     );
-    if (ok == true) await appDb.emptyTrash();
+    if (ok == true) {
+      final store = DataStore.instance;
+      for (final space in store.spaces) {
+        await store.handleFor(space.id).db.emptyTrash();
+      }
+    }
   }
 }
 
@@ -224,13 +230,14 @@ Widget _actionIcon(
 /// 管理用的紧凑条目卡：内容截断 + 日期 + 动作按钮
 class _EntryManagementCard extends StatelessWidget {
   const _EntryManagementCard({
-    required this.entry,
+    required this.ref,
     required this.subtitle,
     required this.actions,
     this.onTap,
   });
 
-  final ThoughtEntry entry;
+  final EntryRef ref;
+  ThoughtEntry get entry => ref.entry;
   final String subtitle;
   final List<Widget> actions;
   final VoidCallback? onTap;
@@ -239,9 +246,11 @@ class _EntryManagementCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    return ListenableBuilder(
-      listenable: LockSession.instance,
-      builder: (context, _) => Card(
+    return SpaceScope(
+      handle: ref.handle,
+      child: ListenableBuilder(
+        listenable: LockSession.instance,
+        builder: (context, _) => Card(
         margin: const EdgeInsets.only(bottom: 8),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
@@ -270,6 +279,7 @@ class _EntryManagementCard extends StatelessWidget {
               ? null
               : () => openEntryGuarded(context, entry, onTap!),
         ),
+      ),
       ),
     );
   }

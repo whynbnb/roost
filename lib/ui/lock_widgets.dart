@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../data/app_database.dart';
+import '../data/thoughts_db.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/app_settings.dart';
 import '../settings/lock_session.dart';
@@ -540,20 +540,3 @@ Future<void> openEntryGuarded(
 /// 列表中是否遮挡内容（私密且未解锁）
 bool isEntryMasked(ThoughtEntry entry) =>
     entry.locked && LockSession.instance.needsUnlock;
-
-/// 事件标题是否应遮罩：事件关联的思绪为私密，且会话未解锁。
-/// （编辑器创建的事件标题就是思绪内容，关联私密思绪时不能直接显示）
-bool isEventTitleMasked(CalendarEvent event, Set<int> lockedThoughtIds) =>
-    event.thoughtId != null &&
-    lockedThoughtIds.contains(event.thoughtId) &&
-    LockSession.instance.needsUnlock;
-
-/// 事件的显示标题：私密关联时以类型名代替原标题
-String eventDisplayTitle(
-  CalendarEvent event,
-  String typeName,
-  Set<int> lockedThoughtIds,
-) =>
-    isEventTitleMasked(event, lockedThoughtIds)
-        ? typeName
-        : (event.title ?? typeName);

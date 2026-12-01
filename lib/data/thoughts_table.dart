@@ -21,6 +21,8 @@ class TagCategories extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// 纯粹的思绪：只有内容、记录日、状态与私密/星标。
+/// 日历事件、生日、节假日等不再借用这张表（见本库自己的日历表）
 @DataClassName('ThoughtEntry')
 class Thoughts extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -31,8 +33,6 @@ class Thoughts extends Table {
   IntColumn get createdAt => integer()();
   // 最后修改时间（UTC 时间戳毫秒）
   IntColumn get updatedAt => integer()();
-  // 年度循环日期（MM-DD，如 03-08）；非空即"特殊日子"思绪，日历每年该日展示
-  TextColumn get annualDate => text().nullable()();
   // 归档时间（UTC 毫秒）；非空即已归档。归档 ≠ 删除，归档视图始终可见
   IntColumn get archivedAt => integer().nullable()();
   // 移入回收站时间（UTC 毫秒）；超过保留期后由 purge 永久清除
@@ -87,7 +87,7 @@ class ThoughtCategories extends Table {
 }
 
 /// 写作模板：一段多行文本（如"今日三问"），写思绪时一键插入编辑器。
-/// 纯辅助文本，不与思绪产生关联
+/// 纯辅助文本，不与思绪产生关联；模板属于某个空间（库）
 @DataClassName('EntryTemplate')
 class EntryTemplates extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -131,6 +131,47 @@ class AttachmentBlobs extends Table {
   Set<Column> get primaryKey => {attachmentId};
 }
 
+/// 评论：思绪下的自由文字（不做楼层/回复），按时间正序
+@DataClassName('Comment')
+class Comments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get thoughtId =>
+      integer().references(Thoughts, #id, onDelete: KeyAction.cascade)();
+  TextColumn get content => text()();
+  // UTC 时间戳毫秒
+  IntColumn get createdAt => integer()();
+}
+
+/// 反应种类：内置 6 个 emoji，每次反应选其一；
+/// 可随时间追加多条（不同时候可以有不同反应），同种也可多次
+enum ReactionKind {
+  like(0, '👍'),
+  love(1, '❤️'),
+  laugh(2, '😂'),
+  wow(3, '😮'),
+  sad(4, '😢'),
+  celebrate(5, '🎉');
+
+  final int value;
+  final String emoji;
+  const ReactionKind(this.value, this.emoji);
+
+  static ReactionKind? fromValue(int v) =>
+      (v >= 0 && v < ReactionKind.values.length)
+          ? ReactionKind.values[v]
+          : null;
+}
+
+/// 反应：一条内置 emoji 记录（同种可多次）
+@DataClassName('Reaction')
+class Reactions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get thoughtId =>
+      integer().references(Thoughts, #id, onDelete: KeyAction.cascade)();
+  IntColumn get kind => intEnum<ReactionKind>()();
+  IntColumn get createdAt => integer()();
+}
+
 /// 类型种类：自定义 / 法定节假日 / 调休补班 / 生日。
 /// 节假日与生日是"特殊类型"：创建走专属流程，
 /// 节假日自带 放假/补班 两个内置状态，生日下的事件默认每年循环
@@ -168,47 +209,6 @@ class EventTypes extends Table {
       intEnum<EventTypeKind>().withDefault(const Constant(0))();
 }
 
-/// 反应种类：内置 6 个 emoji，每次反应选其一；
-/// 可随时间追加多条（不同时候可以有不同反应），同种也可多次
-enum ReactionKind {
-  like(0, '👍'),
-  love(1, '❤️'),
-  laugh(2, '😂'),
-  wow(3, '😮'),
-  sad(4, '😢'),
-  celebrate(5, '🎉');
-
-  final int value;
-  final String emoji;
-  const ReactionKind(this.value, this.emoji);
-
-  static ReactionKind? fromValue(int v) =>
-      (v >= 0 && v < ReactionKind.values.length)
-          ? ReactionKind.values[v]
-          : null;
-}
-
-/// 评论：思绪下的自由文字（不做楼层/回复），按时间正序
-@DataClassName('Comment')
-class Comments extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get thoughtId =>
-      integer().references(Thoughts, #id, onDelete: KeyAction.cascade)();
-  TextColumn get content => text()();
-  // UTC 时间戳毫秒
-  IntColumn get createdAt => integer()();
-}
-
-/// 反应：一条内置 emoji 记录（同种可多次）
-@DataClassName('Reaction')
-class Reactions extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get thoughtId =>
-      integer().references(Thoughts, #id, onDelete: KeyAction.cascade)();
-  IntColumn get kind => intEnum<ReactionKind>()();
-  IntColumn get createdAt => integer()();
-}
-
 /// 事件类型的状态（属于类型）：
 /// 节假日内置 放假（休·红）/ 补班（班·蓝）；自定义类型可任意预设
 /// （如任务：已完成/未完成/放弃）。事件实例选择其中一个（或无状态）。
@@ -228,7 +228,8 @@ class EventStatuses extends Table {
   BoolColumn get isDone => boolean().withDefault(const Constant(false))();
 }
 
-/// 日历事件：单日或日期区间，可每年循环（生日），可选联动一条思绪
+/// 日历事件：单日或日期区间，可每年循环（生日）。
+/// 与思绪完全解耦：事件不引用任何思绪，思绪也不引用事件
 @DataClassName('CalendarEvent')
 class CalendarEvents extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -244,9 +245,18 @@ class CalendarEvents extends Table {
   // 计数器当日次数（非计数器事件恒为 1）
   IntColumn get count => integer().withDefault(const Constant(1))();
   // 选中的状态（所属类型的状态之一）；null = 无状态
-  IntColumn get statusId =>
-      integer().nullable().references(EventStatuses, #id, onDelete: KeyAction.setNull)();
-  // 联动思绪（万物皆思绪）；思绪被删时置空，事件保留
-  IntColumn get thoughtId =>
-      integer().nullable().references(Thoughts, #id, onDelete: KeyAction.setNull)();
+  IntColumn get statusId => integer()
+      .nullable()
+      .references(EventStatuses, #id, onDelete: KeyAction.setNull)();
+}
+
+/// 日历自己的键值设置（周起始日、默认视图等）。
+/// 日期相关设置随日历库一起独立存放，不混进思绪库
+@DataClassName('CalendarSetting')
+class CalendarSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
 }

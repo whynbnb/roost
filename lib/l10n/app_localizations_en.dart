@@ -31,6 +31,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editThought => 'Edit thought';
 
   @override
+  String get spaceLabel => 'Space';
+
+  @override
+  String get spacesTitle => 'Spaces';
+
+  @override
+  String get viewsTitle => 'Views';
+
+  @override
+  String get allSpaces => 'All spaces';
+
+  @override
+  String get newSpace => 'New space';
+
+  @override
+  String get newSpaceHint => 'A space is an independent database file';
+
+  @override
+  String get spaceName => 'Space name';
+
+  @override
+  String get spaceNameEmpty => 'Space name cannot be empty';
+
+  @override
+  String get renameSpace => 'Rename space';
+
+  @override
+  String get deleteSpace => 'Delete space';
+
+  @override
+  String get deleteSpaceTitle => 'Delete space?';
+
+  @override
+  String get deleteSpaceBody =>
+      'All thoughts, tags, templates and attachments in this space will be permanently deleted.';
+
+  @override
+  String get keepOneSpace => 'Keep at least one space';
+
+  @override
+  String get newView => 'New view';
+
+  @override
+  String get editView => 'Edit view';
+
+  @override
+  String get viewName => 'View name';
+
+  @override
+  String get viewNameEmpty => 'View name cannot be empty';
+
+  @override
+  String get deleteView => 'Delete view';
+
+  @override
+  String get deleteViewTitle => 'Delete view?';
+
+  @override
+  String get deleteViewBody =>
+      'Only the view is removed; the underlying space data is untouched.';
+
+  @override
+  String get viewSpacesHint => 'Spaces to combine (none = all)';
+
+  @override
+  String get viewFilterHint => 'Filters';
+
+  @override
+  String get filterStarred => 'Starred only';
+
+  @override
+  String get filterWeekend => 'Weekends only';
+
+  @override
+  String get manageViews => 'Manage views';
+
+  @override
+  String get manageSpaces => 'Manage spaces';
+
+  @override
+  String get noViews => 'No views yet';
+
+  @override
+  String get noSpaces => 'No spaces yet';
+
+  @override
   String get thoughtHint => 'What are you thinking about?';
 
   @override

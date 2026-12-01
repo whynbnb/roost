@@ -140,6 +140,174 @@ abstract class AppLocalizations {
   /// **'Edit thought'**
   String get editThought;
 
+  /// No description provided for @spaceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get spaceLabel;
+
+  /// No description provided for @spacesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spaces'**
+  String get spacesTitle;
+
+  /// No description provided for @viewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Views'**
+  String get viewsTitle;
+
+  /// No description provided for @allSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'All spaces'**
+  String get allSpaces;
+
+  /// No description provided for @newSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'New space'**
+  String get newSpace;
+
+  /// No description provided for @newSpaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A space is an independent database file'**
+  String get newSpaceHint;
+
+  /// No description provided for @spaceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Space name'**
+  String get spaceName;
+
+  /// No description provided for @spaceNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Space name cannot be empty'**
+  String get spaceNameEmpty;
+
+  /// No description provided for @renameSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename space'**
+  String get renameSpace;
+
+  /// No description provided for @deleteSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete space'**
+  String get deleteSpace;
+
+  /// No description provided for @deleteSpaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete space?'**
+  String get deleteSpaceTitle;
+
+  /// No description provided for @deleteSpaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All thoughts, tags, templates and attachments in this space will be permanently deleted.'**
+  String get deleteSpaceBody;
+
+  /// No description provided for @keepOneSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep at least one space'**
+  String get keepOneSpace;
+
+  /// No description provided for @newView.
+  ///
+  /// In en, this message translates to:
+  /// **'New view'**
+  String get newView;
+
+  /// No description provided for @editView.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit view'**
+  String get editView;
+
+  /// No description provided for @viewName.
+  ///
+  /// In en, this message translates to:
+  /// **'View name'**
+  String get viewName;
+
+  /// No description provided for @viewNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'View name cannot be empty'**
+  String get viewNameEmpty;
+
+  /// No description provided for @deleteView.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete view'**
+  String get deleteView;
+
+  /// No description provided for @deleteViewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete view?'**
+  String get deleteViewTitle;
+
+  /// No description provided for @deleteViewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the view is removed; the underlying space data is untouched.'**
+  String get deleteViewBody;
+
+  /// No description provided for @viewSpacesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Spaces to combine (none = all)'**
+  String get viewSpacesHint;
+
+  /// No description provided for @viewFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get viewFilterHint;
+
+  /// No description provided for @filterStarred.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred only'**
+  String get filterStarred;
+
+  /// No description provided for @filterWeekend.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekends only'**
+  String get filterWeekend;
+
+  /// No description provided for @manageViews.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage views'**
+  String get manageViews;
+
+  /// No description provided for @manageSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage spaces'**
+  String get manageSpaces;
+
+  /// No description provided for @noViews.
+  ///
+  /// In en, this message translates to:
+  /// **'No views yet'**
+  String get noViews;
+
+  /// No description provided for @noSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'No spaces yet'**
+  String get noSpaces;
+
   /// No description provided for @thoughtHint.
   ///
   /// In en, this message translates to:

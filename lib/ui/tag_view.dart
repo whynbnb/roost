@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_database.dart';
+import '../data/thoughts_db.dart';
 import '../data/tag_presets.dart';
 
 
-/// Material Icons 私用区判断（与 app_database 的 isEmojiCodepoint 同规则）
+/// Material Icons 私用区判断
 bool _isEmojiCodepoint(int codePoint) =>
     codePoint < 0xE000 || codePoint > 0xF8FF;
 

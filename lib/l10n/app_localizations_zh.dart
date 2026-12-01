@@ -31,6 +31,90 @@ class AppLocalizationsZh extends AppLocalizations {
   String get editThought => '编辑思绪';
 
   @override
+  String get spaceLabel => '空间';
+
+  @override
+  String get spacesTitle => '空间';
+
+  @override
+  String get viewsTitle => '视图';
+
+  @override
+  String get allSpaces => '全部空间';
+
+  @override
+  String get newSpace => '新建空间';
+
+  @override
+  String get newSpaceHint => '空间是彼此独立的数据库文件';
+
+  @override
+  String get spaceName => '空间名称';
+
+  @override
+  String get spaceNameEmpty => '空间名称不能为空';
+
+  @override
+  String get renameSpace => '重命名空间';
+
+  @override
+  String get deleteSpace => '删除空间';
+
+  @override
+  String get deleteSpaceTitle => '删除空间？';
+
+  @override
+  String get deleteSpaceBody => '该空间的全部思绪、标签、模板与附件都会被永久删除。';
+
+  @override
+  String get keepOneSpace => '至少保留一个空间';
+
+  @override
+  String get newView => '新建视图';
+
+  @override
+  String get editView => '编辑视图';
+
+  @override
+  String get viewName => '视图名称';
+
+  @override
+  String get viewNameEmpty => '视图名称不能为空';
+
+  @override
+  String get deleteView => '删除视图';
+
+  @override
+  String get deleteViewTitle => '删除视图？';
+
+  @override
+  String get deleteViewBody => '只会删除视图本身，底层空间数据不受影响。';
+
+  @override
+  String get viewSpacesHint => '选择参与聚合的空间（不选 = 全部）';
+
+  @override
+  String get viewFilterHint => '过滤条件';
+
+  @override
+  String get filterStarred => '只看星标';
+
+  @override
+  String get filterWeekend => '只看周末';
+
+  @override
+  String get manageViews => '管理视图';
+
+  @override
+  String get manageSpaces => '管理空间';
+
+  @override
+  String get noViews => '还没有视图';
+
+  @override
+  String get noSpaces => '还没有空间';
+
+  @override
   String get thoughtHint => '此刻在想什么？';
 
   @override

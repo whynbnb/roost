@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../data/app_database.dart';
 import '../data/database_provider.dart';
+import '../data/thoughts_db.dart';
+import '../data/views.dart';
 import '../data/tag_presets.dart';
 
 import '../l10n/app_localizations.dart';
@@ -21,7 +22,7 @@ class TagsPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: appBarVaultSwitcher(context),
+        leading: appBarSpaceSwitcher(context),
         title: Text(l.navTags),
         actions: [
           IconButton(
@@ -1030,10 +1031,11 @@ class TagDetailPage extends StatelessWidget {
               ),
             ],
           ),
-          body: StreamBuilder<List<ThoughtEntry>>(
-            stream: appDb.watchEntriesWithTag(tagId),
+          body: StreamBuilder<List<EntryRef>>(
+            stream: DataStore.instance.watchEntriesWithTag(
+                DataStore.instance.activeHandle, tagId),
             builder: (context, snap) {
-              final entries = snap.data ?? const <ThoughtEntry>[];
+              final entries = snap.data ?? const <EntryRef>[];
               if (snap.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
               }
@@ -1054,18 +1056,18 @@ class TagDetailPage extends StatelessWidget {
               // 按日分组：同一天只显示一次日期头
               String? lastDay;
               for (final e in entries) {
-                if (e.day != lastDay) {
-                  lastDay = e.day;
+                if (e.entry.day != lastDay) {
+                  lastDay = e.entry.day;
                   children.add(Padding(
                     padding: const EdgeInsets.only(top: 8, bottom: 2),
                     child: Text(
-                      DateFormat.yMMMd(locale).format(e.dayDate),
+                      DateFormat.yMMMd(locale).format(e.entry.dayDate),
                       style: Theme.of(context).textTheme.labelSmall,
                     ),
                   ));
                 }
                 children.add(EntryCard(
-                  entry: e,
+                  ref: e,
                   onTap: () => showEntryEditor(context, existing: e),
                   onLongPress: () => showEntryActions(context, e),
                 ));

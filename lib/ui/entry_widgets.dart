@@ -4,9 +4,11 @@ import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
-import '../data/app_database.dart';
 import '../data/database_provider.dart';
-import '../data/thoughts_table.dart';
+import '../data/dates.dart';
+import '../data/spaces.dart';
+import '../data/thoughts_db.dart';
+import '../data/views.dart';
 import '../l10n/app_localizations.dart';
 import '../pages/templates_page.dart';
 import '../settings/lock_session.dart';
@@ -24,34 +26,38 @@ extension EntryX on ThoughtEntry {
 class EntryCard extends StatelessWidget {
   const EntryCard({
     super.key,
-    required this.entry,
-    this.tags,
+    required this.ref,
+    this.showSpace = false,
     this.onTap,
     this.onLongPress,
   });
 
-  final ThoughtEntry entry;
-
-  /// 标签列表（含高级标签值）；为 null 时自动加载
-  final List<TagWithCategory>? tags;
+  /// 跨库视图中的一条：来源空间 + 思绪 + 标签
+  final EntryRef ref;
+  final bool showSpace;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     // 私密内容的显隐跟随会话解锁状态（解锁后整卡即时刷新）
-    return ListenableBuilder(
-      listenable: LockSession.instance,
-      builder: (context, _) => _buildCard(context),
+    return SpaceScope(
+      handle: ref.handle,
+      child: ListenableBuilder(
+        listenable: LockSession.instance,
+        builder: (context, _) => _buildCard(context),
+      ),
     );
   }
 
   Widget _buildCard(BuildContext context) {
+    final entry = ref.entry;
+    final db = ref.db;
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final time = entry.createdAtLocal;
     final masked = isEntryMasked(entry);
-    final allTags = tags ?? const <TagWithCategory>[];
+    final allTags = ref.tags;
     // 内置"心情"组：仍以元信息行展示
     final mood = masked
         ? null
@@ -111,6 +117,29 @@ class EntryCard extends StatelessWidget {
                           color: scheme.onSurfaceVariant,
                         ),
                   ),
+                  if (showSpace) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: (ref.space.color == null
+                                ? scheme.primary
+                                : Color(ref.space.color!))
+                            .withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        ref.space.name,
+                        style:
+                            Theme.of(context).textTheme.labelSmall?.copyWith(
+                                  color: ref.space.color == null
+                                      ? scheme.primary
+                                      : Color(ref.space.color!),
+                                ),
+                      ),
+                    ),
+                  ],
                   const Spacer(),
                   // 星标/收藏：点按即切换（收藏视图汇总展示）
                   IconButton(
@@ -127,7 +156,7 @@ class EntryCard extends StatelessWidget {
                           : scheme.onSurfaceVariant.withValues(alpha: 0.6),
                     ),
                     onPressed: () =>
-                        appDb.setThoughtStarred(entry.id, !entry.starred),
+                        db.setThoughtStarred(entry.id, !entry.starred),
                   ),
                 ],
               ),
@@ -158,7 +187,7 @@ class EntryCard extends StatelessWidget {
                   ),
                 if (normalTags.isNotEmpty) TagChips(tags: normalTags),
                 // 评论与反应：自动加载，有内容时才显示
-                _CommentReactionPreview(entryId: entry.id),
+                _CommentReactionPreview(db: db, entryId: entry.id),
               ],
             ],
           ),
@@ -247,8 +276,13 @@ class ReactionBar extends StatelessWidget {
 
 /// 思绪的评论与反应区：StreamBuilder 自动刷新（卡片与编辑器共用）
 class CommentReactionSection extends StatefulWidget {
-  const CommentReactionSection({super.key, required this.thoughtId});
+  const CommentReactionSection({
+    super.key,
+    required this.db,
+    required this.thoughtId,
+  });
 
+  final ThoughtsDb db;
   final int thoughtId;
 
   @override
@@ -279,7 +313,7 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
       children: [
         // 已有反应（点气泡移除）+ 选单中的 6 选 1
         StreamBuilder<List<Reaction>>(
-          stream: appDb.watchReactionsFor(widget.thoughtId),
+          stream: widget.db.watchReactionsFor(widget.thoughtId),
           builder: (context, snap) {
             final reactions = snap.data ?? const <Reaction>[];
             return Padding(
@@ -294,7 +328,7 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
                       message: l.deleteReaction,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(999),
-                        onTap: () => appDb.deleteReaction(r.id),
+                        onTap: () => widget.db.deleteReaction(r.id),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
@@ -316,7 +350,7 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
         ),
         // 评论列表
         StreamBuilder<List<Comment>>(
-          stream: appDb.watchCommentsFor(widget.thoughtId),
+          stream: widget.db.watchCommentsFor(widget.thoughtId),
           builder: (context, snap) {
             final comments = snap.data ?? const <Comment>[];
             return Padding(
@@ -356,7 +390,7 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
                             icon: Icon(Icons.close,
                                 size: 14, color: scheme.onSurfaceVariant),
                             tooltip: l.deleteComment,
-                            onPressed: () => appDb.deleteComment(c.id),
+                            onPressed: () => widget.db.deleteComment(c.id),
                           ),
                         ],
                       ),
@@ -463,7 +497,7 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: ReactionBar(
                   onPick: (kind) {
-                    appDb.addReaction(
+                    widget.db.addReaction(
                         thoughtId: widget.thoughtId, kind: kind);
                     _hideReactionPicker();
                   },
@@ -485,7 +519,7 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
   void _submit() {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    appDb.addComment(thoughtId: widget.thoughtId, content: text);
+    widget.db.addComment(thoughtId: widget.thoughtId, content: text);
     _controller.clear();
     setState(() => _showInput = false);
   }
@@ -493,8 +527,9 @@ class _CommentReactionSectionState extends State<CommentReactionSection> {
 
 /// 卡片上的评论/反应预览：为空时整块隐藏，避免无谓占位
 class _CommentReactionPreview extends StatefulWidget {
-  const _CommentReactionPreview({required this.entryId});
+  const _CommentReactionPreview({required this.db, required this.entryId});
 
+  final ThoughtsDb db;
   final int entryId;
 
   @override
@@ -511,13 +546,13 @@ class _CommentReactionPreviewState extends State<_CommentReactionPreview> {
   void initState() {
     super.initState();
     // 两个流分别监听：任一变化都重新检查是否为空
-    _subReactions = appDb.watchReactionsFor(widget.entryId).listen((r) {
-      appDb.watchCommentsFor(widget.entryId).first.then((c) {
+    _subReactions = widget.db.watchReactionsFor(widget.entryId).listen((r) {
+      widget.db.watchCommentsFor(widget.entryId).first.then((c) {
         if (mounted) setState(() => _hasAny = r.isNotEmpty || c.isNotEmpty);
       });
     });
-    _subComments = appDb.watchCommentsFor(widget.entryId).listen((c) {
-      appDb.watchReactionsFor(widget.entryId).first.then((r) {
+    _subComments = widget.db.watchCommentsFor(widget.entryId).listen((c) {
+      widget.db.watchReactionsFor(widget.entryId).first.then((r) {
         if (mounted) setState(() => _hasAny = r.isNotEmpty || c.isNotEmpty);
       });
     });
@@ -533,72 +568,51 @@ class _CommentReactionPreviewState extends State<_CommentReactionPreview> {
   @override
   Widget build(BuildContext context) {
     if (!_hasAny) return const SizedBox.shrink();
-    return CommentReactionSection(thoughtId: widget.entryId);
-  }
-}
-
-class _TagChipsLoader extends StatefulWidget {  const _TagChipsLoader({required this.entryId});
-
-  final int entryId;
-
-  @override
-  State<_TagChipsLoader> createState() => _TagChipsLoaderState();
-}
-
-class _TagChipsLoaderState extends State<_TagChipsLoader> {
-  List<TagWithCategory>? _tags;
-
-  @override
-  void initState() {
-    super.initState();
-    appDb.tagsFor(widget.entryId).then((tags) {
-      if (mounted) setState(() => _tags = tags);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final normal = _tags
-        ?.where((t) => t.isNormal)
-        .map((t) => t.tag)
-        .toList();
-    if (normal == null || normal.isEmpty) return const SizedBox.shrink();
-    return TagChips(tags: normal);
+    return CommentReactionSection(db: widget.db, thoughtId: widget.entryId);
   }
 }
 
 Future<void> showEntryEditor(
   BuildContext context, {
-  ThoughtEntry? existing,
+  EntryRef? existing,
   String? initialText,
   // 新建时的记录日（如从日历选中某天补记）；为空则今天
   String? initialDay,
+  // 新建时写入的空间；为空则当前空间
+  SpaceMeta? initialSpace,
 }) async {
   final l = AppLocalizations.of(context)!;
-  final controller = TextEditingController(text: existing?.content ?? initialText ?? '');
+  final handle = existing?.handle ??
+      DataStore.instance.handleFor(
+          (initialSpace ?? DataStore.instance.activeSpace!).id);
+  final db = handle.db;
+  final current = existing?.entry;
+  final controller =
+      TextEditingController(text: current?.content ?? initialText ?? '');
   // 记录日：补记/改日期共用；编辑已有思绪时沿用其日期
-  var recordDay = existing != null
-      ? DateTime.parse(existing.day)
+  var recordDay = current != null
+      ? DateTime.parse(current.day)
       : (initialDay != null ? DateTime.parse(initialDay) : DateTime.now());
   var saved = false;
   // 已有标签（含所属高级标签组）
-  final existingTags = existing == null
+  final existingTags = current == null
       ? <TagWithCategory>[]
-      : List<TagWithCategory>.of(await appDb.tagsFor(existing.id));
+      : List<TagWithCategory>.of(await db.tagsFor(current.id));
   if (!context.mounted) return;
   // 高级标签组与各组选项
-  final categories = await appDb.watchTagCategories().first;
+  final categories = await db.watchTagCategories().first;
   if (!context.mounted) return;
   final categoryOptions = <int, List<Tag>>{};
   for (final c in categories) {
-    categoryOptions[c.id] = await appDb.categoryTags(c.id);
+    categoryOptions[c.id] = await db.categoryTags(c.id);
   }
   if (!context.mounted) return;
   // 普通标签（自由输入，多选）
-  final normalTags = existingTags.where((t) => t.isNormal).map((t) => t.tag).toList();
+  final normalTags =
+      existingTags.where((t) => t.isNormal).map((t) => t.tag).toList();
   // 高级标签：本条思绪已添加的组 → 选中的值名称集合
   final appliedCategoryIds = <int>{
-    if (existing != null) ...await appDb.thoughtCategoryIds(existing.id),
+    if (current != null) ...await db.thoughtCategoryIds(current.id),
   };
   final selectedByCategory = <int, Set<String>>{};
   for (final t in existingTags) {
@@ -612,594 +626,381 @@ Future<void> showEntryEditor(
   }
   final tagController = TextEditingController();
   // 私密开关（编辑已有思绪时沿用其状态）
-  var locked = existing?.locked ?? false;
+  var locked = current?.locked ?? false;
   // 星标/收藏（编辑已有思绪时沿用其状态）
-  var starred = existing?.starred ?? false;
+  var starred = current?.starred ?? false;
   // 附件：kept 为已入库（可移除），pending 为本次新增（未入库）
-  final existingAtts = existing == null
+  final existingAtts = current == null
       ? const <Attachment>[]
       : List<Attachment>.of(
-          await appDb.watchAttachmentsFor(existing.id).first,
+          await db.watchAttachmentsFor(current.id).first,
         );
   if (!context.mounted) return;
   final kept = List<Attachment>.of(existingAtts);
   final pending = <_PendingAttachment>[];
 
-  // 日历事件关联：类型（计数器除外）+ 已关联事件（编辑模式）
-  final calTypes = (await appDb.watchEventTypes().first)
-      .where((t) => !t.counter)
-      .toList();
-  if (!context.mounted) return;
-  CalendarEvent? linkedEvent;
-  if (existing != null) {
-    linkedEvent = (await appDb.watchEvents().first)
-        .where((e) => e.thoughtId == existing.id)
-        .firstOrNull;
-    if (!context.mounted) return;
-  }
-  // 保存后待创建的关联（新事件）
-  int? pendingTypeId;
-  bool pendingAnnual = false;
-  // 新事件的默认状态（类型状态预设的第一个）
-  int? pendingStatusId;
-  // 保存后待关联的已有事件（仅限思绪当天的事件）
-  int? pendingEventId;
-  String? pendingEventTitle;
-  // 私密思绪 id：事件标题遮罩（事件标题即所关联思绪的内容）
-  final lockedThoughtIds = await appDb.watchLockedThoughtIds().first;
-  if (!context.mounted) return;
-
   // 窄屏用整页编辑器（手机上对话框太小）；宽屏保留对话框
   final wide = MediaQuery.sizeOf(context).width >= 720;
 
   Widget buildFields(BuildContext context, StateSetter setState) {
-      /// 选类型 → 新建事件 或 关联当天已有事件
-      Future<void> pickLink() async {
-        if (calTypes.isEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(l.noEventTypes)));
-          return;
-        }
-        final type = await showModalBottomSheet<EventType>(
-          context: context,
-          builder: (context) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l.pickTypeTitle,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                ),
-                for (final t in calTypes)
-                  ListTile(
-                    leading: t.glyph == null || t.glyph!.isEmpty
-                        ? Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Color(t.color),
-                            ),
-                          )
-                        : Container(
-                            width: 24,
-                            height: 24,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color:
-                                  Color(t.color).withValues(alpha: 0.15),
-                            ),
-                            child: Text(
-                              t.glyph!,
-                              style: TextStyle(
-                                  fontSize: 13, color: Color(t.color)),
-                            ),
-                          ),
-                    title: Text(t.name),
-                    onTap: () => Navigator.pop(context, t),
-                  ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        );
-        if (type == null || !context.mounted) return;
-        // 思绪当天（取编辑器当前选定的记录日）
-        final day = AppDatabase.formatDay(recordDay);
-        // 当天已被该类型事件覆盖的（含每年循环与区间），仅这些可直接关联
-        final year = DateTime.parse(day).year;
-        final dayEvents = (await appDb.watchEvents().first)
-            .where((e) =>
-                e.typeId == type.id &&
-                AppDatabase.eventDaysInYear(e, year).contains(day))
-            .toList();
-        if (!context.mounted) return;
-        final picked = await showModalBottomSheet<Object>(
-          context: context,
-          builder: (context) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l.pickTypeTitle,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                ),
-                // 新建事件
-                ListTile(
-                  leading: const Icon(Icons.add),
-                  title: Text(l.newEvent),
-                  onTap: () => Navigator.pop(context, 'new'),
-                ),
-                // 当天已有事件
-                if (dayEvents.isEmpty)
-                  ListTile(
-                    dense: true,
-                    enabled: false,
-                    title: Text(l.linkExistingHint),
-                  ),
-                for (final e in dayEvents)
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.event_outlined),
-                    title: Text(
-                        eventDisplayTitle(e, type.name, lockedThoughtIds)),
-                    subtitle: e.endDate == null
-                        ? null
-                        : Text('${e.startDate} ~ ${e.endDate}'),
-                    onTap: () => Navigator.pop(context, e),
-                  ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        );
-        if (picked == null || !context.mounted) return;
-        if (picked is CalendarEvent) {
-          // 关联已有事件
-          if (existing != null) {
-            await appDb.linkEventToThought(picked.id, existing.id);
-            linkedEvent = (await appDb.watchEvents().first)
-                .firstWhere((e) => e.id == picked.id);
-            setState(() {});
-          } else {
-            pendingEventId = picked.id;
-            pendingEventTitle = picked.title ?? type.name;
-            setState(() {});
-          }
-          return;
-        }
-        // 新建事件：生日类型默认每年循环；状态默认取类型状态预设的第一个
-        final annual = await _promptAnnual(
-          context,
-          initial: type.kind == EventTypeKind.birthday,
-        );
-        if (annual == null || !context.mounted) return;
-        final typeStatuses = await appDb.statusesFor(type.id);
-        if (!context.mounted) return;
-        pendingTypeId = type.id;
-        pendingAnnual = annual;
-        pendingStatusId =
-            typeStatuses.isEmpty ? null : typeStatuses.first.id;
-        setState(() {});
-      }
-
-      // 编辑器内可见的全部图片（已入库 + 待新增），供查看器翻页
-      final keptImages =
-          kept.where((k) => k.kind == AttachmentKind.image).toList();
-      final pendingImages =
-          pending.where((p) => p.kind == AttachmentKind.image).toList();
-      final imageItems = [
-        for (final a in keptImages) ImageViewerItem.attachment(a.id),
-        for (final p in pendingImages) ImageViewerItem.bytes(p.bytes),
-      ];
+    // 编辑器内可见的全部图片（已入库 + 待新增），供查看器翻页
+    final keptImages =
+        kept.where((k) => k.kind == AttachmentKind.image).toList();
+    final pendingImages =
+        pending.where((p) => p.kind == AttachmentKind.image).toList();
+    final imageItems = [
+      for (final a in keptImages) ImageViewerItem.attachment(a.id),
+      for (final p in pendingImages) ImageViewerItem.bytes(p.bytes),
+    ];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-                TextFormField(
-                  controller: controller,
-                  autofocus: existing == null,
-                  maxLines: 6,
-                  minLines: 3,
-                  decoration: InputDecoration(
-                    hintText: l.thoughtHint,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                // 模板：从预设文本一键插入（如"今日三问"）
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    icon: const Icon(Icons.article_outlined, size: 18),
-                    label: Text(l.insertTemplate),
-                    onPressed: () => _pickTemplate(
-                        context, controller, () => setState(() {})),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                // 记录日：可补记为过去某天，或修改已有记录的日期
-                Row(
-                  children: [
-                    Icon(
-                      Icons.event_outlined,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+        // 写入空间：跨库视图下明确数据落点
+        Row(
+          children: [
+            Icon(
+              Icons.folder_outlined,
+              size: 18,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 6),
+            Text(l.spaceLabel, style: Theme.of(context).textTheme.labelLarge),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: (handle.meta.color == null
+                        ? Theme.of(context).colorScheme.primary
+                        : Color(handle.meta.color!))
+                    .withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                handle.name,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: handle.meta.color == null
+                          ? Theme.of(context).colorScheme.primary
+                          : Color(handle.meta.color!),
                     ),
-                    const SizedBox(width: 6),
-                    Text(l.recordDay,
-                        style: Theme.of(context).textTheme.labelLarge),
-                    const Spacer(),
-                    TextButton.icon(
-                      icon: const Icon(Icons.edit_calendar_outlined, size: 16),
-                      label: Text(
-                        MaterialLocalizations.of(context)
-                            .formatMediumDate(recordDay),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: controller,
+          autofocus: current == null,
+          maxLines: 6,
+          minLines: 3,
+          decoration: InputDecoration(
+            hintText: l.thoughtHint,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        // 模板：从预设文本一键插入（如"今日三问"）
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            icon: const Icon(Icons.article_outlined, size: 18),
+            label: Text(l.insertTemplate),
+            onPressed: () =>
+                _pickTemplate(context, handle, controller, () => setState(() {})),
+          ),
+        ),
+        const SizedBox(height: 4),
+        // 记录日：可补记为过去某天，或修改已有记录的日期
+        Row(
+          children: [
+            Icon(
+              Icons.event_outlined,
+              size: 18,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 6),
+            Text(l.recordDay, style: Theme.of(context).textTheme.labelLarge),
+            const Spacer(),
+            TextButton.icon(
+              icon: const Icon(Icons.edit_calendar_outlined, size: 16),
+              label: Text(
+                MaterialLocalizations.of(context)
+                    .formatMediumDate(recordDay),
+              ),
+              onPressed: () async {
+                final today = DateTime.now();
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: recordDay.isAfter(today) ? today : recordDay,
+                  firstDate: DateTime(2000),
+                  lastDate: today,
+                );
+                if (picked == null || !context.mounted) return;
+                setState(() => recordDay =
+                    DateTime(picked.year, picked.month, picked.day));
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // ---------- 高级标签：按需添加标签组，组内单选/多选 ----------
+        Row(
+          children: [
+            Text(l.advancedTagsSection,
+                style: Theme.of(context).textTheme.labelLarge),
+            const Spacer(),
+            TextButton.icon(
+              onPressed: () => _pickCategory(
+                context,
+                categories: categories,
+                applied: appliedCategoryIds,
+                onPicked: (cid) => setState(() {
+                  appliedCategoryIds.add(cid);
+                  selectedByCategory.putIfAbsent(cid, () => <String>{});
+                }),
+              ),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(l.addTagCategory),
+            ),
+          ],
+        ),
+        if (appliedCategoryIds.isEmpty)
+          Text(
+            l.advancedTagsEmpty,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          )
+        else
+          for (final c in categories.where((c) => appliedCategoryIds.contains(c.id)))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CategoryIcon(
+                        category: c,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.primary,
+                        fallback: Icons.label_outline,
                       ),
-                      onPressed: () async {
-                        final today = DateTime.now();
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate:
-                              recordDay.isAfter(today) ? today : recordDay,
-                          firstDate: DateTime(2000),
-                          lastDate: today,
-                        );
-                        if (picked == null || !context.mounted) return;
-                        setState(() => recordDay = DateTime(
-                            picked.year, picked.month, picked.day));
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                // ---------- 高级标签：按需添加标签组，组内单选/多选 ----------
-                Row(
-                  children: [
-                    Text(l.advancedTagsSection,
-                        style: Theme.of(context).textTheme.labelLarge),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: () => _pickCategory(
-                        context,
-                        categories: categories,
-                        applied: appliedCategoryIds,
-                        onPicked: (cid) => setState(() {
-                          appliedCategoryIds.add(cid);
-                          selectedByCategory.putIfAbsent(cid, () => <String>{});
+                      const SizedBox(width: 6),
+                      Text(c.name,
+                          style: Theme.of(context).textTheme.labelLarge),
+                      const SizedBox(width: 6),
+                      Text(
+                        c.multi ? l.categoryMulti : l.categorySingle,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color:
+                                  Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.add, size: 18),
+                        tooltip: l.addOption,
+                        onPressed: () async {
+                          final name = await _promptText(
+                            context,
+                            title: l.addOption,
+                          );
+                          if (name == null || name.trim().isEmpty) {
+                            return;
+                          }
+                          await db.getOrCreateTag(
+                            name,
+                            categoryId: c.id,
+                            color: c.color,
+                          );
+                          final options = await db.categoryTags(c.id);
+                          if (!context.mounted) return;
+                          setState(() {
+                            categoryOptions[c.id] = options;
+                            selectedByCategory[c.id]!.add(name.trim());
+                          });
+                        },
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close, size: 18),
+                        tooltip: l.removeTagCategory,
+                        onPressed: () => setState(() {
+                          appliedCategoryIds.remove(c.id);
+                          selectedByCategory.remove(c.id);
                         }),
                       ),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text(l.addTagCategory),
-                    ),
-                  ],
-                ),
-                if (appliedCategoryIds.isEmpty)
-                  Text(
-                    l.advancedTagsEmpty,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  )
-                else
-                  for (final c in categories
-                      .where((c) => appliedCategoryIds.contains(c.id)))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              CategoryIcon(
-                                category: c,
-                                size: 16,
-                                color: Theme.of(context).colorScheme.primary,
-                                fallback: Icons.label_outline,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(c.name,
-                                  style:
-                                      Theme.of(context).textTheme.labelLarge),
-                              const SizedBox(width: 6),
-                              Text(
-                                c.multi ? l.categoryMulti : l.categorySingle,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
-                              ),
-                              const Spacer(),
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                icon: const Icon(Icons.add, size: 18),
-                                tooltip: l.addOption,
-                                onPressed: () async {
-                                  final name = await _promptText(
-                                    context,
-                                    title: l.addOption,
-                                  );
-                                  if (name == null || name.trim().isEmpty) {
-                                    return;
-                                  }
-                                  await appDb.getOrCreateTag(
-                                    name,
-                                    categoryId: c.id,
-                                    color: c.color,
-                                  );
-                                  final options =
-                                      await appDb.categoryTags(c.id);
-                                  if (!context.mounted) return;
-                                  setState(() {
-                                    categoryOptions[c.id] = options;
-                                    selectedByCategory[c.id]!
-                                        .add(name.trim());
-                                  });
-                                },
-                              ),
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                icon: const Icon(Icons.close, size: 18),
-                                tooltip: l.removeTagCategory,
-                                onPressed: () => setState(() {
-                                  appliedCategoryIds.remove(c.id);
-                                  selectedByCategory.remove(c.id);
-                                }),
-                              ),
-                            ],
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: [
-                              for (final option
-                                  in categoryOptions[c.id] ?? const <Tag>[])
-                                c.multi
-                                    ? FilterChip(
-                                        label: Text(option.name),
-                                        selected: selectedByCategory[c.id]!
-                                            .contains(option.name),
-                                        onSelected: (sel) => setState(() {
-                                          if (sel) {
-                                            selectedByCategory[c.id]!
-                                                .add(option.name);
-                                          } else {
-                                            selectedByCategory[c.id]!
-                                                .remove(option.name);
-                                          }
-                                        }),
-                                      )
-                                    : ChoiceChip(
-                                        label: Text(option.name),
-                                        selected: selectedByCategory[c.id]!
-                                            .contains(option.name),
-                                        onSelected: (sel) => setState(() {
-                                          selectedByCategory[c.id]!.clear();
-                                          if (sel) {
-                                            selectedByCategory[c.id]!
-                                                .add(option.name);
-                                          }
-                                        }),
-                                      ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                const SizedBox(height: 12),
-                Text(l.tagHint, style: Theme.of(context).textTheme.labelLarge),
-                const SizedBox(height: 4),
-                if (normalTags.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        for (final t in normalTags)
-                          InputChip(
-                            label: Text('#${t.name}'),
-                            visualDensity: VisualDensity.compact,
-                            onDeleted: () =>
-                                setState(() => normalTags.remove(t)),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
-                TextField(
-                  controller: tagController,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.add, size: 20),
-                      tooltip: l.tagAdd,
-                      onPressed: () => _addTagsFromField(
-                          tagController, normalTags, () => setState(() {})),
-                    ),
-                  ),
-                  onSubmitted: (_) => _addTagsFromField(
-                      tagController, normalTags, () => setState(() {})),
-                ),
-                const SizedBox(height: 12),
-                // 私密：上锁的思绪不参与搜索，查看需先解锁
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  secondary: Icon(
-                    locked ? Icons.lock : Icons.lock_open_outlined,
-                    color: locked ? Theme.of(context).colorScheme.primary : null,
-                  ),
-                  title: Text(l.lockPrivate),
-                  value: locked,
-                  onChanged: (v) => setState(() => locked = v),
-                ),
-                const SizedBox(height: 12),
-                // 关联到日历：事件以该思绪为载体（万物皆思绪，可选）
-                Row(
-                  children: [
-                    Text(l.calendarLink,
-                        style: Theme.of(context).textTheme.labelLarge),
-                    const Spacer(),
-                    if (linkedEvent == null &&
-                        pendingTypeId == null &&
-                        pendingEventId == null)
-                      Tooltip(
-                        message: l.addToCalendar,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: pickLink,
-                          child: const Icon(Icons.add_link, size: 20),
-                        ),
-                      ),
-                  ],
-                ),
-                if (linkedEvent != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: InputChip(
-                      avatar: const Icon(Icons.link, size: 16),
-                      label: Text(
-                        linkedEvent!.title ??
-                            (calTypes
-                                    .where((t) => t.id == linkedEvent!.typeId)
-                                    .firstOrNull
-                                    ?.name ??
-                                l.dayEventsLabel),
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      onDeleted: () async {
-                        await appDb.unlinkEventFromThought(existing!.id);
-                        linkedEvent = null;
-                        setState(() {});
-                      },
-                    ),
-                  )
-                else if (pendingEventId != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: InputChip(
-                      avatar: const Icon(Icons.link, size: 16),
-                      label: Text(pendingEventTitle ?? l.dayEventsLabel),
-                      visualDensity: VisualDensity.compact,
-                      onDeleted: () =>
-                          setState(() => pendingEventId = null),
-                    ),
-                  )
-                else if (pendingTypeId != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: InputChip(
-                      avatar: const Icon(Icons.event_outlined, size: 16),
-                      label: Text(
-                        '${calTypes.where((t) => t.id == pendingTypeId).firstOrNull?.name ?? ''}'
-                        '${pendingAnnual ? ' · ${l.annualRecur}' : ''}',
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      onDeleted: () =>
-                          setState(() => pendingTypeId = null),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                // 附件：图片（选择）+ 音频（录音）
-                Row(
-                  children: [
-                    Text(l.attachments,
-                        style: Theme.of(context).textTheme.labelLarge),
-                    const Spacer(),
-                    Tooltip(
-                      message: l.addImage,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => _pickImages(
-                            context, pending, () => setState(() {})),
-                        child: const Icon(Icons.photo_outlined, size: 20),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Tooltip(
-                      message: l.recordAudio,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => _recordAudio(
-                            context, pending, () => setState(() {})),
-                        child: const Icon(Icons.mic_none_outlined, size: 20),
-                      ),
-                    ),
-                  ],
-                ),
-                if (kept.isNotEmpty || pending.isNotEmpty) ...[
-                  const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
-                    runSpacing: 8,
+                    runSpacing: 4,
                     children: [
-                      for (final a in kept)
-                        if (a.kind == AttachmentKind.image)
-                          AttachmentImageThumb(
-                            attachment: a,
-                            size: 72,
-                            onTap: () => showImageViewer(
-                              context,
-                              imageItems,
-                              initialIndex: keptImages.indexOf(a),
-                            ),
-                            onRemove: () => setState(() => kept.remove(a)),
-                          )
-                        else
-                          AudioChip(
-                            attachment: a,
-                            onDeleted: () => setState(() => kept.remove(a)),
-                          ),
-                      for (final p in pending)
-                        if (p.kind == AttachmentKind.image)
-                          PendingImageThumb(
-                            bytes: p.bytes,
-                            onTap: () => showImageViewer(
-                              context,
-                              imageItems,
-                              initialIndex:
-                                  keptImages.length + pendingImages.indexOf(p),
-                            ),
-                            onRemove: () => setState(() => pending.remove(p)),
-                          )
-                        else
-                          PendingAudioChip(
-                            bytes: p.bytes,
-                            mime: p.mime,
-                            playKey: p.playKey,
-                            durationMs: p.durationMs ?? 0,
-                            onRemove: () => setState(() => pending.remove(p)),
-                          ),
+                      for (final option in categoryOptions[c.id] ?? const <Tag>[])
+                        c.multi
+                            ? FilterChip(
+                                label: Text(option.name),
+                                selected: selectedByCategory[c.id]!
+                                    .contains(option.name),
+                                onSelected: (sel) => setState(() {
+                                  if (sel) {
+                                    selectedByCategory[c.id]!.add(option.name);
+                                  } else {
+                                    selectedByCategory[c.id]!
+                                        .remove(option.name);
+                                  }
+                                }),
+                              )
+                            : ChoiceChip(
+                                label: Text(option.name),
+                                selected: selectedByCategory[c.id]!
+                                    .contains(option.name),
+                                onSelected: (sel) => setState(() {
+                                  selectedByCategory[c.id]!.clear();
+                                  if (sel) {
+                                    selectedByCategory[c.id]!.add(option.name);
+                                  }
+                                }),
+                              ),
                     ],
                   ),
                 ],
-                // 评论与反应：仅已保存的思绪（新思绪保存后再来）
-                if (existing != null) ...[
-                  const SizedBox(height: 16),
-                  Text(l.commentsLabel,
-                      style: Theme.of(context).textTheme.labelLarge),
-                  CommentReactionSection(thoughtId: existing.id),
-                ],
+              ),
+            ),
+        const SizedBox(height: 12),
+        Text(l.tagHint, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 4),
+        if (normalTags.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final t in normalTags)
+                  InputChip(
+                    label: Text('#${t.name}'),
+                    visualDensity: VisualDensity.compact,
+                    onDeleted: () => setState(() => normalTags.remove(t)),
+                  ),
               ],
-            );
+            ),
+          ),
+        TextField(
+          controller: tagController,
+          decoration: InputDecoration(
+            isDense: true,
+            border: const OutlineInputBorder(),
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.add, size: 20),
+              tooltip: l.tagAdd,
+              onPressed: () =>
+                  _addTagsFromField(tagController, normalTags, () => setState(() {})),
+            ),
+          ),
+          onSubmitted: (_) =>
+              _addTagsFromField(tagController, normalTags, () => setState(() {})),
+        ),
+        const SizedBox(height: 12),
+        // 私密：上锁的思绪不参与搜索，查看需先解锁
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          secondary: Icon(
+            locked ? Icons.lock : Icons.lock_open_outlined,
+            color: locked ? Theme.of(context).colorScheme.primary : null,
+          ),
+          title: Text(l.lockPrivate),
+          value: locked,
+          onChanged: (v) => setState(() => locked = v),
+        ),
+        const SizedBox(height: 12),
+        // 附件：图片（选择）+ 音频（录音）
+        Row(
+          children: [
+            Text(l.attachments,
+                style: Theme.of(context).textTheme.labelLarge),
+            const Spacer(),
+            Tooltip(
+              message: l.addImage,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () =>
+                    _pickImages(context, pending, () => setState(() {})),
+                child: const Icon(Icons.photo_outlined, size: 20),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Tooltip(
+              message: l.recordAudio,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () =>
+                    _recordAudio(context, pending, () => setState(() {})),
+                child: const Icon(Icons.mic_none_outlined, size: 20),
+              ),
+            ),
+          ],
+        ),
+        if (kept.isNotEmpty || pending.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final a in kept)
+                if (a.kind == AttachmentKind.image)
+                  AttachmentImageThumb(
+                    attachment: a,
+                    size: 72,
+                    onTap: () => showImageViewer(
+                      context,
+                      imageItems,
+                      initialIndex: keptImages.indexOf(a),
+                      db: db,
+                    ),
+                    onRemove: () => setState(() => kept.remove(a)),
+                  )
+                else
+                  AudioChip(
+                    attachment: a,
+                    onDeleted: () => setState(() => kept.remove(a)),
+                  ),
+              for (final p in pending)
+                if (p.kind == AttachmentKind.image)
+                  PendingImageThumb(
+                    bytes: p.bytes,
+                    onTap: () => showImageViewer(
+                      context,
+                      imageItems,
+                      initialIndex:
+                          keptImages.length + pendingImages.indexOf(p),
+                      db: db,
+                    ),
+                    onRemove: () => setState(() => pending.remove(p)),
+                  )
+                else
+                  PendingAudioChip(
+                    bytes: p.bytes,
+                    mime: p.mime,
+                    playKey: p.playKey,
+                    durationMs: p.durationMs ?? 0,
+                    onRemove: () => setState(() => pending.remove(p)),
+                  ),
+            ],
+          ),
+        ],
+        // 评论与反应：仅已保存的思绪（新思绪保存后再来）
+        if (current != null) ...[
+          const SizedBox(height: 16),
+          Text(l.commentsLabel,
+              style: Theme.of(context).textTheme.labelLarge),
+          CommentReactionSection(db: db, thoughtId: current.id),
+        ],
+      ],
+    );
   }
 
   /// 保存（对话框与整页共用）
@@ -1207,43 +1008,42 @@ Future<void> showEntryEditor(
     _addTagsFromField(tagController, normalTags, () {});
     final text = controller.text.trim();
     if (text.isEmpty) return;
-    final dayStr = AppDatabase.formatDay(recordDay);
-    var thoughtId = existing?.id;
-    if (existing == null) {
-      thoughtId = await appDb.insertThought(
+    final dayStr = formatDay(recordDay);
+    var thoughtId = current?.id;
+    if (current == null) {
+      thoughtId = await db.insertThought(
         content: text,
         day: dayStr,
         locked: locked,
       );
     } else {
-      await appDb.updateThought(
-        existing.id,
+      await db.updateThought(
+        current.id,
         text,
-        day: existing.day == dayStr ? null : dayStr,
+        day: current.day == dayStr ? null : dayStr,
       );
-      if (existing.locked != locked) {
-        await appDb.setThoughtLocked(existing.id, locked);
+      if (current.locked != locked) {
+        await db.setThoughtLocked(current.id, locked);
       }
     }
-    if ((existing?.starred ?? false) != starred) {
-      await appDb.setThoughtStarred(thoughtId!, starred);
+    if ((current?.starred ?? false) != starred) {
+      await db.setThoughtStarred(thoughtId!, starred);
     }
     // 普通标签：整体替换
-    await appDb.setThoughtNormalTags(
+    await db.setThoughtNormalTags(
       thoughtId!,
       normalTags.map((t) => t.name).toList(),
     );
     // 高级标签：移除不再添加的组，写入各组的选中值
-    final previousCategories = existing == null
+    final previousCategories = current == null
         ? <int>{}
-        : await appDb.thoughtCategoryIds(thoughtId);
-    for (final cid
-        in previousCategories.difference(appliedCategoryIds)) {
-      await appDb.removeThoughtCategory(thoughtId, cid);
+        : await db.thoughtCategoryIds(thoughtId);
+    for (final cid in previousCategories.difference(appliedCategoryIds)) {
+      await db.removeThoughtCategory(thoughtId, cid);
     }
     for (final cid in appliedCategoryIds) {
-      await appDb.addThoughtCategory(thoughtId, cid);
-      await appDb.setThoughtCategoryTags(
+      await db.addThoughtCategory(thoughtId, cid);
+      await db.setThoughtCategoryTags(
         thoughtId,
         cid,
         selectedByCategory[cid]?.toList() ?? const [],
@@ -1252,30 +1052,17 @@ Future<void> showEntryEditor(
     // 附件：删除被移除的已入库项，追加本次新增
     for (final a in existingAtts) {
       if (!kept.any((k) => k.id == a.id)) {
-        await appDb.deleteAttachment(a.id);
+        await db.deleteAttachment(a.id);
       }
     }
     for (final p in pending) {
-      await appDb.insertAttachment(
+      await db.insertAttachment(
         thoughtId: thoughtId,
         kind: p.kind,
         mime: p.mime,
         bytes: p.bytes,
         durationMs: p.durationMs,
       );
-    }
-    // 新建的日历关联：新建事件 或 关联当天已有事件
-    if (pendingTypeId != null) {
-      await appDb.insertEvent(
-        typeId: pendingTypeId!,
-        startDate: dayStr,
-        annual: pendingAnnual,
-        title: text,
-        statusId: pendingStatusId,
-        thoughtId: thoughtId,
-      );
-    } else if (pendingEventId != null) {
-      await appDb.linkEventToThought(pendingEventId!, thoughtId);
     }
     saved = true;
     if (context.mounted) Navigator.pop(context, true);
@@ -1318,7 +1105,7 @@ Future<void> showEntryEditor(
       ];
 
   Widget surface(BuildContext context, StateSetter setState) {
-    final titleText = existing == null ? l.newThought : l.editThought;
+    final titleText = current == null ? l.newThought : l.editThought;
     // 宽屏：对话框；窄屏：整页
     if (wide) {
       return AlertDialog(
@@ -1401,16 +1188,22 @@ Future<void> showEntryEditor(
   if (wide) {
     await showDialog<bool>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => surface(context, setState),
+      builder: (context) => SpaceScope(
+        handle: handle,
+        child: StatefulBuilder(
+          builder: (context, setState) => surface(context, setState),
+        ),
       ),
     );
   } else {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (context) => StatefulBuilder(
-          builder: (context, setState) => surface(context, setState),
+        builder: (context) => SpaceScope(
+          handle: handle,
+          child: StatefulBuilder(
+            builder: (context, setState) => surface(context, setState),
+          ),
         ),
       ),
     );
@@ -1420,39 +1213,6 @@ Future<void> showEntryEditor(
   if (saved && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.saved)));
   }
-}
-
-/// 询问"每年循环"（返回 null = 取消）
-Future<bool?> _promptAnnual(
-  BuildContext context, {
-  required bool initial,
-}) async {
-  final l = AppLocalizations.of(context)!;
-  var annual = initial;
-  return showDialog<bool>(
-    context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: Text(l.addToCalendar),
-        content: SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l.annualRecur),
-          value: annual,
-          onChanged: (v) => setState(() => annual = v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.confirm),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 void _addTagsFromField(
@@ -1481,11 +1241,12 @@ void _addTagsFromField(
 /// 选择模板插入：列出模板，点选即插入文本；底部可进入模板管理
 Future<void> _pickTemplate(
   BuildContext context,
+  SpaceHandle handle,
   TextEditingController controller,
   VoidCallback onChanged,
 ) async {
   final l = AppLocalizations.of(context)!;
-  final templates = await appDb.watchEntryTemplates().first;
+  final templates = await handle.db.watchEntryTemplates().first;
   if (!context.mounted) return;
   final picked = await showModalBottomSheet<Object>(
     context: context,
@@ -1550,7 +1311,7 @@ Future<void> _pickTemplate(
     onChanged();
   } else if (picked == 'manage') {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const TemplatesPage()),
+      MaterialPageRoute(builder: (_) => TemplatesPage(handle: handle)),
     );
   }
 }
@@ -1750,7 +1511,9 @@ Future<String?> _promptText(
 }
 
 /// 长按操作表：归档 / 删除（回收站内的条目则为 恢复 / 永久删除）
-Future<void> showEntryActions(BuildContext context, ThoughtEntry entry) async {
+Future<void> showEntryActions(BuildContext context, EntryRef ref) async {
+  final entry = ref.entry;
+  final db = ref.db;
   // 私密条目：打开操作表前先解锁
   if (entry.locked) {
     final ok = await showLockVerify(context);
@@ -1772,7 +1535,7 @@ Future<void> showEntryActions(BuildContext context, ThoughtEntry entry) async {
               title: Text(l.restore),
               onTap: () {
                 Navigator.pop(sheetContext);
-                appDb.restoreThought(entry.id);
+                db.restoreThought(entry.id);
               },
             ),
             ListTile(
@@ -1781,7 +1544,7 @@ Future<void> showEntryActions(BuildContext context, ThoughtEntry entry) async {
                   style: TextStyle(color: scheme.error)),
               onTap: () {
                 Navigator.pop(sheetContext);
-                confirmDelete(context, entry);
+                confirmDelete(context, ref);
               },
             ),
           ] else ...[
@@ -1792,9 +1555,9 @@ Future<void> showEntryActions(BuildContext context, ThoughtEntry entry) async {
               onTap: () {
                 Navigator.pop(sheetContext);
                 if (isArchived) {
-                  appDb.unarchiveThought(entry.id);
+                  db.unarchiveThought(entry.id);
                 } else {
-                  appDb.archiveThought(entry.id);
+                  db.archiveThought(entry.id);
                 }
               },
             ),
@@ -1804,7 +1567,7 @@ Future<void> showEntryActions(BuildContext context, ThoughtEntry entry) async {
               title: Text(entry.starred ? l.unstar : l.star),
               onTap: () {
                 Navigator.pop(sheetContext);
-                appDb.setThoughtStarred(entry.id, !entry.starred);
+                db.setThoughtStarred(entry.id, !entry.starred);
               },
             ),
             ListTile(
@@ -1813,7 +1576,7 @@ Future<void> showEntryActions(BuildContext context, ThoughtEntry entry) async {
               title: Text(entry.locked ? l.lockUnlockEntry : l.lockPrivate),
               onTap: () {
                 Navigator.pop(sheetContext);
-                appDb.setThoughtLocked(entry.id, !entry.locked);
+                db.setThoughtLocked(entry.id, !entry.locked);
               },
             ),
             ListTile(
@@ -1821,7 +1584,7 @@ Future<void> showEntryActions(BuildContext context, ThoughtEntry entry) async {
               title: Text(l.moveToTrash),
               onTap: () {
                 Navigator.pop(sheetContext);
-                trashEntry(context, entry);
+                trashEntry(context, ref);
               },
             ),
           ],
@@ -1833,21 +1596,22 @@ Future<void> showEntryActions(BuildContext context, ThoughtEntry entry) async {
 
 /// 删除 = 移入回收站（可撤销；超过保留期自动永久清除）。
 /// 私密条目需先解锁
-Future<bool> trashEntry(BuildContext context, ThoughtEntry entry) async {
+Future<bool> trashEntry(BuildContext context, EntryRef ref) async {
+  final entry = ref.entry;
   if (entry.locked) {
     final ok = await showLockVerify(context);
     if (!ok || !context.mounted) return false;
   }
   final l = AppLocalizations.of(context)!;
   final messenger = ScaffoldMessenger.of(context);
-  await appDb.trashThought(entry.id);
+  await ref.db.trashThought(entry.id);
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
       content: Text(l.movedToTrash),
       action: SnackBarAction(
         label: l.undo,
-        onPressed: () => appDb.restoreThought(entry.id),
+        onPressed: () => ref.db.restoreThought(entry.id),
       ),
     ),
   );
@@ -1855,7 +1619,8 @@ Future<bool> trashEntry(BuildContext context, ThoughtEntry entry) async {
 }
 
 /// 永久删除确认（回收站内）；返回是否确实删除。私密条目需先解锁
-Future<bool> confirmDelete(BuildContext context, ThoughtEntry entry) async {
+Future<bool> confirmDelete(BuildContext context, EntryRef ref) async {
+  final entry = ref.entry;
   if (entry.locked) {
     final ok = await showLockVerify(context);
     if (!ok || !context.mounted) return false;
@@ -1882,7 +1647,7 @@ Future<bool> confirmDelete(BuildContext context, ThoughtEntry entry) async {
     ),
   );
   if (ok == true) {
-    await appDb.deleteThought(entry.id);
+    await ref.db.deleteThought(entry.id);
   }
   return ok == true;
 }

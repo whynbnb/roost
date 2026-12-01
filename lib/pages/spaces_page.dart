@@ -1,0 +1,479 @@
+import 'package:flutter/material.dart';
+
+import '../data/database_provider.dart';
+import '../data/spaces.dart';
+import '../data/views.dart';
+import '../l10n/app_localizations.dart';
+
+/// 空间与视图管理：
+/// - 空间 = 独立数据库（硬隔离）
+/// - 视图 = 跨库聚合 + 过滤（只读层）
+class SpacesPage extends StatelessWidget {
+  const SpacesPage({super.key});
+
+  static const _palette = [
+    0xFF5C7C6D,
+    0xFF4A7DC4,
+    0xFFB06A4A,
+    0xFF8A5CB0,
+    0xFFB08A3A,
+    0xFF4AA0A8,
+  ];
+
+  Future<void> _createSpace(BuildContext context) async {
+    final l = AppLocalizations.of(context)!;
+    final store = DataStore.instance;
+    final name = await _promptName(
+      context,
+      title: l.newSpace,
+      hint: l.spaceName,
+      emptyHint: l.spaceNameEmpty,
+    );
+    if (name == null) return;
+    await store.createSpace(
+      name: name,
+      color: _palette[store.spaces.length % _palette.length],
+    );
+  }
+
+  Future<void> _renameSpace(BuildContext context, SpaceMeta space) async {
+    final l = AppLocalizations.of(context)!;
+    final name = await _promptName(
+      context,
+      title: l.renameSpace,
+      hint: l.spaceName,
+      emptyHint: l.spaceNameEmpty,
+      initial: space.name,
+    );
+    if (name == null) return;
+    await DataStore.instance.renameSpace(space.id, name);
+  }
+
+  Future<void> _deleteSpace(
+      BuildContext context, SpaceMeta space) async {
+    final l = AppLocalizations.of(context)!;
+    final store = DataStore.instance;
+    if (store.spaces.length <= 1) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.keepOneSpace)));
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.deleteSpaceTitle),
+        content: Text('${space.name}\n\n${l.deleteSpaceBody}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.deleteSpace),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await store.deleteSpace(space.id);
+  }
+
+  Future<void> _createView(BuildContext context) async {
+    final l = AppLocalizations.of(context)!;
+    final store = DataStore.instance;
+    final result = await showDialog<_ViewDraft>(
+      context: context,
+      builder: (context) => _ViewEditorDialog(
+        title: l.newView,
+        spaces: store.spaces,
+        initialName: '',
+        initialSpaceIds: const [],
+        initialFilter: const ViewFilter(),
+      ),
+    );
+    if (result == null) return;
+    await store.createView(
+      name: result.name,
+      spaceIds: result.spaceIds,
+      filter: result.filter,
+    );
+  }
+
+  Future<void> _editView(BuildContext context, RoostView view) async {
+    final l = AppLocalizations.of(context)!;
+    final store = DataStore.instance;
+    final result = await showDialog<_ViewDraft>(
+      context: context,
+      builder: (context) => _ViewEditorDialog(
+        title: l.editView,
+        spaces: store.spaces,
+        initialName: view.name,
+        initialSpaceIds: view.spaceIds,
+        initialFilter: view.filter,
+      ),
+    );
+    if (result == null) return;
+    await store.updateView(view.copyWith(
+      name: result.name,
+      spaceIds: result.spaceIds,
+      filter: result.filter,
+    ));
+  }
+
+  Future<void> _deleteView(BuildContext context, RoostView view) async {
+    final l = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.deleteViewTitle),
+        content: Text(l.deleteViewBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.deleteView),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await DataStore.instance.deleteView(view.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final store = DataStore.instance;
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final scheme = Theme.of(context).colorScheme;
+        return Scaffold(
+          appBar: AppBar(title: Text(l.spacesTitle)),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  _sectionHeader(
+                    context,
+                    l.spacesTitle,
+                    l.newSpace,
+                    () => _createSpace(context),
+                  ),
+                  for (final space in store.spaces)
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: (space.color == null
+                                  ? scheme.primary
+                                  : Color(space.color!))
+                              .withValues(alpha: 0.15),
+                          child: Icon(
+                            Icons.folder_outlined,
+                            color: space.color == null
+                                ? scheme.primary
+                                : Color(space.color!),
+                          ),
+                        ),
+                        title: Text(space.name),
+                        subtitle: Text(space.file),
+                        trailing: PopupMenuButton<String>(
+                          onSelected: (value) {
+                            if (value == 'rename') {
+                              _renameSpace(context, space);
+                            } else if (value == 'delete') {
+                              _deleteSpace(context, space);
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'rename',
+                              child: Text(l.renameSpace),
+                            ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(l.deleteSpace),
+                            ),
+                          ],
+                        ),
+                        onTap: () async {
+                          await store.setActiveSpace(space.id);
+                          if (context.mounted) Navigator.pop(context);
+                        },
+                      ),
+                    ),
+                  const SizedBox(height: 20),
+                  _sectionHeader(
+                    context,
+                    l.viewsTitle,
+                    l.newView,
+                    () => _createView(context),
+                  ),
+                  for (final view in store.views)
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: Icon(
+                          view.builtin
+                              ? Icons.all_inclusive
+                              : Icons.filter_alt_outlined,
+                        ),
+                        title: Text(view.name),
+                        subtitle: Text(
+                          view.spansAllSpaces
+                              ? l.allSpaces
+                              : view.spaceIds
+                                  .map((id) => store.spaces
+                                      .where((s) => s.id == id)
+                                      .map((s) => s.name)
+                                      .firstOrNull)
+                                  .whereType<String>()
+                                  .join(' · '),
+                        ),
+                        onTap: () => _editView(context, view),
+                        trailing: view.builtin
+                            ? null
+                            : PopupMenuButton<String>(
+                                onSelected: (value) {
+                                  if (value == 'edit') {
+                                    _editView(context, view);
+                                  } else if (value == 'delete') {
+                                    _deleteView(context, view);
+                                  }
+                                },
+                                itemBuilder: (context) => [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text(l.editView),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text(l.deleteView),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sectionHeader(
+    BuildContext context,
+    String title,
+    String action,
+    VoidCallback onTap,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, top: 4),
+      child: Row(
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: onTap,
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(action),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ViewDraft {
+  final String name;
+  final List<String> spaceIds;
+  final ViewFilter filter;
+
+  const _ViewDraft(this.name, this.spaceIds, this.filter);
+}
+
+class _ViewEditorDialog extends StatefulWidget {
+  const _ViewEditorDialog({
+    required this.title,
+    required this.spaces,
+    required this.initialName,
+    required this.initialSpaceIds,
+    required this.initialFilter,
+  });
+
+  final String title;
+  final List<SpaceMeta> spaces;
+  final String initialName;
+  final List<String> initialSpaceIds;
+  final ViewFilter initialFilter;
+
+  @override
+  State<_ViewEditorDialog> createState() => _ViewEditorDialogState();
+}
+
+class _ViewEditorDialogState extends State<_ViewEditorDialog> {
+  late final TextEditingController _name =
+      TextEditingController(text: widget.initialName);
+  late final Set<String> _spaceIds = {...widget.initialSpaceIds};
+  late bool _starred = widget.initialFilter.starredOnly;
+  late bool _weekend = widget.initialFilter.weekdays.length == 2 &&
+      widget.initialFilter.weekdays.contains(6) &&
+      widget.initialFilter.weekdays.contains(7);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _name,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: l.viewName,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(l.viewSpacesHint,
+                style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final space in widget.spaces)
+                  FilterChip(
+                    label: Text(space.name),
+                    selected: _spaceIds.contains(space.id),
+                    onSelected: (sel) => setState(() {
+                      if (sel) {
+                        _spaceIds.add(space.id);
+                      } else {
+                        _spaceIds.remove(space.id);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(l.viewFilterHint,
+                style: Theme.of(context).textTheme.labelLarge),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(l.filterWeekend),
+              value: _weekend,
+              onChanged: (v) => setState(() => _weekend = v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(l.filterStarred),
+              value: _starred,
+              onChanged: (v) => setState(() => _starred = v),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            final name = _name.text.trim();
+            if (name.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l.viewNameEmpty)),
+              );
+              return;
+            }
+            Navigator.pop(
+              context,
+              _ViewDraft(
+                name,
+                _spaceIds.toList(),
+                ViewFilter(
+                  weekdays: _weekend ? const {6, 7} : const {},
+                  starredOnly: _starred,
+                ),
+              ),
+            );
+          },
+          child: Text(l.save),
+        ),
+      ],
+    );
+  }
+}
+
+Future<String?> _promptName(
+  BuildContext context, {
+  required String title,
+  required String hint,
+  required String emptyHint,
+  String? initial,
+}) async {
+  final l = AppLocalizations.of(context)!;
+  final controller = TextEditingController(text: initial ?? '');
+  final result = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: hint,
+          border: const OutlineInputBorder(),
+        ),
+        onSubmitted: (v) {
+          final name = v.trim();
+          if (name.isNotEmpty) Navigator.pop(context, name);
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            final name = controller.text.trim();
+            if (name.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(emptyHint)),
+              );
+              return;
+            }
+            Navigator.pop(context, name);
+          },
+          child: Text(l.save),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  return result;
+}

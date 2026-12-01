@@ -3,9 +3,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../data/app_database.dart';
 import '../data/database_provider.dart';
-
+import '../data/dates.dart';
+import '../data/thoughts_db.dart';
+import '../data/views.dart';
 import '../l10n/app_localizations.dart';
 import '../ui/entry_widgets.dart';
 import '../ui/tag_view.dart';
@@ -56,7 +57,7 @@ class InsightsPage extends StatelessWidget {
         // 作为 tab 时展示保险库切换；路由推入（手机）时保留返回键
         leading: (ModalRoute.of(context)?.canPop ?? false)
             ? null
-            : appBarVaultSwitcher(context),
+            : appBarSpaceSwitcher(context),
         title: Text(l.insightsTitle),
       ),
       body: Center(
@@ -88,10 +89,10 @@ class _InsightsViewState extends State<InsightsView> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<ThoughtEntry>>(
-      stream: appDb.watchAllEntries(),
+    return StreamBuilder<List<EntryRef>>(
+      stream: DataStore.instance.watchActiveView(),
       builder: (context, snap) {
-        final entries = snap.data ?? const <ThoughtEntry>[];
+        final entries = snap.data ?? const <EntryRef>[];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -102,7 +103,7 @@ class _InsightsViewState extends State<InsightsView> {
             const SizedBox(height: 20),
             _moodSection(context, entries),
             const SizedBox(height: 20),
-            _tagsSection(context),
+            _tagsSection(context, entries),
             const SizedBox(height: 20),
             _writingTime(context, entries),
             const SizedBox(height: 20),
@@ -143,14 +144,14 @@ class _InsightsViewState extends State<InsightsView> {
 
   // ---------- 概览 ----------
 
-  Widget _overview(BuildContext context, List<ThoughtEntry> entries) {
+  Widget _overview(BuildContext context, List<EntryRef> entries) {
     final l = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final countsByDay = <String, int>{};
     var words = 0;
     for (final e in entries) {
-      countsByDay[e.day] = (countsByDay[e.day] ?? 0) + 1;
-      words += countWords(e.content);
+      countsByDay[e.entry.day] = (countsByDay[e.entry.day] ?? 0) + 1;
+      words += countWords(e.entry.content);
     }
     final streak = _currentStreak(countsByDay);
     final longest = _longestStreak(countsByDay);
@@ -180,10 +181,10 @@ class _InsightsViewState extends State<InsightsView> {
   int _currentStreak(Map<String, int> counts) {
     var streak = 0;
     var d = DateTime.now();
-    if (counts[AppDatabase.formatDay(d)] == null) {
+    if (counts[formatDay(d)] == null) {
       d = d.subtract(const Duration(days: 1));
     }
-    while (counts[AppDatabase.formatDay(d)] != null) {
+    while (counts[formatDay(d)] != null) {
       streak++;
       d = d.subtract(const Duration(days: 1));
     }
@@ -206,16 +207,16 @@ class _InsightsViewState extends State<InsightsView> {
 
   // ---------- 月度趋势 ----------
 
-  Widget _monthlyTrend(BuildContext context, List<ThoughtEntry> entries) {
+  Widget _monthlyTrend(BuildContext context, List<EntryRef> entries) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final counts = List<int>.filled(12, 0);
     final words = List<int>.filled(12, 0);
     for (final e in entries) {
-      if (e.year != _year) continue;
-      final m = int.parse(e.day.substring(5, 7)) - 1;
+      if (e.entry.year != _year) continue;
+      final m = int.parse(e.entry.day.substring(5, 7)) - 1;
       counts[m]++;
-      words[m] += countWords(e.content);
+      words[m] += countWords(e.entry.content);
     }
     final maxCount = max(1, counts.fold(0, max));
     final maxWords = max(1, words.fold(0, max));
@@ -298,101 +299,95 @@ class _InsightsViewState extends State<InsightsView> {
 
   // ---------- 心情 ----------
 
-  Widget _moodSection(BuildContext context, List<ThoughtEntry> entries) {
+  Widget _moodSection(BuildContext context, List<EntryRef> entries) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final yearEntries =
-        entries.where((e) => e.year == _year).toList(growable: false);
-    return StreamBuilder<Map<int, List<TagWithCategory>>>(
-      stream: appDb.watchAllThoughtTags(),
-      builder: (context, snap) {
-        final tagMap = snap.data ?? const <int, List<TagWithCategory>>{};
-        // 心情分布与月度堆叠：内置"心情"组的值
-        final byMood = <int, int>{};
-        final moodById = <int, Tag>{};
-        final byMonthMood = List.generate(12, (_) => <int, int>{});
-        for (final e in yearEntries) {
-          final mood = (tagMap[e.id] ?? const <TagWithCategory>[])
-              .where((t) => t.isBuiltin)
-              .map((t) => t.tag)
-              .firstOrNull;
-          if (mood == null) continue;
-          byMood[mood.id] = (byMood[mood.id] ?? 0) + 1;
-          moodById[mood.id] = mood;
-          final m = int.parse(e.day.substring(5, 7)) - 1;
-          byMonthMood[m][mood.id] = (byMonthMood[m][mood.id] ?? 0) + 1;
-        }
-        if (byMood.isEmpty) {
-          return _section(context, l.insightsMood, _empty(context));
-        }
-        final moodIds = byMood.keys.toList()
-          ..sort((a, b) => byMood[b]!.compareTo(byMood[a]!));
-        final topMoods = moodIds.take(4).toList();
-        final maxMood = byMood[moodIds.first]!;
-        final maxMonthTotal = max(
-          1,
-          byMonthMood
-              .map((m) => m.values.fold<int>(0, (a, b) => a + b))
-              .fold<int>(0, (a, b) => a > b ? a : b),
-        ).toDouble();
-        Color moodColor(Tag t) => t.uiColor ?? scheme.primary;
+        entries.where((e) => e.entry.year == _year).toList(growable: false);
+    // 心情分布与月度堆叠：内置"心情"组的值
+    final byMood = <int, int>{};
+    final moodById = <int, Tag>{};
+    final byMonthMood = List.generate(12, (_) => <int, int>{});
+    for (final e in yearEntries) {
+      final mood = e.tags
+          .where((t) => t.isBuiltin)
+          .map((t) => t.tag)
+          .firstOrNull;
+      if (mood == null) continue;
+      byMood[mood.id] = (byMood[mood.id] ?? 0) + 1;
+      moodById[mood.id] = mood;
+      final m = int.parse(e.entry.day.substring(5, 7)) - 1;
+      byMonthMood[m][mood.id] = (byMonthMood[m][mood.id] ?? 0) + 1;
+    }
+    if (byMood.isEmpty) {
+      return _section(context, l.insightsMood, _empty(context));
+    }
+    final moodIds = byMood.keys.toList()
+      ..sort((a, b) => byMood[b]!.compareTo(byMood[a]!));
+    final topMoods = moodIds.take(4).toList();
+    final maxMood = byMood[moodIds.first]!;
+    final maxMonthTotal = max(
+      1,
+      byMonthMood
+          .map((m) => m.values.fold<int>(0, (a, b) => a + b))
+          .fold<int>(0, (a, b) => a > b ? a : b),
+    ).toDouble();
+    Color moodColor(Tag t) => t.uiColor ?? scheme.primary;
 
-        return _section(
-          context,
-          l.insightsMood,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l.moodDistribution,
-                  style: Theme.of(context).textTheme.labelMedium),
-              const SizedBox(height: 6),
-              for (final id in moodIds)
-                _hBar(
-                  context,
-                  color: moodColor(moodById[id]!),
-                  fraction: byMood[id]! / maxMood,
-                  label: moodById[id]!.name,
-                  trailing: '${byMood[id]}',
-                ),
-              const SizedBox(height: 12),
-              // 月度堆叠（Top 心情）
-              SizedBox(
-                height: 90,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (var m = 0; m < 12; m++)
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: _stackedMonth(
-                                byMonthMood[m],
-                                topMoods,
-                                moodById,
-                                moodColor,
-                                maxMonthTotal,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${m + 1}',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(fontSize: 9),
-                            ),
-                          ],
+    return _section(
+      context,
+      l.insightsMood,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.moodDistribution,
+              style: Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height: 6),
+          for (final id in moodIds)
+            _hBar(
+              context,
+              color: moodColor(moodById[id]!),
+              fraction: byMood[id]! / maxMood,
+              label: moodById[id]!.name,
+              trailing: '${byMood[id]}',
+            ),
+          const SizedBox(height: 12),
+          // 月度堆叠（Top 心情）
+          SizedBox(
+            height: 90,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var m = 0; m < 12; m++)
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: _stackedMonth(
+                            byMonthMood[m],
+                            topMoods,
+                            moodById,
+                            moodColor,
+                            maxMonthTotal,
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+                        const SizedBox(height: 4),
+                        Text(
+                          '${m + 1}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelSmall
+                              ?.copyWith(fontSize: 9),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -427,49 +422,53 @@ class _InsightsViewState extends State<InsightsView> {
 
   // ---------- 标签 Top ----------
 
-  Widget _tagsSection(BuildContext context) {
+  Widget _tagsSection(BuildContext context, List<EntryRef> entries) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    return StreamBuilder<List<TagWithCount>>(
-      stream: appDb.watchTagsWithCount(),
-      builder: (context, snap) {
-        final tags = (snap.data ?? const <TagWithCount>[])
-            .where((t) => t.category == null && t.count > 0)
-            .take(10)
-            .toList();
-        if (tags.isEmpty) {
-          return _section(context, l.insightsTags, _empty(context));
-        }
-        final maxCount = tags.first.count;
-        return _section(
-          context,
-          l.insightsTags,
-          Column(
-            children: [
-              for (final t in tags)
-                _hBar(
-                  context,
-                  color: t.tag.uiColor ?? scheme.primary,
-                  fraction: t.count / maxCount,
-                  label: '#${t.tag.name}',
-                  trailing: '${t.count}',
-                ),
-            ],
-          ),
-        );
-      },
+    // 跨库聚合：按标签名合并计数（不同库的同名普通标签视为同一个）
+    final counts = <String, int>{};
+    final tagByName = <String, Tag>{};
+    for (final e in entries) {
+      for (final t in e.tags) {
+        if (!t.isNormal) continue;
+        counts[t.tag.name] = (counts[t.tag.name] ?? 0) + 1;
+        tagByName.putIfAbsent(t.tag.name, () => t.tag);
+      }
+    }
+    final tags = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final top = tags.take(10).toList();
+    if (top.isEmpty) {
+      return _section(context, l.insightsTags, _empty(context));
+    }
+    final maxCount = top.first.value;
+    return _section(
+      context,
+      l.insightsTags,
+      Column(
+        children: [
+          for (final t in top)
+            _hBar(
+              context,
+              color: tagByName[t.key]!.uiColor ?? scheme.primary,
+              fraction: t.value / maxCount,
+              label: '#${t.key}',
+              trailing: '${t.value}',
+            ),
+        ],
+      ),
     );
   }
 
   // ---------- 写作时段 ----------
 
-  Widget _writingTime(BuildContext context, List<ThoughtEntry> entries) {
+  Widget _writingTime(BuildContext context, List<EntryRef> entries) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final byHour = List<int>.filled(24, 0);
     final byWeekday = List<int>.filled(7, 0); // 0=周一 … 6=周日
     for (final e in entries) {
-      final time = e.createdAtLocal;
+      final time = e.entry.createdAtLocal;
       byHour[time.hour]++;
       byWeekday[time.weekday - 1]++;
     }
@@ -545,7 +544,7 @@ class _InsightsViewState extends State<InsightsView> {
 
   // ---------- 日历洞察 ----------
 
-  Widget _calendarSection(BuildContext context, List<ThoughtEntry> entries) {
+  Widget _calendarSection(BuildContext context, List<EntryRef> entries) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     return StreamBuilder<List<CalendarEvent>>(
@@ -571,8 +570,7 @@ class _InsightsViewState extends State<InsightsView> {
                 byType[t.id] = (byType[t.id] ?? 0) + 1;
               }
             }
-            final specialDays =
-                entries.where((e) => e.annualDate != null).length;
+            final specialDays = events.where((e) => e.annual).length;
             final typeIds = byType.keys.toList()
               ..sort((a, b) => byType[b]!.compareTo(byType[a]!));
             final maxType = typeIds.isEmpty ? 1 : byType[typeIds.first]!;
