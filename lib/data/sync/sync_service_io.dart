@@ -33,6 +33,9 @@ class SyncService {
   static const int _maxApplied = 5000;
   static bool _running = false;
 
+  /// 远端空间 id → 本地空间 id（内置默认库跨设备合并为同一个逻辑库）
+  final Map<String, String> _spaceAliases = {};
+
   final Random _rnd = Random();
 
   Future<SyncReport> syncNow() async {
@@ -43,6 +46,7 @@ class SyncService {
     }
     _running = true;
     try {
+      _spaceAliases.clear();
       final root = Directory(rootPath);
       await root.create(recursive: true);
       final applied = await _loadApplied(root);
@@ -271,7 +275,24 @@ class SyncService {
         final local = localSpaces[id];
         final updated = (m['updatedAt'] as num?)?.toInt() ?? 0;
         if (local == null) {
-          var file = m['file'] as String? ?? 'roost-space-$id';
+          final remoteFile = m['file'] as String? ?? 'roost-space-$id';
+          // 内置默认库：各设备首次启动各有一份，按文件身份合并
+          if (remoteFile == 'roost-space-default' ||
+              remoteFile == 'space-default') {
+            SpaceRecord? localDefault;
+            for (final s in localSpaces.values) {
+              if (s.file == 'roost-space-default' ||
+                  s.file == 'space-default') {
+                localDefault = s;
+                break;
+              }
+            }
+            if (localDefault != null) {
+              _spaceAliases[id] = localDefault.id;
+              continue;
+            }
+          }
+          var file = remoteFile;
           if (usedFiles.contains(file)) {
             file = store.isTest ? 'space-$id' : 'roost-space-$id';
           }
@@ -370,10 +391,11 @@ class SyncService {
               ..where((l) => l.viewId.equals(id)))
             .go();
         for (final spaceId in links) {
+          final localSpaceId = _spaceAliases[spaceId] ?? spaceId;
           await meta.into(meta.viewSpaceLinks).insert(
                 ViewSpaceLinksCompanion.insert(
                   viewId: id,
-                  spaceId: spaceId,
+                  spaceId: localSpaceId,
                 ),
                 mode: InsertMode.insertOrIgnore,
               );
@@ -400,6 +422,7 @@ class SyncService {
               );
         }
         if (kind == 'space') {
+          if (_spaceAliases.containsKey(id)) continue;
           final local = localSpaces[id];
           if (local != null && local.updatedAt <= deletedAt) {
             await store.removeSpaceForSync(id);
@@ -429,7 +452,8 @@ class SyncService {
     final files = <File>[];
     await for (final spaceDir in dir.list()) {
       if (spaceDir is! Directory) continue;
-      final spaceId = p.basename(spaceDir.path);
+      final remoteSpaceId = p.basename(spaceDir.path);
+      final spaceId = _spaceAliases[remoteSpaceId] ?? remoteSpaceId;
       await for (final deviceDir in spaceDir.list()) {
         if (deviceDir is! Directory) continue;
         if (p.basename(deviceDir.path) == deviceId) continue;
@@ -476,8 +500,9 @@ class SyncService {
           continue;
         }
         final snapshot = decoded.cast<String, dynamic>();
-        final spaceId = snapshot['spaceId'] as String? ??
+        final remoteSpaceId = snapshot['spaceId'] as String? ??
             p.basename(p.dirname(p.dirname(file.path)));
+        final spaceId = _spaceAliases[remoteSpaceId] ?? remoteSpaceId;
         if (!store.spaces.any((s) => s.id == spaceId)) {
           await store.ensureSpaceFromSync(
             id: spaceId,

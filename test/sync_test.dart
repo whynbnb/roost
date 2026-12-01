@@ -132,7 +132,6 @@ void main() {
   });
 
   test('思绪与标签跨设备同步，删除可传播', () async {
-    final spaceAId = a.activeSpace!.id;
     final dbA = a.activeDb;
     final thoughtId = await dbA.insertThought(
       content: '第一版',
@@ -149,7 +148,8 @@ void main() {
     await sync(b, 'B');
     await sync(a, 'A');
 
-    final spaceB = b.spaces.firstWhere((s) => s.id == spaceAId);
+    // 内置默认库跨设备合并为同一个逻辑库（本机默认库）
+    final spaceB = b.activeSpace!;
     final dbB = b.handleFor(spaceB.id).db;
     expect(
       (await dbB.select(dbB.thoughts).get()).single.content,
