@@ -93,6 +93,7 @@ class _MarkdownViewState extends State<MarkdownView> {
       base: _baseStyle(context),
       compact: widget.compact,
       highlight: (widget.highlight ?? '').trim(),
+      refs: doc.refs,
       recognizer: _recognizerFor,
     );
     return Column(
@@ -165,6 +166,7 @@ class _MarkdownInlineTextState extends State<MarkdownInlineText> {
       base: base,
       compact: false,
       highlight: (widget.highlight ?? '').trim(),
+      refs: const {},
       recognizer: _recognizerFor,
     );
     return Text.rich(
@@ -181,18 +183,20 @@ class _RenderContext {
     required this.base,
     required this.compact,
     required this.highlight,
+    required this.refs,
     required this.recognizer,
-  });
+    double? gap,
+  }) : gap = gap ?? (compact ? 4 : 10);
 
   final BuildContext context;
   final TextStyle base;
   final bool compact;
   final String highlight;
+  final Map<String, MdLinkRef> refs;
   final TapGestureRecognizer Function(String url) recognizer;
+  final double gap;
 
   ColorScheme get scheme => Theme.of(context).colorScheme;
-
-  double get gap => compact ? 4 : 10;
 
   double get _bodySize => base.fontSize ?? 16;
 
@@ -234,7 +238,7 @@ class _RenderContext {
 
   Widget paragraph(String text, TextStyle style) {
     return Text.rich(
-      TextSpan(children: inline(Markdown.parseInline(text), style)),
+      TextSpan(children: inline(Markdown.parseInline(text, refs: refs), style)),
       style: style,
     );
   }
@@ -262,7 +266,7 @@ class _RenderContext {
       color: level <= 2 ? scheme.onSurface : scheme.onSurfaceVariant,
     );
     return Text.rich(
-      TextSpan(children: inline(Markdown.parseInline(text), style)),
+      TextSpan(children: inline(Markdown.parseInline(text, refs: refs), style)),
       style: style,
     );
   }
@@ -311,6 +315,7 @@ class _RenderContext {
       base: base.copyWith(color: scheme.onSurfaceVariant),
       compact: compact,
       highlight: highlight,
+      refs: refs,
       recognizer: recognizer,
     );
     return Container(
@@ -344,7 +349,7 @@ class _RenderContext {
           vertical: compact ? 3 : 6,
         ),
         child: Text.rich(
-          TextSpan(children: inline(Markdown.parseInline(text), style)),
+          TextSpan(children: inline(Markdown.parseInline(text, refs: refs), style)),
           style: style,
           textAlign: switch (align) {
             MdAlign.center => TextAlign.center,
@@ -405,7 +410,11 @@ class _RenderContext {
         base: base,
         compact: compact,
         highlight: highlight,
+        refs: refs,
         recognizer: recognizer,
+        gap: b.tight
+            ? (compact ? 2 : 3)
+            : (compact ? 6 : 10),
       );
       children.add(
         Row(
@@ -495,25 +504,31 @@ class _RenderContext {
           ),
         ).forEach(spans.add);
       case MdLink(:final href, :final children):
+        // 只允许常见安全协议，javascript:/data: 等按普通文本展示
+        final safe = _isSafeUrl(href);
         final linkSpans = inline(
           children,
-          style.copyWith(
-            color: scheme.primary,
-            decoration: TextDecoration.underline,
-            decorationColor: scheme.primary.withValues(alpha: 0.6),
-          ),
+          safe
+              ? style.copyWith(
+                  color: scheme.primary,
+                  decoration: TextDecoration.underline,
+                  decorationColor: scheme.primary.withValues(alpha: 0.6),
+                )
+              : style,
         );
-        final linkRecognizer = recognizer(href);
-        for (var k = 0; k < linkSpans.length; k++) {
-          final span = linkSpans[k];
-          if (span is TextSpan) {
-            linkSpans[k] = TextSpan(
-              text: span.text,
-              style: span.style,
-              children: span.children,
-              semanticsLabel: span.semanticsLabel,
-              recognizer: linkRecognizer,
-            );
+        if (safe) {
+          final linkRecognizer = recognizer(href);
+          for (var k = 0; k < linkSpans.length; k++) {
+            final span = linkSpans[k];
+            if (span is TextSpan) {
+              linkSpans[k] = TextSpan(
+                text: span.text,
+                style: span.style,
+                children: span.children,
+                semanticsLabel: span.semanticsLabel,
+                recognizer: linkRecognizer,
+              );
+            }
           }
         }
         spans.addAll(linkSpans);
@@ -528,6 +543,14 @@ class _RenderContext {
           ),
         );
     }
+  }
+
+  static final RegExp _schemeRe = RegExp(r'^([a-z][a-z0-9+.\-]*):');
+
+  bool _isSafeUrl(String href) {
+    final m = _schemeRe.firstMatch(href.trim().toLowerCase());
+    if (m == null) return true;
+    return const {'http', 'https', 'mailto'}.contains(m.group(1));
   }
 
   void _text(String text, TextStyle style, List<InlineSpan> spans) {
