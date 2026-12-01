@@ -463,5 +463,20 @@
   "@cleanOrphansDone": { "placeholders": { "count": { "type": "int" } } },
   "storageUsage": "Storage usage",
   "storageUsageBody": "\"{name}\" uses {size}",
-  "@storageUsageBody": { "placeholders": { "name": { "type": "String" }, "size": { "type": "String" } } }
+  "@storageUsageBody": { "placeholders": { "name": { "type": "String" }, "size": { "type": "String" } } },
+  "yearReview": "Year in review",
+  "yearReviewFor": "Year in review · {year}",
+  "@yearReviewFor": { "placeholders": { "year": { "type": "String" } } },
+  "reviewEntries": "thoughts",
+  "reviewWords": "characters",
+  "reviewActiveDays": "active days",
+  "reviewLongestStreak": "longest streak",
+  "reviewMonthly": "Monthly activity",
+  "reviewBestMonth": "Busiest month: {month}",
+  "@reviewBestMonth": { "placeholders": { "month": { "type": "int" } } },
+  "reviewTopMoods": "Moods",
+  "reviewTopTags": "Top tags",
+  "reviewPeakHour": "Peak writing hour",
+  "reviewLongestEntry": "Longest thought",
+  "reviewEmpty": "No thoughts this year yet"
 }

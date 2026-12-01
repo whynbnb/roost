@@ -1392,4 +1392,47 @@ class AppLocalizationsZh extends AppLocalizations {
   String storageUsageBody(String name, String size) {
     return '「$name」占用 $size';
   }
+
+  @override
+  String get yearReview => '年度回顾';
+
+  @override
+  String yearReviewFor(String year) {
+    return '$year 年度回顾';
+  }
+
+  @override
+  String get reviewEntries => '条思绪';
+
+  @override
+  String get reviewWords => '字';
+
+  @override
+  String get reviewActiveDays => '个活跃日';
+
+  @override
+  String get reviewLongestStreak => '最长连续天';
+
+  @override
+  String get reviewMonthly => '每月分布';
+
+  @override
+  String reviewBestMonth(int month) {
+    return '写得最多的月份：$month 月';
+  }
+
+  @override
+  String get reviewTopMoods => '心情分布';
+
+  @override
+  String get reviewTopTags => '常用标签';
+
+  @override
+  String get reviewPeakHour => '最常写作时段';
+
+  @override
+  String get reviewLongestEntry => '最长的一条';
+
+  @override
+  String get reviewEmpty => '这一年还没有留下思绪';
 }

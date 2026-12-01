@@ -456,5 +456,20 @@
   "@cleanOrphansDone": { "placeholders": { "count": { "type": "int" } } },
   "storageUsage": "查看占用",
   "storageUsageBody": "「{name}」占用 {size}",
-  "@storageUsageBody": { "placeholders": { "name": { "type": "String" }, "size": { "type": "String" } } }
+  "@storageUsageBody": { "placeholders": { "name": { "type": "String" }, "size": { "type": "String" } } },
+  "yearReview": "年度回顾",
+  "yearReviewFor": "{year} 年度回顾",
+  "@yearReviewFor": { "placeholders": { "year": { "type": "String" } } },
+  "reviewEntries": "条思绪",
+  "reviewWords": "字",
+  "reviewActiveDays": "个活跃日",
+  "reviewLongestStreak": "最长连续天",
+  "reviewMonthly": "每月分布",
+  "reviewBestMonth": "写得最多的月份：{month} 月",
+  "@reviewBestMonth": { "placeholders": { "month": { "type": "int" } } },
+  "reviewTopMoods": "心情分布",
+  "reviewTopTags": "常用标签",
+  "reviewPeakHour": "最常写作时段",
+  "reviewLongestEntry": "最长的一条",
+  "reviewEmpty": "这一年还没有留下思绪"
 }

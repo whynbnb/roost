@@ -8,6 +8,7 @@ import '../data/dates.dart';
 import '../data/thoughts_db.dart';
 import '../data/views.dart';
 import '../l10n/app_localizations.dart';
+import 'year_review_page.dart';
 import '../ui/entry_widgets.dart';
 import '../ui/tag_view.dart';
 import '../ui/vault_switcher.dart';
@@ -59,6 +60,17 @@ class InsightsPage extends StatelessWidget {
             ? null
             : appBarSpaceSwitcher(context),
         title: Text(l.insightsTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.auto_awesome_outlined),
+            tooltip: l.yearReview,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => YearReviewPage(initialYear: initialYear),
+              ),
+            ),
+          ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(

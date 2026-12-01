@@ -2683,6 +2683,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'\"{name}\" uses {size}'**
   String storageUsageBody(String name, String size);
+
+  /// No description provided for @yearReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Year in review'**
+  String get yearReview;
+
+  /// No description provided for @yearReviewFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Year in review · {year}'**
+  String yearReviewFor(String year);
+
+  /// No description provided for @reviewEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'thoughts'**
+  String get reviewEntries;
+
+  /// No description provided for @reviewWords.
+  ///
+  /// In en, this message translates to:
+  /// **'characters'**
+  String get reviewWords;
+
+  /// No description provided for @reviewActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'active days'**
+  String get reviewActiveDays;
+
+  /// No description provided for @reviewLongestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'longest streak'**
+  String get reviewLongestStreak;
+
+  /// No description provided for @reviewMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly activity'**
+  String get reviewMonthly;
+
+  /// No description provided for @reviewBestMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest month: {month}'**
+  String reviewBestMonth(int month);
+
+  /// No description provided for @reviewTopMoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Moods'**
+  String get reviewTopMoods;
+
+  /// No description provided for @reviewTopTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Top tags'**
+  String get reviewTopTags;
+
+  /// No description provided for @reviewPeakHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak writing hour'**
+  String get reviewPeakHour;
+
+  /// No description provided for @reviewLongestEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest thought'**
+  String get reviewLongestEntry;
+
+  /// No description provided for @reviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No thoughts this year yet'**
+  String get reviewEmpty;
 }
 
 class _AppLocalizationsDelegate

@@ -1436,4 +1436,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String storageUsageBody(String name, String size) {
     return '\"$name\" uses $size';
   }
+
+  @override
+  String get yearReview => 'Year in review';
+
+  @override
+  String yearReviewFor(String year) {
+    return 'Year in review · $year';
+  }
+
+  @override
+  String get reviewEntries => 'thoughts';
+
+  @override
+  String get reviewWords => 'characters';
+
+  @override
+  String get reviewActiveDays => 'active days';
+
+  @override
+  String get reviewLongestStreak => 'longest streak';
+
+  @override
+  String get reviewMonthly => 'Monthly activity';
+
+  @override
+  String reviewBestMonth(int month) {
+    return 'Busiest month: $month';
+  }
+
+  @override
+  String get reviewTopMoods => 'Moods';
+
+  @override
+  String get reviewTopTags => 'Top tags';
+
+  @override
+  String get reviewPeakHour => 'Peak writing hour';
+
+  @override
+  String get reviewLongestEntry => 'Longest thought';
+
+  @override
+  String get reviewEmpty => 'No thoughts this year yet';
 }
