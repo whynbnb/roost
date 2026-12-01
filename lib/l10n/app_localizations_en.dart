@@ -1536,4 +1536,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pasteEmpty => 'No image in the clipboard';
+
+  @override
+  String get syncSection => 'Multi-device sync';
+
+  @override
+  String get syncHint =>
+      'Pick a shared folder that every device can access (iCloud Drive, Dropbox, Syncthing, ...).';
+
+  @override
+  String get syncFolderLabel => 'Shared folder';
+
+  @override
+  String get syncChooseFolder => 'Choose folder';
+
+  @override
+  String get syncNoFolder => 'No shared folder selected';
+
+  @override
+  String get syncDevice => 'Device ID';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String syncLast(String time) {
+    return 'Last sync: $time';
+  }
+
+  @override
+  String get syncNever => 'Never synced';
+
+  @override
+  String get syncRunning => 'Syncing…';
+
+  @override
+  String syncDone(int written, int merged, int deleted) {
+    return 'Synced: $written files written, $merged records merged, $deleted deleted';
+  }
+
+  @override
+  String get syncFailed => 'Sync failed';
+
+  @override
+  String get syncUnsupported => 'Folder sync is not supported on this platform';
+
+  @override
+  String get syncConflictHint =>
+      'Conflicts merge by last-modified time; deletions propagate to other devices.';
+
+  @override
+  String get syncNeedFolder => 'Choose a shared folder first';
 }

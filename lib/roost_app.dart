@@ -9,6 +9,7 @@ import 'data/backup.dart';
 import 'data/data_io.dart';
 import 'data/database_provider.dart';
 import 'data/reminders.dart';
+import 'data/sync/sync_service.dart';
 import 'l10n/app_localizations.dart';
 import 'pages/calendar_page.dart';
 import 'pages/home_page.dart';
@@ -54,6 +55,22 @@ class _RoostAppState extends State<RoostApp> {
       await BackupService.instance.maybeAutoBackup();
       // 重新排布日历提醒（失败不阻塞启动）
       await ReminderService.instance.syncAll();
+      // 已配置共享目录时，启动后自动同步一次
+      final folder = await AppSettings.instance.effectiveSyncFolder();
+      if (folder.isNotEmpty) {
+        try {
+          final device = await AppSettings.instance.ensureSyncDeviceId();
+          final report = await SyncService(
+            store: DataStore.instance,
+            deviceId: device,
+            rootPath: folder,
+          ).syncNow();
+          if (report.ok) {
+            await AppSettings.instance
+                .setLastSyncAt(DateTime.now().millisecondsSinceEpoch);
+          }
+        } catch (_) {}
+      }
     }
   }
 

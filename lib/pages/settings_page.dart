@@ -1,9 +1,12 @@
 import 'dart:convert';
 
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/backup.dart';
+import '../data/sync/sync_service.dart';
 import '../data/database_provider.dart';
 import '../data/data_io.dart';
 import '../data/export_formats.dart';
@@ -749,6 +752,7 @@ class _SettingsPageState extends State<SettingsPage>
                 MaterialPageRoute(builder: (_) => const ArchiveTrashPage()),
               ),
             ),
+            const _SyncSection(),
             const _BackupSection(),
             ListTile(
               leading: const Icon(Icons.save_alt_outlined),
@@ -1012,6 +1016,158 @@ class _BackupSectionState extends State<_BackupSection> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// 多设备同步：共享目录、设备标识、立即同步
+class _SyncSection extends StatefulWidget {
+  const _SyncSection();
+
+  @override
+  State<_SyncSection> createState() => _SyncSectionState();
+}
+
+class _SyncSectionState extends State<_SyncSection> {
+  String _folder = '';
+  String _device = '';
+  int _last = 0;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final s = AppSettings.instance;
+    final device = await s.ensureSyncDeviceId();
+    if (!mounted) return;
+    setState(() {
+      _folder = s.syncFolder;
+      _device = device;
+      _last = s.lastSyncAt;
+    });
+  }
+
+  String _time(BuildContext context, int ms) => DateFormat.yMMMd(
+        Localizations.localeOf(context).toString(),
+      ).add_Hm().format(DateTime.fromMillisecondsSinceEpoch(ms));
+
+  Future<void> _chooseFolder() async {
+    final l = AppLocalizations.of(context)!;
+    if (kIsWeb) {
+      _snack(context, l.syncUnsupported);
+      return;
+    }
+    try {
+      final path = await getDirectoryPath();
+      if (path == null) return;
+      await AppSettings.instance.rememberSyncFolder(path);
+      if (mounted) setState(() => _folder = path);
+    } catch (_) {
+      if (mounted) _snack(context, l.syncFailed);
+    }
+  }
+
+  Future<void> _syncNow() async {
+    final l = AppLocalizations.of(context)!;
+    if (_folder.isEmpty) {
+      _snack(context, l.syncNeedFolder);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final device = await AppSettings.instance.ensureSyncDeviceId();
+      final folder = await AppSettings.instance.effectiveSyncFolder();
+      final service = SyncService(
+        store: DataStore.instance,
+        deviceId: device,
+        rootPath: folder,
+      );
+      final report = await service.syncNow();
+      if (!mounted) return;
+      if (report.ok) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        await AppSettings.instance.setLastSyncAt(now);
+        setState(() {
+          _last = now;
+          _device = device;
+          _folder = folder;
+        });
+        _snack(
+          context,
+          l.syncDone(report.filesWritten, report.recordsMerged, report.deleted),
+        );
+      } else {
+        _snack(context, l.syncFailed);
+      }
+    } catch (_) {
+      if (mounted) _snack(context, l.syncFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        ListTile(
+          leading: const Icon(Icons.sync_outlined),
+          title: Text(l.syncSection),
+          subtitle: Text(l.syncHint),
+        ),
+        ListTile(
+          leading: const Icon(Icons.folder_shared_outlined),
+          title: Text(l.syncFolderLabel),
+          subtitle: Text(
+            _folder.isEmpty ? l.syncNoFolder : _folder,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: TextButton(
+            onPressed: _chooseFolder,
+            child: Text(l.syncChooseFolder),
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.devices_outlined),
+          title: Text(l.syncDevice),
+          subtitle: Text(
+            _device,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.history),
+          title: Text(
+            _last == 0 ? l.syncNever : l.syncLast(_time(context, _last)),
+          ),
+          subtitle: Text(
+            l.syncConflictHint,
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          trailing: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : TextButton.icon(
+                  onPressed: _syncNow,
+                  icon: const Icon(Icons.sync, size: 18),
+                  label: Text(l.syncNow),
+                ),
+        ),
       ],
     );
   }

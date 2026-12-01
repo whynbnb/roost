@@ -492,5 +492,22 @@
   "sortByUpdated": "更新时间",
   "sortByLength": "字数",
   "pasteImage": "粘贴图片",
-  "pasteEmpty": "剪贴板里没有可粘贴的图片"
+  "pasteEmpty": "剪贴板里没有可粘贴的图片",
+  "syncSection": "多设备同步",
+  "syncHint": "选择一个多台设备都能访问的共享目录（iCloud Drive、Dropbox、Syncthing 等）。",
+  "syncFolderLabel": "共享目录",
+  "syncChooseFolder": "选择目录",
+  "syncNoFolder": "未选择共享目录",
+  "syncDevice": "设备标识",
+  "syncNow": "立即同步",
+  "syncLast": "上次同步：{time}",
+  "@syncLast": { "placeholders": { "time": { "type": "String" } } },
+  "syncNever": "尚未同步",
+  "syncRunning": "同步中…",
+  "syncDone": "同步完成：写入 {written} 份，合并 {merged} 条，删除 {deleted} 条",
+  "@syncDone": { "placeholders": { "written": { "type": "int" }, "merged": { "type": "int" }, "deleted": { "type": "int" } } },
+  "syncFailed": "同步失败",
+  "syncUnsupported": "当前平台不支持目录同步",
+  "syncConflictHint": "冲突按最后修改时间合并；删除会传播到其他设备。",
+  "syncNeedFolder": "先选择一个共享目录"
 }

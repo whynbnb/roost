@@ -2851,6 +2851,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No image in the clipboard'**
   String get pasteEmpty;
+
+  /// No description provided for @syncSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-device sync'**
+  String get syncSection;
+
+  /// No description provided for @syncHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a shared folder that every device can access (iCloud Drive, Dropbox, Syncthing, ...).'**
+  String get syncHint;
+
+  /// No description provided for @syncFolderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared folder'**
+  String get syncFolderLabel;
+
+  /// No description provided for @syncChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get syncChooseFolder;
+
+  /// No description provided for @syncNoFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'No shared folder selected'**
+  String get syncNoFolder;
+
+  /// No description provided for @syncDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device ID'**
+  String get syncDevice;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @syncLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync: {time}'**
+  String syncLast(String time);
+
+  /// No description provided for @syncNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never synced'**
+  String get syncNever;
+
+  /// No description provided for @syncRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncRunning;
+
+  /// No description provided for @syncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced: {written} files written, {merged} records merged, {deleted} deleted'**
+  String syncDone(int written, int merged, int deleted);
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed'**
+  String get syncFailed;
+
+  /// No description provided for @syncUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder sync is not supported on this platform'**
+  String get syncUnsupported;
+
+  /// No description provided for @syncConflictHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts merge by last-modified time; deletions propagate to other devices.'**
+  String get syncConflictHint;
+
+  /// No description provided for @syncNeedFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a shared folder first'**
+  String get syncNeedFolder;
 }
 
 class _AppLocalizationsDelegate

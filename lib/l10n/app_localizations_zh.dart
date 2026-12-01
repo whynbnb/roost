@@ -1492,4 +1492,53 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pasteEmpty => '剪贴板里没有可粘贴的图片';
+
+  @override
+  String get syncSection => '多设备同步';
+
+  @override
+  String get syncHint => '选择一个多台设备都能访问的共享目录（iCloud Drive、Dropbox、Syncthing 等）。';
+
+  @override
+  String get syncFolderLabel => '共享目录';
+
+  @override
+  String get syncChooseFolder => '选择目录';
+
+  @override
+  String get syncNoFolder => '未选择共享目录';
+
+  @override
+  String get syncDevice => '设备标识';
+
+  @override
+  String get syncNow => '立即同步';
+
+  @override
+  String syncLast(String time) {
+    return '上次同步：$time';
+  }
+
+  @override
+  String get syncNever => '尚未同步';
+
+  @override
+  String get syncRunning => '同步中…';
+
+  @override
+  String syncDone(int written, int merged, int deleted) {
+    return '同步完成：写入 $written 份，合并 $merged 条，删除 $deleted 条';
+  }
+
+  @override
+  String get syncFailed => '同步失败';
+
+  @override
+  String get syncUnsupported => '当前平台不支持目录同步';
+
+  @override
+  String get syncConflictHint => '冲突按最后修改时间合并；删除会传播到其他设备。';
+
+  @override
+  String get syncNeedFolder => '先选择一个共享目录';
 }

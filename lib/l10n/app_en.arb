@@ -499,5 +499,22 @@
   "sortByUpdated": "Updated",
   "sortByLength": "Length",
   "pasteImage": "Paste image",
-  "pasteEmpty": "No image in the clipboard"
+  "pasteEmpty": "No image in the clipboard",
+  "syncSection": "Multi-device sync",
+  "syncHint": "Pick a shared folder that every device can access (iCloud Drive, Dropbox, Syncthing, ...).",
+  "syncFolderLabel": "Shared folder",
+  "syncChooseFolder": "Choose folder",
+  "syncNoFolder": "No shared folder selected",
+  "syncDevice": "Device ID",
+  "syncNow": "Sync now",
+  "syncLast": "Last sync: {time}",
+  "@syncLast": { "placeholders": { "time": { "type": "String" } } },
+  "syncNever": "Never synced",
+  "syncRunning": "Syncing…",
+  "syncDone": "Synced: {written} files written, {merged} records merged, {deleted} deleted",
+  "@syncDone": { "placeholders": { "written": { "type": "int" }, "merged": { "type": "int" }, "deleted": { "type": "int" } } },
+  "syncFailed": "Sync failed",
+  "syncUnsupported": "Folder sync is not supported on this platform",
+  "syncConflictHint": "Conflicts merge by last-modified time; deletions propagate to other devices.",
+  "syncNeedFolder": "Choose a shared folder first"
 }
