@@ -37,7 +37,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   ThoughtsDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   /// 回收站保留天数：超期由 [purgeExpiredTrash] 永久清除
   static const int trashRetentionDays = 7;
@@ -82,6 +82,7 @@ class ThoughtsDb extends _$ThoughtsDb {
       'CREATE INDEX IF NOT EXISTS idx_thoughts_day ON thoughts (day)',
       'CREATE INDEX IF NOT EXISTS idx_thoughts_live ON thoughts (archived_at, deleted_at)',
       'CREATE INDEX IF NOT EXISTS idx_thoughts_starred ON thoughts (starred) WHERE starred = 1',
+      'CREATE INDEX IF NOT EXISTS idx_thoughts_pinned ON thoughts (pinned_at) WHERE pinned_at IS NOT NULL',
       'CREATE INDEX IF NOT EXISTS idx_thought_tags_tag ON thought_tags (tag_id)',
       'CREATE INDEX IF NOT EXISTS idx_thought_categories_category ON thought_categories (category_id)',
       'CREATE INDEX IF NOT EXISTS idx_attachments_thought ON attachments (thought_id)',
@@ -356,6 +357,7 @@ class ThoughtsDb extends _$ThoughtsDb {
             'deletedAt': t.deletedAt,
             'locked': t.locked,
             'starred': t.starred,
+            'pinnedAt': t.pinnedAt,
           },
       ],
       'templates': [
@@ -523,6 +525,7 @@ class ThoughtsDb extends _$ThoughtsDb {
             deletedAt: Value((m['deletedAt'] as num?)?.toInt()),
             locked: Value((m['locked'] as bool?) ?? false),
             starred: Value((m['starred'] as bool?) ?? false),
+            pinnedAt: Value((m['pinnedAt'] as num?)?.toInt()),
           ),
         );
         thoughtIdByIndex[i] = id;
@@ -1110,6 +1113,16 @@ class ThoughtsDb extends _$ThoughtsDb {
         .write(ThoughtsCompanion(locked: Value(locked)));
   }
 
+  Future<void> setThoughtPinned(int id, bool pinned) {
+    return (update(thoughts)..where((t) => t.id.equals(id))).write(
+      ThoughtsCompanion(
+        pinnedAt: pinned
+            ? Value(DateTime.now().millisecondsSinceEpoch)
+            : const Value(null),
+      ),
+    );
+  }
+
   Future<void> setThoughtStarred(int id, bool starred) {
     return (update(thoughts)..where((t) => t.id.equals(id)))
         .write(ThoughtsCompanion(starred: Value(starred)));
@@ -1164,9 +1177,12 @@ class ThoughtsDb extends _$ThoughtsDb {
           ..where((t) =>
               t.day.equals(day) &
               t.archivedAt.isNull() &
-              t.deletedAt.isNull()))
-        .watch()
-        .map((rows) => rows..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
+              t.deletedAt.isNull())
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.pinnedAt),
+            (t) => OrderingTerm.desc(t.createdAt),
+          ]))
+        .watch();
   }
 
   /// 随机漫步：随机抽 N 条旧思绪（仅活跃）
@@ -1207,6 +1223,7 @@ class ThoughtsDb extends _$ThoughtsDb {
               t.archivedAt.isNull() &
               t.deletedAt.isNull())
           ..orderBy([
+            (t) => OrderingTerm.desc(t.pinnedAt),
             (t) => OrderingTerm.desc(t.day),
             (t) => OrderingTerm.desc(t.createdAt),
           ]))
@@ -1217,6 +1234,7 @@ class ThoughtsDb extends _$ThoughtsDb {
     return (select(thoughts)
           ..where((t) => t.archivedAt.isNull() & t.deletedAt.isNull())
           ..orderBy([
+            (t) => OrderingTerm.desc(t.pinnedAt),
             (t) => OrderingTerm.desc(t.day),
             (t) => OrderingTerm.desc(t.createdAt),
           ]))

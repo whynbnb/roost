@@ -145,6 +145,25 @@ class EntryCard extends StatelessWidget {
                     ),
                   ],
                   const Spacer(),
+                  // 置顶：排在所有列表最前
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 32, minHeight: 32),
+                    iconSize: 19,
+                    tooltip: entry.pinnedAt == null ? l.pin : l.unpin,
+                    icon: Icon(
+                      entry.pinnedAt == null
+                          ? Icons.push_pin_outlined
+                          : Icons.push_pin,
+                      color: entry.pinnedAt == null
+                          ? scheme.onSurfaceVariant.withValues(alpha: 0.6)
+                          : scheme.primary,
+                    ),
+                    onPressed: () =>
+                        db.setThoughtPinned(entry.id, entry.pinnedAt == null),
+                  ),
                   // 星标/收藏：点按即切换（收藏视图汇总展示）
                   IconButton(
                     visualDensity: VisualDensity.compact,
@@ -666,6 +685,8 @@ Future<void> showEntryEditor(
   var locked = current?.locked ?? false;
   // 星标/收藏（编辑已有思绪时沿用其状态）
   var starred = current?.starred ?? false;
+  // 置顶（编辑已有思绪时沿用其状态）
+  var pinned = current?.pinnedAt != null;
   // 附件：kept 为已入库（可移除），pending 为本次新增（未入库）
   final existingAtts = current == null
       ? const <Attachment>[]
@@ -1066,6 +1087,9 @@ Future<void> showEntryEditor(
     if ((current?.starred ?? false) != starred) {
       await db.setThoughtStarred(thoughtId!, starred);
     }
+    if ((current?.pinnedAt != null) != pinned) {
+      await db.setThoughtPinned(thoughtId!, pinned);
+    }
     // 普通标签：整体替换
     await db.setThoughtNormalTags(
       thoughtId!,
@@ -1107,6 +1131,14 @@ Future<void> showEntryEditor(
 
   /// 标题栏动作：星标 / 删除（对话框标题与整页 AppBar 共用）
   List<Widget> chromeActions(BuildContext context, StateSetter setState) => [
+        IconButton(
+          icon: Icon(
+            pinned ? Icons.push_pin : Icons.push_pin_outlined,
+            color: pinned ? Theme.of(context).colorScheme.primary : null,
+          ),
+          tooltip: pinned ? l.unpin : l.pin,
+          onPressed: () => setState(() => pinned = !pinned),
+        ),
         IconButton(
           icon: Icon(
             starred ? Icons.star : Icons.star_border,
@@ -1179,6 +1211,8 @@ Future<void> showEntryEditor(
             onSelected: (value) async {
               if (value == 'star') {
                 setState(() => starred = !starred);
+              } else if (value == 'pin') {
+                setState(() => pinned = !pinned);
               } else if (value == 'delete' && existing != null) {
                 final deleted = await trashEntry(context, existing);
                 if (deleted && context.mounted) Navigator.pop(context, true);
@@ -1188,6 +1222,19 @@ Future<void> showEntryEditor(
               }
             },
             itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'pin',
+                child: Row(
+                  children: [
+                    Icon(
+                      pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(pinned ? l.unpin : l.pin),
+                  ],
+                ),
+              ),
               PopupMenuItem(
                 value: 'star',
                 child: Row(

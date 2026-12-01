@@ -114,6 +114,17 @@ class $ThoughtsTable extends Thoughts
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _pinnedAtMeta = const VerificationMeta(
+    'pinnedAt',
+  );
+  @override
+  late final GeneratedColumn<int> pinnedAt = GeneratedColumn<int>(
+    'pinned_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -125,6 +136,7 @@ class $ThoughtsTable extends Thoughts
     deletedAt,
     locked,
     starred,
+    pinnedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -197,6 +209,12 @@ class $ThoughtsTable extends Thoughts
         starred.isAcceptableOrUnknown(data['starred']!, _starredMeta),
       );
     }
+    if (data.containsKey('pinned_at')) {
+      context.handle(
+        _pinnedAtMeta,
+        pinnedAt.isAcceptableOrUnknown(data['pinned_at']!, _pinnedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -242,6 +260,10 @@ class $ThoughtsTable extends Thoughts
         DriftSqlType.bool,
         data['${effectivePrefix}starred'],
       )!,
+      pinnedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pinned_at'],
+      ),
     );
   }
 
@@ -261,6 +283,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
   final int? deletedAt;
   final bool locked;
   final bool starred;
+  final int? pinnedAt;
   const ThoughtEntry({
     required this.id,
     required this.content,
@@ -271,6 +294,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     this.deletedAt,
     required this.locked,
     required this.starred,
+    this.pinnedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -288,6 +312,9 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     }
     map['locked'] = Variable<bool>(locked);
     map['starred'] = Variable<bool>(starred);
+    if (!nullToAbsent || pinnedAt != null) {
+      map['pinned_at'] = Variable<int>(pinnedAt);
+    }
     return map;
   }
 
@@ -306,6 +333,9 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
           : Value(deletedAt),
       locked: Value(locked),
       starred: Value(starred),
+      pinnedAt: pinnedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pinnedAt),
     );
   }
 
@@ -324,6 +354,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
       locked: serializer.fromJson<bool>(json['locked']),
       starred: serializer.fromJson<bool>(json['starred']),
+      pinnedAt: serializer.fromJson<int?>(json['pinnedAt']),
     );
   }
   @override
@@ -339,6 +370,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       'deletedAt': serializer.toJson<int?>(deletedAt),
       'locked': serializer.toJson<bool>(locked),
       'starred': serializer.toJson<bool>(starred),
+      'pinnedAt': serializer.toJson<int?>(pinnedAt),
     };
   }
 
@@ -352,6 +384,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     Value<int?> deletedAt = const Value.absent(),
     bool? locked,
     bool? starred,
+    Value<int?> pinnedAt = const Value.absent(),
   }) => ThoughtEntry(
     id: id ?? this.id,
     content: content ?? this.content,
@@ -362,6 +395,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     locked: locked ?? this.locked,
     starred: starred ?? this.starred,
+    pinnedAt: pinnedAt.present ? pinnedAt.value : this.pinnedAt,
   );
   ThoughtEntry copyWithCompanion(ThoughtsCompanion data) {
     return ThoughtEntry(
@@ -376,6 +410,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       locked: data.locked.present ? data.locked.value : this.locked,
       starred: data.starred.present ? data.starred.value : this.starred,
+      pinnedAt: data.pinnedAt.present ? data.pinnedAt.value : this.pinnedAt,
     );
   }
 
@@ -390,7 +425,8 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
           ..write('archivedAt: $archivedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('locked: $locked, ')
-          ..write('starred: $starred')
+          ..write('starred: $starred, ')
+          ..write('pinnedAt: $pinnedAt')
           ..write(')'))
         .toString();
   }
@@ -406,6 +442,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     deletedAt,
     locked,
     starred,
+    pinnedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -419,7 +456,8 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
           other.archivedAt == this.archivedAt &&
           other.deletedAt == this.deletedAt &&
           other.locked == this.locked &&
-          other.starred == this.starred);
+          other.starred == this.starred &&
+          other.pinnedAt == this.pinnedAt);
 }
 
 class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
@@ -432,6 +470,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
   final Value<int?> deletedAt;
   final Value<bool> locked;
   final Value<bool> starred;
+  final Value<int?> pinnedAt;
   const ThoughtsCompanion({
     this.id = const Value.absent(),
     this.content = const Value.absent(),
@@ -442,6 +481,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     this.deletedAt = const Value.absent(),
     this.locked = const Value.absent(),
     this.starred = const Value.absent(),
+    this.pinnedAt = const Value.absent(),
   });
   ThoughtsCompanion.insert({
     this.id = const Value.absent(),
@@ -453,6 +493,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     this.deletedAt = const Value.absent(),
     this.locked = const Value.absent(),
     this.starred = const Value.absent(),
+    this.pinnedAt = const Value.absent(),
   }) : content = Value(content),
        day = Value(day),
        createdAt = Value(createdAt),
@@ -467,6 +508,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     Expression<int>? deletedAt,
     Expression<bool>? locked,
     Expression<bool>? starred,
+    Expression<int>? pinnedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -478,6 +520,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (locked != null) 'locked': locked,
       if (starred != null) 'starred': starred,
+      if (pinnedAt != null) 'pinned_at': pinnedAt,
     });
   }
 
@@ -491,6 +534,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     Value<int?>? deletedAt,
     Value<bool>? locked,
     Value<bool>? starred,
+    Value<int?>? pinnedAt,
   }) {
     return ThoughtsCompanion(
       id: id ?? this.id,
@@ -502,6 +546,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
       deletedAt: deletedAt ?? this.deletedAt,
       locked: locked ?? this.locked,
       starred: starred ?? this.starred,
+      pinnedAt: pinnedAt ?? this.pinnedAt,
     );
   }
 
@@ -535,6 +580,9 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     if (starred.present) {
       map['starred'] = Variable<bool>(starred.value);
     }
+    if (pinnedAt.present) {
+      map['pinned_at'] = Variable<int>(pinnedAt.value);
+    }
     return map;
   }
 
@@ -549,7 +597,8 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
           ..write('archivedAt: $archivedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('locked: $locked, ')
-          ..write('starred: $starred')
+          ..write('starred: $starred, ')
+          ..write('pinnedAt: $pinnedAt')
           ..write(')'))
         .toString();
   }
@@ -5333,6 +5382,7 @@ typedef $$ThoughtsTableCreateCompanionBuilder =
       Value<int?> deletedAt,
       Value<bool> locked,
       Value<bool> starred,
+      Value<int?> pinnedAt,
     });
 typedef $$ThoughtsTableUpdateCompanionBuilder =
     ThoughtsCompanion Function({
@@ -5345,6 +5395,7 @@ typedef $$ThoughtsTableUpdateCompanionBuilder =
       Value<int?> deletedAt,
       Value<bool> locked,
       Value<bool> starred,
+      Value<int?> pinnedAt,
     });
 
 final class $$ThoughtsTableReferences
@@ -5496,6 +5547,11 @@ class $$ThoughtsTableFilterComposer
 
   ColumnFilters<bool> get starred => $composableBuilder(
     column: $table.starred,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pinnedAt => $composableBuilder(
+    column: $table.pinnedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5678,6 +5734,11 @@ class $$ThoughtsTableOrderingComposer
     column: $table.starred,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get pinnedAt => $composableBuilder(
+    column: $table.pinnedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ThoughtsTableAnnotationComposer
@@ -5717,6 +5778,9 @@ class $$ThoughtsTableAnnotationComposer
 
   GeneratedColumn<bool> get starred =>
       $composableBuilder(column: $table.starred, builder: (column) => column);
+
+  GeneratedColumn<int> get pinnedAt =>
+      $composableBuilder(column: $table.pinnedAt, builder: (column) => column);
 
   Expression<T> thoughtTagsRefs<T extends Object>(
     Expression<T> Function($$ThoughtTagsTableAnnotationComposer a) f,
@@ -5888,6 +5952,7 @@ class $$ThoughtsTableTableManager
                 Value<int?> deletedAt = const Value.absent(),
                 Value<bool> locked = const Value.absent(),
                 Value<bool> starred = const Value.absent(),
+                Value<int?> pinnedAt = const Value.absent(),
               }) => ThoughtsCompanion(
                 id: id,
                 content: content,
@@ -5898,6 +5963,7 @@ class $$ThoughtsTableTableManager
                 deletedAt: deletedAt,
                 locked: locked,
                 starred: starred,
+                pinnedAt: pinnedAt,
               ),
           createCompanionCallback:
               ({
@@ -5910,6 +5976,7 @@ class $$ThoughtsTableTableManager
                 Value<int?> deletedAt = const Value.absent(),
                 Value<bool> locked = const Value.absent(),
                 Value<bool> starred = const Value.absent(),
+                Value<int?> pinnedAt = const Value.absent(),
               }) => ThoughtsCompanion.insert(
                 id: id,
                 content: content,
@@ -5920,6 +5987,7 @@ class $$ThoughtsTableTableManager
                 deletedAt: deletedAt,
                 locked: locked,
                 starred: starred,
+                pinnedAt: pinnedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(

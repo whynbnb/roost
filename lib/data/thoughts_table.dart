@@ -42,6 +42,8 @@ class Thoughts extends Table {
   BoolColumn get locked => boolean().withDefault(const Constant(false))();
   // 星标/收藏：在"收藏"视图中汇总展示
   BoolColumn get starred => boolean().withDefault(const Constant(false))();
+  // 置顶时间（UTC 毫秒）；非空即置顶，列表排序优先
+  IntColumn get pinnedAt => integer().nullable()();
 }
 
 /// 标签：categoryId 为空 = 普通标签（自由输入、多选）；

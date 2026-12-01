@@ -1239,4 +1239,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String moveDone(String name) {
     return '已移动到「$name」';
   }
+
+  @override
+  String get pin => '置顶';
+
+  @override
+  String get unpin => '取消置顶';
 }

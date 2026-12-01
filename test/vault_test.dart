@@ -253,4 +253,36 @@ void main() {
 
     await store.closeAll();
   });
+
+  test('置顶思绪排在列表最前', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
+    await store.init();
+    final db = store.activeDb;
+    final older = await db.insertThought(
+      content: '较早的',
+      day: '2026-03-01',
+    );
+    final newer = await db.insertThought(
+      content: '较新的',
+      day: '2026-03-02',
+    );
+    await db.setThoughtPinned(older, true);
+
+    final list = await db.watchAllEntries().first;
+    expect(list.first.id, older);
+    expect(list.first.pinnedAt, isNotNull);
+    expect(list.last.id, newer);
+
+    // 视图层同样置顶优先
+    final view = const RoostView(id: 'all', name: '全部', builtin: true);
+    final refs = await store.watchView(view).first;
+    expect(refs.first.id, older);
+
+    await db.setThoughtPinned(older, false);
+    final unpinned = await db.watchAllEntries().first;
+    expect(unpinned.first.id, newer);
+
+    await store.closeAll();
+  });
 }

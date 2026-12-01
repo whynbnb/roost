@@ -637,12 +637,19 @@ class DataStore extends ChangeNotifier {
       build(h);
 
   static int _byDayThenCreated(EntryRef a, EntryRef b) {
+    final pinA = a.entry.pinnedAt != null ? 1 : 0;
+    final pinB = b.entry.pinnedAt != null ? 1 : 0;
+    if (pinA != pinB) return pinB - pinA;
     final byDay = b.entry.day.compareTo(a.entry.day);
     return byDay != 0 ? byDay : b.entry.createdAt.compareTo(a.entry.createdAt);
   }
 
-  static int _byCreatedDesc(EntryRef a, EntryRef b) =>
-      b.entry.createdAt.compareTo(a.entry.createdAt);
+  static int _byCreatedDesc(EntryRef a, EntryRef b) {
+    final pinA = a.entry.pinnedAt != null ? 1 : 0;
+    final pinB = b.entry.pinnedAt != null ? 1 : 0;
+    if (pinA != pinB) return pinB - pinA;
+    return b.entry.createdAt.compareTo(a.entry.createdAt);
+  }
 
   // ---------- 维护 ----------
 

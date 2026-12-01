@@ -403,5 +403,7 @@
   "moveToSpace": "移动到其他库",
   "moveToSpaceTitle": "移动到",
   "moveDone": "已移动到「{name}」",
-  "@moveDone": { "placeholders": { "name": { "type": "String" } } }
+  "@moveDone": { "placeholders": { "name": { "type": "String" } } },
+  "pin": "置顶",
+  "unpin": "取消置顶"
 }

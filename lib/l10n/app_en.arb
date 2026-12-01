@@ -410,5 +410,7 @@
   "moveToSpace": "Move to another space",
   "moveToSpaceTitle": "Move to",
   "moveDone": "Moved to \"{name}\"",
-  "@moveDone": { "placeholders": { "name": { "type": "String" } } }
+  "@moveDone": { "placeholders": { "name": { "type": "String" } } },
+  "pin": "Pin",
+  "unpin": "Unpin"
 }

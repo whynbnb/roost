@@ -1281,4 +1281,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String moveDone(String name) {
     return 'Moved to \"$name\"';
   }
+
+  @override
+  String get pin => 'Pin';
+
+  @override
+  String get unpin => 'Unpin';
 }
