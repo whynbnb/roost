@@ -421,5 +421,8 @@
   "batchTag": "Add tag",
   "tagNamePrompt": "Tag name",
   "batchDone": "Updated {count} items",
-  "@batchDone": { "placeholders": { "count": { "type": "int" } } }
+  "@batchDone": { "placeholders": { "count": { "type": "int" } } },
+  "draftFound": "An unsaved draft was found",
+  "restoreDraft": "Restore draft",
+  "discardDraft": "Discard draft"
 }

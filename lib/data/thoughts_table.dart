@@ -102,6 +102,20 @@ class EntryTemplates extends Table {
       integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
 }
 
+/// 编辑器草稿：每个思绪一份，新建草稿用 key = 'new'。
+/// 保存或明确丢弃后删除；崩溃/意外关闭后可恢复。
+@DataClassName('EntryDraft')
+class Drafts extends Table {
+  TextColumn get draftKey => text()();
+  IntColumn get thoughtId => integer().nullable()();
+  TextColumn get content => text()();
+  TextColumn get day => text()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {draftKey};
+}
+
 /// 附件类型
 enum AttachmentKind {
   image(0),

@@ -1312,4 +1312,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String batchDone(int count) {
     return 'Updated $count items';
   }
+
+  @override
+  String get draftFound => 'An unsaved draft was found';
+
+  @override
+  String get restoreDraft => 'Restore draft';
+
+  @override
+  String get discardDraft => 'Discard draft';
 }

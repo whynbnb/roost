@@ -414,5 +414,8 @@
   "batchTag": "添加标签",
   "tagNamePrompt": "标签名",
   "batchDone": "已完成 {count} 条",
-  "@batchDone": { "placeholders": { "count": { "type": "int" } } }
+  "@batchDone": { "placeholders": { "count": { "type": "int" } } },
+  "draftFound": "发现未保存的草稿",
+  "restoreDraft": "恢复草稿",
+  "discardDraft": "丢弃草稿"
 }

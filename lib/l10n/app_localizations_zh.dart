@@ -1270,4 +1270,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String batchDone(int count) {
     return '已完成 $count 条';
   }
+
+  @override
+  String get draftFound => '发现未保存的草稿';
+
+  @override
+  String get restoreDraft => '恢复草稿';
+
+  @override
+  String get discardDraft => '丢弃草稿';
 }

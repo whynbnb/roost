@@ -718,6 +718,28 @@ Future<void> showEntryEditor(
   if (!context.mounted) return;
   final kept = List<Attachment>.of(existingAtts);
   final pending = <_PendingAttachment>[];
+  // 草稿：内容不同才提示恢复
+  final draft = await db.draftFor(current?.id);
+  var draftAvailable =
+      draft != null && draft.content.trim().isNotEmpty && draft.content != controller.text;
+  Timer? draftTimer;
+  void scheduleDraftSave() {
+    draftTimer?.cancel();
+    draftTimer = Timer(const Duration(milliseconds: 700), () {
+      final text = controller.text;
+      if (text.trim().isEmpty) {
+        db.deleteDraft(current?.id);
+      } else {
+        db.saveDraft(
+          thoughtId: current?.id,
+          content: text,
+          day: formatDay(recordDay),
+        );
+      }
+    });
+  }
+
+  controller.addListener(scheduleDraftSave);
 
   // 窄屏用整页编辑器（手机上对话框太小）；宽屏保留对话框
   final wide = MediaQuery.sizeOf(context).width >= 720;
@@ -737,6 +759,43 @@ Future<void> showEntryEditor(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (draftAvailable && draft != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.history, size: 18),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l.draftFound)),
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      controller.text = draft.content;
+                      controller.selection = TextSelection.collapsed(
+                        offset: draft.content.length,
+                      );
+                      final d = DateTime.tryParse(draft.day);
+                      if (d != null) recordDay = d;
+                      draftAvailable = false;
+                    });
+                  },
+                  child: Text(l.restoreDraft),
+                ),
+                TextButton(
+                  onPressed: () {
+                    setState(() => draftAvailable = false);
+                    db.deleteDraft(current?.id);
+                  },
+                  child: Text(l.discardDraft),
+                ),
+              ],
+            ),
+          ),
         // 写入空间：跨库视图下明确数据落点
         Row(
           children: [
@@ -1088,6 +1147,8 @@ Future<void> showEntryEditor(
     _addTagsFromField(tagController, normalTags, () {});
     final text = controller.text.trim();
     if (text.isEmpty) return;
+    draftTimer?.cancel();
+    await db.deleteDraft(current?.id);
     final dayStr = formatDay(recordDay);
     var thoughtId = current?.id;
     if (current == null) {

@@ -2455,6 +2455,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updated {count} items'**
   String batchDone(int count);
+
+  /// No description provided for @draftFound.
+  ///
+  /// In en, this message translates to:
+  /// **'An unsaved draft was found'**
+  String get draftFound;
+
+  /// No description provided for @restoreDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore draft'**
+  String get restoreDraft;
+
+  /// No description provided for @discardDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard draft'**
+  String get discardDraft;
 }
 
 class _AppLocalizationsDelegate

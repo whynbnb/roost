@@ -29,6 +29,7 @@ part 'thoughts_db.g.dart';
   EventStatuses,
   CalendarEvents,
   CalendarSettings,
+  Drafts,
 ])
 class ThoughtsDb extends _$ThoughtsDb {
   /// [name] 同时用作原生库文件名与 Web 端 IndexedDB 库名
@@ -37,7 +38,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   ThoughtsDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   /// 回收站保留天数：超期由 [purgeExpiredTrash] 永久清除
   static const int trashRetentionDays = 7;
@@ -1128,8 +1129,42 @@ class ThoughtsDb extends _$ThoughtsDb {
         .write(ThoughtsCompanion(starred: Value(starred)));
   }
 
-  Future<int> deleteThought(int id) {
+  Future<int> deleteThought(int id) async {
+    await deleteDraft(id);
     return (delete(thoughts)..where((t) => t.id.equals(id))).go();
+  }
+
+  // ---------- 草稿 ----------
+
+  static String _draftKey(int? thoughtId) =>
+      thoughtId == null ? 'new' : 't$thoughtId';
+
+  Future<EntryDraft?> draftFor(int? thoughtId) {
+    return (select(drafts)
+          ..where((d) => d.draftKey.equals(_draftKey(thoughtId))))
+        .getSingleOrNull();
+  }
+
+  Future<void> saveDraft({
+    int? thoughtId,
+    required String content,
+    required String day,
+  }) {
+    return into(drafts).insertOnConflictUpdate(
+      DraftsCompanion.insert(
+        draftKey: _draftKey(thoughtId),
+        thoughtId: Value(thoughtId),
+        content: content,
+        day: day,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+  }
+
+  Future<void> deleteDraft(int? thoughtId) {
+    return (delete(drafts)
+          ..where((d) => d.draftKey.equals(_draftKey(thoughtId))))
+        .go();
   }
 
   // ---------- 思绪：查询 ----------
@@ -1289,8 +1324,9 @@ class ThoughtsDb extends _$ThoughtsDb {
         .write(const ThoughtsCompanion(archivedAt: Value(null)));
   }
 
-  Future<void> trashThought(int id) {
-    return (update(thoughts)..where((t) => t.id.equals(id))).write(
+  Future<void> trashThought(int id) async {
+    await deleteDraft(id);
+    await (update(thoughts)..where((t) => t.id.equals(id))).write(
       ThoughtsCompanion(
         deletedAt: Value(DateTime.now().millisecondsSinceEpoch),
       ),

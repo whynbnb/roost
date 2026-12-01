@@ -5240,6 +5240,371 @@ class CalendarSettingsCompanion extends UpdateCompanion<CalendarSetting> {
   }
 }
 
+class $DraftsTable extends Drafts with TableInfo<$DraftsTable, EntryDraft> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DraftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _draftKeyMeta = const VerificationMeta(
+    'draftKey',
+  );
+  @override
+  late final GeneratedColumn<String> draftKey = GeneratedColumn<String>(
+    'draft_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _thoughtIdMeta = const VerificationMeta(
+    'thoughtId',
+  );
+  @override
+  late final GeneratedColumn<int> thoughtId = GeneratedColumn<int>(
+    'thought_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    draftKey,
+    thoughtId,
+    content,
+    day,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'drafts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EntryDraft> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('draft_key')) {
+      context.handle(
+        _draftKeyMeta,
+        draftKey.isAcceptableOrUnknown(data['draft_key']!, _draftKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_draftKeyMeta);
+    }
+    if (data.containsKey('thought_id')) {
+      context.handle(
+        _thoughtIdMeta,
+        thoughtId.isAcceptableOrUnknown(data['thought_id']!, _thoughtIdMeta),
+      );
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {draftKey};
+  @override
+  EntryDraft map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EntryDraft(
+      draftKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}draft_key'],
+      )!,
+      thoughtId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}thought_id'],
+      ),
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DraftsTable createAlias(String alias) {
+    return $DraftsTable(attachedDatabase, alias);
+  }
+}
+
+class EntryDraft extends DataClass implements Insertable<EntryDraft> {
+  final String draftKey;
+  final int? thoughtId;
+  final String content;
+  final String day;
+  final int updatedAt;
+  const EntryDraft({
+    required this.draftKey,
+    this.thoughtId,
+    required this.content,
+    required this.day,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['draft_key'] = Variable<String>(draftKey);
+    if (!nullToAbsent || thoughtId != null) {
+      map['thought_id'] = Variable<int>(thoughtId);
+    }
+    map['content'] = Variable<String>(content);
+    map['day'] = Variable<String>(day);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  DraftsCompanion toCompanion(bool nullToAbsent) {
+    return DraftsCompanion(
+      draftKey: Value(draftKey),
+      thoughtId: thoughtId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thoughtId),
+      content: Value(content),
+      day: Value(day),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory EntryDraft.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EntryDraft(
+      draftKey: serializer.fromJson<String>(json['draftKey']),
+      thoughtId: serializer.fromJson<int?>(json['thoughtId']),
+      content: serializer.fromJson<String>(json['content']),
+      day: serializer.fromJson<String>(json['day']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'draftKey': serializer.toJson<String>(draftKey),
+      'thoughtId': serializer.toJson<int?>(thoughtId),
+      'content': serializer.toJson<String>(content),
+      'day': serializer.toJson<String>(day),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  EntryDraft copyWith({
+    String? draftKey,
+    Value<int?> thoughtId = const Value.absent(),
+    String? content,
+    String? day,
+    int? updatedAt,
+  }) => EntryDraft(
+    draftKey: draftKey ?? this.draftKey,
+    thoughtId: thoughtId.present ? thoughtId.value : this.thoughtId,
+    content: content ?? this.content,
+    day: day ?? this.day,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  EntryDraft copyWithCompanion(DraftsCompanion data) {
+    return EntryDraft(
+      draftKey: data.draftKey.present ? data.draftKey.value : this.draftKey,
+      thoughtId: data.thoughtId.present ? data.thoughtId.value : this.thoughtId,
+      content: data.content.present ? data.content.value : this.content,
+      day: data.day.present ? data.day.value : this.day,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EntryDraft(')
+          ..write('draftKey: $draftKey, ')
+          ..write('thoughtId: $thoughtId, ')
+          ..write('content: $content, ')
+          ..write('day: $day, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(draftKey, thoughtId, content, day, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EntryDraft &&
+          other.draftKey == this.draftKey &&
+          other.thoughtId == this.thoughtId &&
+          other.content == this.content &&
+          other.day == this.day &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DraftsCompanion extends UpdateCompanion<EntryDraft> {
+  final Value<String> draftKey;
+  final Value<int?> thoughtId;
+  final Value<String> content;
+  final Value<String> day;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const DraftsCompanion({
+    this.draftKey = const Value.absent(),
+    this.thoughtId = const Value.absent(),
+    this.content = const Value.absent(),
+    this.day = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DraftsCompanion.insert({
+    required String draftKey,
+    this.thoughtId = const Value.absent(),
+    required String content,
+    required String day,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : draftKey = Value(draftKey),
+       content = Value(content),
+       day = Value(day),
+       updatedAt = Value(updatedAt);
+  static Insertable<EntryDraft> custom({
+    Expression<String>? draftKey,
+    Expression<int>? thoughtId,
+    Expression<String>? content,
+    Expression<String>? day,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (draftKey != null) 'draft_key': draftKey,
+      if (thoughtId != null) 'thought_id': thoughtId,
+      if (content != null) 'content': content,
+      if (day != null) 'day': day,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DraftsCompanion copyWith({
+    Value<String>? draftKey,
+    Value<int?>? thoughtId,
+    Value<String>? content,
+    Value<String>? day,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return DraftsCompanion(
+      draftKey: draftKey ?? this.draftKey,
+      thoughtId: thoughtId ?? this.thoughtId,
+      content: content ?? this.content,
+      day: day ?? this.day,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (draftKey.present) {
+      map['draft_key'] = Variable<String>(draftKey.value);
+    }
+    if (thoughtId.present) {
+      map['thought_id'] = Variable<int>(thoughtId.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DraftsCompanion(')
+          ..write('draftKey: $draftKey, ')
+          ..write('thoughtId: $thoughtId, ')
+          ..write('content: $content, ')
+          ..write('day: $day, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$ThoughtsDb extends GeneratedDatabase {
   _$ThoughtsDb(QueryExecutor e) : super(e);
   $ThoughtsDbManager get managers => $ThoughtsDbManager(this);
@@ -5262,6 +5627,7 @@ abstract class _$ThoughtsDb extends GeneratedDatabase {
   late final $CalendarSettingsTable calendarSettings = $CalendarSettingsTable(
     this,
   );
+  late final $DraftsTable drafts = $DraftsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5281,6 +5647,7 @@ abstract class _$ThoughtsDb extends GeneratedDatabase {
     eventStatuses,
     calendarEvents,
     calendarSettings,
+    drafts,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -10743,6 +11110,199 @@ typedef $$CalendarSettingsTableProcessedTableManager =
       CalendarSetting,
       PrefetchHooks Function()
     >;
+typedef $$DraftsTableCreateCompanionBuilder =
+    DraftsCompanion Function({
+      required String draftKey,
+      Value<int?> thoughtId,
+      required String content,
+      required String day,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$DraftsTableUpdateCompanionBuilder =
+    DraftsCompanion Function({
+      Value<String> draftKey,
+      Value<int?> thoughtId,
+      Value<String> content,
+      Value<String> day,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$DraftsTableFilterComposer extends Composer<_$ThoughtsDb, $DraftsTable> {
+  $$DraftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get draftKey => $composableBuilder(
+    column: $table.draftKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get thoughtId => $composableBuilder(
+    column: $table.thoughtId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DraftsTableOrderingComposer
+    extends Composer<_$ThoughtsDb, $DraftsTable> {
+  $$DraftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get draftKey => $composableBuilder(
+    column: $table.draftKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get thoughtId => $composableBuilder(
+    column: $table.thoughtId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DraftsTableAnnotationComposer
+    extends Composer<_$ThoughtsDb, $DraftsTable> {
+  $$DraftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get draftKey =>
+      $composableBuilder(column: $table.draftKey, builder: (column) => column);
+
+  GeneratedColumn<int> get thoughtId =>
+      $composableBuilder(column: $table.thoughtId, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DraftsTableTableManager
+    extends
+        RootTableManager<
+          _$ThoughtsDb,
+          $DraftsTable,
+          EntryDraft,
+          $$DraftsTableFilterComposer,
+          $$DraftsTableOrderingComposer,
+          $$DraftsTableAnnotationComposer,
+          $$DraftsTableCreateCompanionBuilder,
+          $$DraftsTableUpdateCompanionBuilder,
+          (EntryDraft, BaseReferences<_$ThoughtsDb, $DraftsTable, EntryDraft>),
+          EntryDraft,
+          PrefetchHooks Function()
+        > {
+  $$DraftsTableTableManager(_$ThoughtsDb db, $DraftsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DraftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DraftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DraftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> draftKey = const Value.absent(),
+                Value<int?> thoughtId = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DraftsCompanion(
+                draftKey: draftKey,
+                thoughtId: thoughtId,
+                content: content,
+                day: day,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String draftKey,
+                Value<int?> thoughtId = const Value.absent(),
+                required String content,
+                required String day,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DraftsCompanion.insert(
+                draftKey: draftKey,
+                thoughtId: thoughtId,
+                content: content,
+                day: day,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DraftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ThoughtsDb,
+      $DraftsTable,
+      EntryDraft,
+      $$DraftsTableFilterComposer,
+      $$DraftsTableOrderingComposer,
+      $$DraftsTableAnnotationComposer,
+      $$DraftsTableCreateCompanionBuilder,
+      $$DraftsTableUpdateCompanionBuilder,
+      (EntryDraft, BaseReferences<_$ThoughtsDb, $DraftsTable, EntryDraft>),
+      EntryDraft,
+      PrefetchHooks Function()
+    >;
 
 class $ThoughtsDbManager {
   final _$ThoughtsDb _db;
@@ -10774,4 +11334,6 @@ class $ThoughtsDbManager {
       $$CalendarEventsTableTableManager(_db, _db.calendarEvents);
   $$CalendarSettingsTableTableManager get calendarSettings =>
       $$CalendarSettingsTableTableManager(_db, _db.calendarSettings);
+  $$DraftsTableTableManager get drafts =>
+      $$DraftsTableTableManager(_db, _db.drafts);
 }

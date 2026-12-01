@@ -285,4 +285,28 @@ void main() {
 
     await store.closeAll();
   });
+
+  test('草稿保存、恢复与删除清理', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
+    await store.init();
+    final db = store.activeDb;
+
+    // 新建草稿
+    await db.saveDraft(content: '没写完的', day: '2026-04-01');
+    final draft = await db.draftFor(null);
+    expect(draft, isNotNull);
+    expect(draft!.content, '没写完的');
+    await db.deleteDraft(null);
+    expect(await db.draftFor(null), isNull);
+
+    // 已有思绪的草稿随移入回收站一起清理
+    final id = await db.insertThought(content: '正文', day: '2026-04-02');
+    await db.saveDraft(thoughtId: id, content: '修改中的正文', day: '2026-04-02');
+    expect(await db.draftFor(id), isNotNull);
+    await db.trashThought(id);
+    expect(await db.draftFor(id), isNull);
+
+    await store.closeAll();
+  });
 }
