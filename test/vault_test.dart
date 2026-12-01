@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:roost/data/database_provider.dart';
 import 'package:roost/data/tag_presets.dart';
+import 'package:roost/data/meta_db.dart';
 import 'package:roost/data/thoughts_db.dart';
 import 'package:roost/data/views.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,20 +14,23 @@ void main() {
 
   late Directory tempDir;
 
-  setUpAll(() async {
+  setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('roost-space-test');
   });
 
-  tearDownAll(() async {
+  tearDown(() async {
     if (tempDir.existsSync()) await tempDir.delete(recursive: true);
   });
 
   ThoughtsDb openSpace(String name) =>
       ThoughtsDb.connect(NativeDatabase(File('${tempDir.path}/$name.sqlite')));
 
+  MetaDb openMeta(String name) =>
+      MetaDb.connect(NativeDatabase(File('${tempDir.path}/$name.sqlite')));
+
   test('空间创建/切换/删除/重命名，数据库完全隔离', () async {
     SharedPreferences.setMockInitialValues({});
-    final store = DataStore.forTest(openSpace: openSpace);
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
     await store.init();
     expect(store.ready, isTrue);
     expect(store.corrupted, isFalse);
@@ -114,9 +118,38 @@ void main() {
     await store.closeAll();
   });
 
+  test('meta 库持久化空间/视图/关系与当前选择', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
+    await store.init();
+    final spaceId = await store.createSpace(name: '持久化库');
+    final view = await store.createView(
+      name: '持久化视图',
+      spaceIds: [spaceId],
+      filter: const ViewFilter(weekdays: {6, 7}),
+    );
+    // 直接查 meta 表：视图↔空间关系确实落在 view_space_links
+    final links = await store.metaDb.select(store.metaDb.viewSpaceLinks).get();
+    expect(
+      links.where((l) => l.viewId == view.id).map((l) => l.spaceId),
+      [spaceId],
+    );
+    await store.closeAll();
+
+    // 新实例只读 meta 库，即可恢复同样的注册表
+    final store2 = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
+    await store2.init();
+    expect(store2.spaces.any((s) => s.id == spaceId), isTrue);
+    final restored = store2.views.firstWhere((v) => v.name == '持久化视图');
+    expect(restored.spaceIds, [spaceId]);
+    expect(restored.filter.weekdays, {6, 7});
+    expect(store2.activeSpace!.id, spaceId);
+    await store2.closeAll();
+  });
+
   test('视图增删改与过滤条件', () async {
     SharedPreferences.setMockInitialValues({});
-    final store = DataStore.forTest(openSpace: openSpace);
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
     await store.init();
 
     final created = await store.createView(

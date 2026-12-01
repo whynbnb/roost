@@ -13,6 +13,7 @@ class SpaceMeta {
   // Material Icons codepoint，null = 无图标
   final int? icon;
   final int sortOrder;
+  final int createdAt;
 
   const SpaceMeta({
     required this.id,
@@ -21,6 +22,7 @@ class SpaceMeta {
     this.color,
     this.icon,
     this.sortOrder = 0,
+    this.createdAt = 0,
   });
 
   SpaceMeta copyWith({
@@ -36,6 +38,7 @@ class SpaceMeta {
         color: color ?? this.color,
         icon: icon ?? this.icon,
         sortOrder: sortOrder ?? this.sortOrder,
+        createdAt: createdAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -45,6 +48,7 @@ class SpaceMeta {
         'color': color,
         'icon': icon,
         'sortOrder': sortOrder,
+        'createdAt': createdAt,
       };
 
   factory SpaceMeta.fromJson(Map<String, dynamic> json) => SpaceMeta(
@@ -54,6 +58,7 @@ class SpaceMeta {
         color: (json['color'] as num?)?.toInt(),
         icon: (json['icon'] as num?)?.toInt(),
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+        createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
       );
 }
 

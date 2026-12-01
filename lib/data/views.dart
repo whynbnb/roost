@@ -91,6 +91,7 @@ class RoostView {
   final int sortOrder;
   // 内置视图（全部）不可删除
   final bool builtin;
+  final int createdAt;
 
   const RoostView({
     required this.id,
@@ -99,6 +100,7 @@ class RoostView {
     this.filter = const ViewFilter(),
     this.sortOrder = 0,
     this.builtin = false,
+    this.createdAt = 0,
   });
 
   bool get spansAllSpaces => spaceIds.isEmpty;
@@ -116,6 +118,7 @@ class RoostView {
         filter: filter ?? this.filter,
         sortOrder: sortOrder ?? this.sortOrder,
         builtin: builtin,
+        createdAt: createdAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -125,6 +128,7 @@ class RoostView {
         'filter': filter.toJson(),
         'sortOrder': sortOrder,
         'builtin': builtin,
+        'createdAt': createdAt,
       };
 
   factory RoostView.fromJson(Map<String, dynamic> json) => RoostView(
@@ -138,6 +142,7 @@ class RoostView {
             (json['filter'] as Map?)?.cast<String, dynamic>() ?? const {}),
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
         builtin: (json['builtin'] as bool?) ?? false,
+        createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
       );
 }
 

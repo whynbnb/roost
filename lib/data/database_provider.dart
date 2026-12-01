@@ -1,47 +1,60 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../settings/app_settings.dart';
 import 'attachment_io.dart';
 import 'data_io.dart';
-import '../settings/app_settings.dart';
+import 'meta_db.dart';
 import 'spaces.dart';
 import 'tag_presets.dart';
 import 'thoughts_db.dart';
 import 'views.dart';
 
-/// 全局数据编排：
-/// - 每个库（空间）是一个完整、对等的 SQLite 文件：
-///   思绪 + 标签 + 模板 + 附件 + 评论 + 反应 + 日历；
-/// - 库与库之间硬隔离，没有任何跨库外键；
-/// - 视图只在读取层跨库聚合，不复制数据。
+/// 全局数据编排：N 个子库 + 1 个 meta 管理库。
+/// - 每个子库是一个完整、对等的 SQLite 文件；
+/// - meta 库只存子库注册表、视图定义、视图↔子库关系与当前选择；
+/// - 视图只是读取层的跨库聚合，不复制任何数据。
 class DataStore extends ChangeNotifier {
-  DataStore._() : _openSpaceFn = null;
+  DataStore._()
+      : _openSpaceFn = null,
+        _openMetaFn = null;
 
   static final DataStore instance = DataStore._();
 
   @visibleForTesting
   DataStore.forTest({
     required ThoughtsDb Function(String name) openSpace,
-  }) : _openSpaceFn = openSpace;
+    required MetaDb Function(String name) openMeta,
+  })  : _openSpaceFn = openSpace,
+        _openMetaFn = openMeta;
 
   final ThoughtsDb Function(String name)? _openSpaceFn;
+  final MetaDb Function(String name)? _openMetaFn;
 
   ThoughtsDb Function(String name) get _openSpace =>
       _openSpaceFn ?? ((name) => ThoughtsDb(name: name));
+  MetaDb Function(String name) get _openMeta =>
+      _openMetaFn ?? ((name) => MetaDb(name: name));
 
   bool get isTest => _openSpaceFn != null;
 
-  static const _spacesKey = 'spaces';
-  static const _activeSpaceKey = 'activeSpace';
-  static const _viewsKey = 'views';
-  static const _activeViewKey = 'activeView';
+  // 仅用于从旧版本 SharedPreferences 注册表迁移一次
+  static const _legacySpacesKey = 'spaces';
+  static const _legacyActiveSpaceKey = 'activeSpace';
+  static const _legacyViewsKey = 'views';
+  static const _legacyActiveViewKey = 'activeView';
+
+  static const _activeSpaceSetting = 'activeSpace';
+  static const _activeViewSetting = 'activeView';
 
   static final _random = Random();
 
   final Map<String, ThoughtsDb> _dbs = {};
+  MetaDb? _meta;
 
   List<SpaceMeta> spaces = const [];
   List<RoostView> views = const [];
@@ -51,6 +64,9 @@ class DataStore extends ChangeNotifier {
   int _epoch = 0;
   bool corrupted = false;
   bool ready = false;
+
+  /// 管理库
+  MetaDb get metaDb => _meta ??= _openMeta('roost-meta');
 
   /// 数据库代数：切换空间/重建实例时自增，UI 以此整体重建
   int get epoch => _epoch;
@@ -95,23 +111,15 @@ class DataStore extends ChangeNotifier {
   Future<void> init() async {
     if (ready) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      spaces = _decodeSpaces(prefs.getString(_spacesKey));
-      if (spaces.isEmpty) {
-        spaces = _defaultSpaces();
-        await _persistSpaces();
+      await metaDb.isHealthy();
+      final existing = await metaDb.select(metaDb.spaceRecords).get();
+      if (existing.isEmpty) {
+        await _seedMeta();
       }
-      views = _decodeViews(prefs.getString(_viewsKey));
-      _ensureDefaultViews();
-      _activeSpaceId = prefs.getString(_activeSpaceKey);
-      if (activeSpace == null) _activeSpaceId = spaces.first.id;
-      _activeViewId = prefs.getString(_activeViewKey);
-      if (activeView == null) _activeViewId = views.first.id;
-      // 预打开当前空间，尽早暴露损坏问题
+      await _refreshFromMeta();
       await activeDb.isHealthy();
       // 日期设置属于每个库自己的日历表：以当前库为准
       await _loadWeekStartFrom(activeSpace!.id);
-      await _persistMeta();
       ready = true;
     } catch (_) {
       ready = true;
@@ -120,11 +128,11 @@ class DataStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 当前空间 + 日历健康检查
+  /// meta 库 + 当前子库健康检查
   Future<void> checkHealth() async {
     if (corrupted || !ready) return;
     try {
-      final ok = await activeDb.isHealthy();
+      final ok = await metaDb.isHealthy() && await activeDb.isHealthy();
       if (!ok) setCorrupted(true);
     } catch (_) {
       setCorrupted(true);
@@ -143,8 +151,8 @@ class DataStore extends ChangeNotifier {
     if (id == _activeSpaceId || !spaces.any((s) => s.id == id)) return;
     _activeSpaceId = id;
     _epoch++;
+    await metaDb.setSetting(_activeSpaceSetting, id);
     await _loadWeekStartFrom(id);
-    await _persistMeta();
     notifyListeners();
   }
 
@@ -152,22 +160,29 @@ class DataStore extends ChangeNotifier {
     required String name,
     int? color,
     int? icon,
+    int? createdAt,
   }) async {
     final id = _newId();
-    final meta = SpaceMeta(
-      id: id,
-      name: name.trim().isEmpty ? (seedUseChinese ? '新空间' : 'New space') : name.trim(),
-      file: isTest ? 'space-$id' : 'roost-space-$id',
-      color: color,
-      icon: icon,
-      sortOrder: spaces.length,
-    );
-    spaces = [...spaces, meta];
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await metaDb.into(metaDb.spaceRecords).insert(
+          SpaceRecordsCompanion.insert(
+            id: id,
+            name: name.trim().isEmpty
+                ? (seedUseChinese ? '新空间' : 'New space')
+                : name.trim(),
+            file: isTest ? 'space-$id' : 'roost-space-$id',
+            color: Value(color),
+            icon: Value(icon),
+            sortOrder: Value(spaces.length),
+            createdAt: Value(createdAt ?? now),
+          ),
+        );
+    await metaDb.setSetting(_activeSpaceSetting, id);
     _activeSpaceId = id;
     _epoch++;
+    await _refreshFromMeta();
     await handleFor(id).db.isHealthy();
     await _loadWeekStartFrom(id);
-    await _persistMeta();
     notifyListeners();
     return id;
   }
@@ -175,10 +190,9 @@ class DataStore extends ChangeNotifier {
   Future<void> renameSpace(String id, String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
-    spaces = [
-      for (final s in spaces) s.id == id ? s.copyWith(name: trimmed) : s,
-    ];
-    await _persistMeta();
+    await (metaDb.update(metaDb.spaceRecords)..where((s) => s.id.equals(id)))
+        .write(SpaceRecordsCompanion(name: Value(trimmed)));
+    await _refreshFromMeta();
     notifyListeners();
   }
 
@@ -187,11 +201,14 @@ class DataStore extends ChangeNotifier {
     int? color,
     int? icon,
   }) async {
-    spaces = [
-      for (final s in spaces)
-        s.id == id ? s.copyWith(color: color, icon: icon) : s,
-    ];
-    await _persistMeta();
+    await (metaDb.update(metaDb.spaceRecords)..where((s) => s.id.equals(id)))
+        .write(
+      SpaceRecordsCompanion(
+        color: Value(color),
+        icon: Value(icon),
+      ),
+    );
+    await _refreshFromMeta();
     notifyListeners();
   }
 
@@ -200,30 +217,35 @@ class DataStore extends ChangeNotifier {
     if (spaces.length <= 1) return;
     final meta = spaces.firstWhere((s) => s.id == id, orElse: () => spaces.first);
     if (meta.id != id) return;
-    spaces = spaces.where((s) => s.id != id).toList();
-    // 视图只引用被删空间时一并删除；多空间视图移除该 id
-    views = [
-      for (final v in views)
-        if (!v.spaceIds.contains(id))
-          v
-        else if (v.spaceIds.length > 1)
-          v.copyWith(spaceIds: v.spaceIds.where((x) => x != id).toList()),
-    ];
-    if (!views.any((v) => v.id == _activeViewId)) {
-      _activeViewId = views.first.id;
-    }
-    if (_activeSpaceId == id) {
-      _activeSpaceId = spaces.first.id;
-      _epoch++;
-      await _loadWeekStartFrom(_activeSpaceId!);
-    }
+    final wasActive = _activeSpaceId == id;
+    await metaDb.transaction(() async {
+      // 只引用该空间的视图一并删除；多空间视图移除该关系
+      final links = await (metaDb.select(metaDb.viewSpaceLinks)
+            ..where((l) => l.spaceId.equals(id)))
+          .get();
+      for (final viewId in {for (final l in links) l.viewId}) {
+        final all = await (metaDb.select(metaDb.viewSpaceLinks)
+              ..where((l) => l.viewId.equals(viewId)))
+            .get();
+        if (all.length <= 1) {
+          await (metaDb.delete(metaDb.viewRecords)
+                ..where((v) => v.id.equals(viewId)))
+              .go();
+        } else {
+          await (metaDb.delete(metaDb.viewSpaceLinks)
+                ..where((l) => l.viewId.equals(viewId) & l.spaceId.equals(id)))
+              .go();
+        }
+      }
+      await (metaDb.delete(metaDb.spaceRecords)..where((s) => s.id.equals(id)))
+          .go();
+    });
     final db = _dbs.remove(id);
     try {
       await db?.close();
     } catch (_) {}
     try {
       if (kIsWeb) {
-        // Web 无文件系统：清空该库业务表
         final target = _openSpace(meta.file);
         await target.resetAllData();
         await target.close();
@@ -232,7 +254,11 @@ class DataStore extends ChangeNotifier {
         await clearAttachmentCache();
       }
     } catch (_) {}
-    await _persistMeta();
+    if (wasActive) _epoch++;
+    await _refreshFromMeta();
+    if (wasActive && activeSpace != null) {
+      await _loadWeekStartFrom(activeSpace!.id);
+    }
     notifyListeners();
   }
 
@@ -241,7 +267,7 @@ class DataStore extends ChangeNotifier {
   Future<void> setActiveView(String id) async {
     if (id == _activeViewId || !views.any((v) => v.id == id)) return;
     _activeViewId = id;
-    await _persistMeta();
+    await metaDb.setSetting(_activeViewSetting, id);
     notifyListeners();
   }
 
@@ -249,34 +275,51 @@ class DataStore extends ChangeNotifier {
     required String name,
     required List<String> spaceIds,
     ViewFilter filter = const ViewFilter(),
+    int? createdAt,
   }) async {
+    final valid = spaceIds.where((id) => spaces.any((s) => s.id == id)).toSet();
     final view = RoostView(
       id: _newId(),
-      name: name.trim().isEmpty ? (seedUseChinese ? '新视图' : 'New view') : name.trim(),
-      spaceIds: spaceIds,
+      name: name.trim().isEmpty
+          ? (seedUseChinese ? '新视图' : 'New view')
+          : name.trim(),
+      spaceIds: valid.toList(),
       filter: filter,
       sortOrder: views.length,
+      createdAt: createdAt ?? DateTime.now().millisecondsSinceEpoch,
     );
-    views = [...views, view];
-    await _persistMeta();
+    await _insertView(view);
+    await _refreshFromMeta();
     notifyListeners();
-    return view;
+    return views.firstWhere((v) => v.id == view.id);
   }
 
   Future<void> updateView(RoostView view) async {
-    views = [for (final v in views) v.id == view.id ? view : v];
-    await _persistMeta();
+    await (metaDb.update(metaDb.viewRecords)..where((v) => v.id.equals(view.id)))
+        .write(
+      ViewRecordsCompanion(
+        name: Value(view.name),
+        starredOnly: Value(view.filter.starredOnly),
+        keyword: Value(view.filter.keyword),
+        fromDay: Value(view.filter.fromDay),
+        toDay: Value(view.filter.toDay),
+        weekdays: Value(_encodeWeekdays(view.filter.weekdays)),
+        sortOrder: Value(view.sortOrder),
+      ),
+    );
+    final valid =
+        view.spaceIds.where((id) => spaces.any((s) => s.id == id)).toList();
+    await _replaceViewLinks(view.id, valid);
+    await _refreshFromMeta();
     notifyListeners();
   }
 
   Future<void> deleteView(String id) async {
     final target = views.where((v) => v.id == id).firstOrNull;
     if (target == null || target.builtin) return;
-    views = views.where((v) => v.id != id).toList();
-    if (_activeViewId == id) {
-      _activeViewId = views.first.id;
-    }
-    await _persistMeta();
+    await (metaDb.delete(metaDb.viewRecords)..where((v) => v.id.equals(id)))
+        .go();
+    await _refreshFromMeta();
     notifyListeners();
   }
 
@@ -500,7 +543,10 @@ class DataStore extends ChangeNotifier {
       final oldId = (metaJson['id'] ?? '') as String;
       var meta = spaces.where((s) => s.name == name).firstOrNull;
       if (meta == null) {
-        final id = await createSpace(name: name);
+        final id = await createSpace(
+          name: name,
+          createdAt: (metaJson['createdAt'] as num?)?.toInt(),
+        );
         meta = spaces.firstWhere((s) => s.id == id);
       }
       if (oldId.isNotEmpty) idMap[oldId] = meta.id;
@@ -518,22 +564,17 @@ class DataStore extends ChangeNotifier {
         for (final id in v.spaceIds)
           if (idMap[id] != null) idMap[id]!,
       ];
-      views = [
-        ...views,
-        RoostView(
-          id: _newId(),
-          name: v.name,
-          spaceIds: mapped,
-          filter: v.filter,
-          sortOrder: views.length,
-        ),
-      ];
+      await createView(
+        name: v.name,
+        spaceIds: mapped,
+        filter: v.filter,
+        createdAt: v.createdAt == 0 ? null : v.createdAt,
+      );
     }
     if (previousActive != null &&
         spaces.any((s) => s.id == previousActive)) {
-      _activeSpaceId = previousActive;
+      await setActiveSpace(previousActive);
     }
-    await _persistMeta();
     notifyListeners();
     return imported;
   }
@@ -545,36 +586,218 @@ class DataStore extends ChangeNotifier {
       } catch (_) {}
     }
     _dbs.clear();
+    try {
+      await _meta?.close();
+    } catch (_) {}
+    _meta = null;
   }
 
   // ---------- 内部 ----------
 
-  List<SpaceMeta> _defaultSpaces() {
-    return [
-      SpaceMeta(
-        id: _newId(),
-        name: seedUseChinese ? '默认' : 'Default',
-        file: isTest ? 'space-default' : 'roost-space-default',
-        sortOrder: 0,
-      ),
-    ];
-  }
+  Future<void> _seedMeta() async {
+    final prefs = isTest ? null : await SharedPreferences.getInstance();
+    final legacySpaces = prefs == null
+        ? const <SpaceMeta>[]
+        : _decodeSpaces(prefs.getString(_legacySpacesKey));
+    final legacyViews = prefs == null
+        ? const <RoostView>[]
+        : _decodeViews(prefs.getString(_legacyViewsKey));
 
-  void _ensureDefaultViews() {
-    if (views.any((v) => v.id == 'all')) {
-      views = [...views]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-      return;
-    }
-    views = [
-      RoostView(
+    if (legacySpaces.isEmpty) {
+      final id = _newId();
+      await metaDb.into(metaDb.spaceRecords).insert(
+            SpaceRecordsCompanion.insert(
+              id: id,
+              name: seedUseChinese ? '默认' : 'Default',
+              file: isTest ? 'space-default' : 'roost-space-default',
+              sortOrder: const Value(0),
+            ),
+          );
+      await _insertView(RoostView(
         id: 'all',
         name: seedUseChinese ? '全部' : 'All',
         builtin: true,
-        sortOrder: 0,
-      ),
-      ...views,
+      ));
+      await metaDb.setSetting(_activeSpaceSetting, id);
+      await metaDb.setSetting(_activeViewSetting, 'all');
+      await _clearLegacyRegistry(prefs);
+      return;
+    }
+
+    for (var i = 0; i < legacySpaces.length; i++) {
+      final sp = legacySpaces[i];
+      await metaDb.into(metaDb.spaceRecords).insert(
+            SpaceRecordsCompanion.insert(
+              id: sp.id,
+              name: sp.name,
+              file: sp.file,
+              color: Value(sp.color),
+              icon: Value(sp.icon),
+              sortOrder: Value(sp.sortOrder),
+              createdAt: sp.createdAt == 0
+                  ? const Value.absent()
+                  : Value(sp.createdAt),
+            ),
+          );
+    }
+    for (final v in legacyViews) {
+      await _insertView(v);
+    }
+    final hasAll = await (metaDb.select(metaDb.viewRecords)
+          ..where((v) => v.id.equals('all')))
+        .getSingleOrNull();
+    if (hasAll == null) {
+      await _insertView(RoostView(
+        id: 'all',
+        name: seedUseChinese ? '全部' : 'All',
+        builtin: true,
+        sortOrder: legacyViews.length,
+      ));
+    }
+    final legacyActiveSpace = prefs?.getString(_legacyActiveSpaceKey);
+    final activeSpaceId = legacySpaces.any((s) => s.id == legacyActiveSpace)
+        ? legacyActiveSpace!
+        : legacySpaces.first.id;
+    await metaDb.setSetting(_activeSpaceSetting, activeSpaceId);
+    final legacyActiveView = prefs?.getString(_legacyActiveViewKey);
+    await metaDb.setSetting(
+      _activeViewSetting,
+      legacyViews.any((v) => v.id == legacyActiveView)
+          ? legacyActiveView!
+          : 'all',
+    );
+    await _clearLegacyRegistry(prefs);
+  }
+
+  /// 迁移完成后删除旧 SharedPreferences 注册表，避免出现第二份真相
+  Future<void> _clearLegacyRegistry(SharedPreferences? prefs) async {
+    if (prefs == null) return;
+    await prefs.remove(_legacySpacesKey);
+    await prefs.remove(_legacyViewsKey);
+    await prefs.remove(_legacyActiveSpaceKey);
+    await prefs.remove(_legacyActiveViewKey);
+  }
+
+  Future<void> _insertView(RoostView view) async {
+    await metaDb.into(metaDb.viewRecords).insert(
+          ViewRecordsCompanion.insert(
+            id: view.id,
+            name: view.name,
+            builtin: Value(view.builtin),
+            starredOnly: Value(view.filter.starredOnly),
+            keyword: Value(view.filter.keyword),
+            fromDay: Value(view.filter.fromDay),
+            toDay: Value(view.filter.toDay),
+            weekdays: Value(_encodeWeekdays(view.filter.weekdays)),
+            sortOrder: Value(view.sortOrder),
+            createdAt: view.createdAt == 0
+                ? const Value.absent()
+                : Value(view.createdAt),
+          ),
+        );
+    await _replaceViewLinks(view.id, view.spaceIds);
+  }
+
+  Future<void> _replaceViewLinks(String viewId, List<String> spaceIds) async {
+    await (metaDb.delete(metaDb.viewSpaceLinks)
+          ..where((l) => l.viewId.equals(viewId)))
+        .go();
+    for (final spaceId in spaceIds) {
+      await metaDb.into(metaDb.viewSpaceLinks).insert(
+            ViewSpaceLinksCompanion.insert(
+              viewId: viewId,
+              spaceId: spaceId,
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+    }
+  }
+
+  Future<void> _refreshFromMeta() async {
+    final spaceRows = await (metaDb.select(metaDb.spaceRecords)..orderBy([
+          (s) => OrderingTerm.asc(s.sortOrder),
+          (s) => OrderingTerm.asc(s.createdAt),
+        ]))
+        .get();
+    spaces = [
+      for (final s in spaceRows)
+        SpaceMeta(
+          id: s.id,
+          name: s.name,
+          file: s.file,
+          color: s.color,
+          icon: s.icon,
+          sortOrder: s.sortOrder,
+          createdAt: s.createdAt,
+        ),
     ];
-    views = [...views]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final viewRows = await (metaDb.select(metaDb.viewRecords)..orderBy([
+          (v) => OrderingTerm.asc(v.sortOrder),
+          (v) => OrderingTerm.asc(v.createdAt),
+        ]))
+        .get();
+    final links = await metaDb.select(metaDb.viewSpaceLinks).get();
+    final byView = <String, List<String>>{};
+    for (final l in links) {
+      byView.putIfAbsent(l.viewId, () => []).add(l.spaceId);
+    }
+    views = [
+      for (final v in viewRows)
+        RoostView(
+          id: v.id,
+          name: v.name,
+          spaceIds: byView[v.id] ?? const [],
+          filter: ViewFilter(
+            weekdays: _parseWeekdays(v.weekdays),
+            starredOnly: v.starredOnly,
+            keyword: v.keyword,
+            fromDay: v.fromDay,
+            toDay: v.toDay,
+          ),
+          sortOrder: v.sortOrder,
+          builtin: v.builtin,
+          createdAt: v.createdAt,
+        ),
+    ];
+    if (spaces.isEmpty) return;
+    if (views.isEmpty) {
+      await _insertView(RoostView(
+        id: 'all',
+        name: seedUseChinese ? '全部' : 'All',
+        builtin: true,
+      ));
+      await _refreshFromMeta();
+      return;
+    }
+
+    final settingSpace = await metaDb.getSetting(_activeSpaceSetting);
+    _activeSpaceId = spaces.any((s) => s.id == settingSpace)
+        ? settingSpace
+        : spaces.first.id;
+    if (settingSpace != _activeSpaceId) {
+      await metaDb.setSetting(_activeSpaceSetting, _activeSpaceId!);
+    }
+    final settingView = await metaDb.getSetting(_activeViewSetting);
+    _activeViewId = views.any((v) => v.id == settingView)
+        ? settingView
+        : views.first.id;
+    if (settingView != _activeViewId) {
+      await metaDb.setSetting(_activeViewSetting, _activeViewId!);
+    }
+  }
+
+  String _encodeWeekdays(Set<int> days) {
+    final sorted = days.where((d) => d >= 1 && d <= 7).toList()..sort();
+    return sorted.join(',');
+  }
+
+  Set<int> _parseWeekdays(String raw) {
+    final days = <int>{};
+    for (final part in raw.split(',')) {
+      final day = int.tryParse(part.trim());
+      if (day != null && day >= 1 && day <= 7) days.add(day);
+    }
+    return days;
   }
 
   /// 读取指定库的周起始日到内存设置
@@ -589,24 +812,6 @@ class DataStore extends ChangeNotifier {
             .setWeekStartIndex(AppSettings.instance.weekStart.index);
       }
     } catch (_) {}
-  }
-
-  Future<void> _persistSpaces() async {
-    if (isTest) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-        _spacesKey, jsonEncode([for (final s in spaces) s.toJson()]));
-  }
-
-  Future<void> _persistMeta() async {
-    if (isTest) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-        _spacesKey, jsonEncode([for (final s in spaces) s.toJson()]));
-    await prefs.setString(
-        _viewsKey, jsonEncode([for (final v in views) v.toJson()]));
-    await prefs.setString(_activeSpaceKey, activeSpace?.id ?? '');
-    await prefs.setString(_activeViewKey, activeView?.id ?? '');
   }
 
   static List<SpaceMeta> _decodeSpaces(String? raw) {

@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/database_provider.dart';
 import '../data/spaces.dart';
 import '../data/views.dart';
 import '../l10n/app_localizations.dart';
+
+String _createdAtText(BuildContext context, int ms) {
+  if (ms <= 0) return '';
+  final locale = Localizations.localeOf(context).toString();
+  final date = DateFormat.yMMMd(locale)
+      .add_Hm()
+      .format(DateTime.fromMillisecondsSinceEpoch(ms));
+  return AppLocalizations.of(context)!.createdAtLabel(date);
+}
 
 /// 空间与视图管理：
 /// - 空间 = 独立数据库（硬隔离）
@@ -183,7 +193,26 @@ class SpacesPage extends StatelessWidget {
                           ),
                         ),
                         title: Text(space.name),
-                        subtitle: Text(space.file),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              space.file,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                            Text(
+                              _createdAtText(context, space.createdAt),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                        ),
                         trailing: PopupMenuButton<String>(
                           onSelected: (value) {
                             if (value == 'rename') {
@@ -226,16 +255,32 @@ class SpacesPage extends StatelessWidget {
                               : Icons.filter_alt_outlined,
                         ),
                         title: Text(view.name),
-                        subtitle: Text(
-                          view.spansAllSpaces
-                              ? l.allSpaces
-                              : view.spaceIds
-                                  .map((id) => store.spaces
-                                      .where((s) => s.id == id)
-                                      .map((s) => s.name)
-                                      .firstOrNull)
-                                  .whereType<String>()
-                                  .join(' · '),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              view.spansAllSpaces
+                                  ? l.allSpaces
+                                  : view.spaceIds
+                                      .map((id) => store.spaces
+                                          .where((s) => s.id == id)
+                                          .map((s) => s.name)
+                                          .firstOrNull)
+                                      .whereType<String>()
+                                      .join(' · '),
+                            ),
+                            Text(
+                              _createdAtText(context, view.createdAt),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
                         ),
                         onTap: () => _editView(context, view),
                         trailing: view.builtin
