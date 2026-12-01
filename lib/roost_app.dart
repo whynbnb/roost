@@ -68,6 +68,7 @@ class _RoostAppState extends State<RoostApp> {
           if (report.ok) {
             await AppSettings.instance
                 .setLastSyncAt(DateTime.now().millisecondsSinceEpoch);
+            await ReminderService.instance.syncAll();
           }
         } catch (_) {}
       }

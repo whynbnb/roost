@@ -10,6 +10,7 @@ import '../data/sync/sync_service.dart';
 import '../data/database_provider.dart';
 import '../data/data_io.dart';
 import '../data/export_formats.dart';
+import '../data/reminders.dart';
 import '../data/tag_presets.dart';
 import '../settings/app_settings.dart';
 import '../settings/lock_session.dart';
@@ -1101,6 +1102,7 @@ class _SyncSectionState extends State<_SyncSection> {
       if (report.ok) {
         final now = DateTime.now().millisecondsSinceEpoch;
         await AppSettings.instance.setLastSyncAt(now);
+        await ReminderService.instance.syncAll();
         setState(() {
           _last = now;
           _device = device;
