@@ -29,9 +29,9 @@ flutter test
 
 - [总览](docs/OVERVIEW.zh.md) — 产品、数据模型与架构
 - [开发](docs/DEVELOPMENT.zh.md) — 构建、测试、代码生成、重置数据
-- [功能开关](docs/FEATURES.md)
-- [Markdown](docs/MARKDOWN.md)
-- [多设备同步](docs/SYNC.md)
+- [功能开关](docs/FEATURES.zh.md)
+- [Markdown](docs/MARKDOWN.zh.md)
+- [多设备同步](docs/SYNC.zh.md)
 
 ## 开源协议
 

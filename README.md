@@ -32,9 +32,9 @@ flutter test
 
 - [Overview](docs/OVERVIEW.md) — product, data model and architecture
 - [Development](docs/DEVELOPMENT.md) — build, test, code generation, reset
-- [Feature flags](docs/FEATURES.md) *(中文)*
-- [Markdown](docs/MARKDOWN.md) *(中文)*
-- [Multi-device sync](docs/SYNC.md) *(中文)*
+- [Feature flags](docs/FEATURES.md)
+- [Markdown](docs/MARKDOWN.md)
+- [Multi-device sync](docs/SYNC.md)
 
 ## License
 

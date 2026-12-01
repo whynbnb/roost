@@ -147,6 +147,6 @@ Users can also add arbitrary keys from **Settings → Features**.
 ## Documentation
 
 - [Overview](OVERVIEW.md)
-- [Feature flags](FEATURES.md) *(中文)*
-- [Markdown](MARKDOWN.md) *(中文)*
-- [Sync](SYNC.md) *(中文)*
+- [Feature flags](FEATURES.md)
+- [Markdown](MARKDOWN.md)
+- [Sync](SYNC.md)

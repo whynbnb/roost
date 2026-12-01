@@ -1,69 +1,90 @@
-# 多设备同步
+# Multi-device sync
 
-思栖的同步是**共享目录 + 快照变更集**，不依赖服务器。
+[简体中文](SYNC.zh.md) · **English**
 
-## 使用方式
+Roost sync uses a **shared folder plus snapshot changesets**. There is no
+server.
 
-1. 在多台设备都能读写的目录中选一个同步目录（iCloud Drive、Dropbox、Syncthing、局域网共享盘等）。
-2. 每台设备在「设置 → 数据 → 多设备同步」选择同一个目录。
-3. 点「立即同步」；之后每次启动会自动同步一次。
+## Usage
 
-macOS 沙盒下会保存 security-scoped bookmark，重启后仍能访问所选目录。
+1. Pick a folder that every device can read and write (iCloud Drive, Dropbox,
+   Syncthing, a LAN share, etc.).
+2. On each device, choose the same folder under **Settings → Data →
+   Multi-device sync**.
+3. Press **Sync now**. Afterwards the app syncs once at startup.
 
-## 目录结构
+In the macOS sandbox a security-scoped bookmark is stored, so the folder stays
+accessible after a restart.
 
-```
+## Directory layout
+
+```text
 <sync-root>/
-  meta/<deviceId>/<timestamp>-<rand>.json          # 库/视图/关系/墓碑
+  meta/<deviceId>/<timestamp>-<rand>.json          # spaces/views/links/tombstones
   spaces/<spaceId>/<deviceId>/<timestamp>-<rand>.json
-  blobs/<sha256>                                    # 附件二进制
-  .sync/<deviceId>-applied.json                     # 已应用快照清单
+  blobs/<sha256>                                    # attachment binaries
+  .sync/<deviceId>-applied.json                     # applied snapshot list
 ```
 
-- 每台设备只写自己的子目录，避免并发覆盖。
-- 每次同步写入**完整快照**，并保留最近 12 份；中转设备也能把其他设备的修改继续传播。
-- 读取后把相对路径记入 `applied`，避免重复应用。
+- Each device writes only its own subdirectory, avoiding concurrent overwrites.
+- Every sync writes a **full snapshot** and keeps the latest 12. A relay device
+  can therefore forward changes it merged from others.
+- Relative paths are recorded in `applied` after reading, so snapshots are not
+  applied twice.
 
-## 记录格式
+## Record format
 
-- 空间快照按表分组：`tagCategories / tags / templates / thoughts / attachments /
-  comments / reactions / eventTypes / eventStatuses / events`。
-- 每条记录含跨设备稳定的 `uid` 与 `updatedAt`。
-- 思绪的标签与标签组以 `tagUids` / `categoryUids` 内联，随思绪版本一起 LWW。
-- 附件只同步元数据，二进制按 sha256 内容寻址；接收端缺 blob 时跳过该附件，
-  下一次同步再补齐。
+- A space snapshot groups records by table: `tagCategories / tags / templates /
+  thoughts / attachments / comments / reactions / eventTypes / eventStatuses /
+  events`.
+- Every record has a device-stable `uid` and `updatedAt`.
+- A thought's tags and tag groups are inlined as `tagUids` / `categoryUids`
+  and merge with the thought version.
+- Attachments sync metadata only; binaries are content-addressed by SHA-256.
+  If a receiver lacks a blob, that attachment is skipped and retried on the next
+  sync.
 
-## 合并规则
+## Merge rules
 
-1. `updatedAt` 大者胜；相同则比较规范化 JSON 字典序，保证双方收敛。
-2. 删除通过墓碑传播：
-   - 空间库 `sync_tombstones(uid, entity, deletedAt)`
-   - 管理库 `meta_tombstones(kind, id, deletedAt)`
-3. 有墓碑的记录不会被旧快照复活；若记录更新时间晚于墓碑，视为删除后重建。
-4. 标签组/标签按自然键对齐：
-   - 内置心情组按 `builtin` 对齐；
-   - 标签按 `(category, name)` 对齐，避免唯一索引冲突和重复标签。
-5. 空间的本地文件名保留本机选择；新设备导入时使用 `roost-space-<id>`。
+1. Higher `updatedAt` wins. Equal timestamps compare normalized JSON
+   lexicographically so both sides converge.
+2. Deletions propagate through tombstones:
+   - space database: `sync_tombstones(uid, entity, deletedAt)`
+   - meta database: `meta_tombstones(kind, id, deletedAt)`
+3. A tombstoned record cannot be revived by an old snapshot. If a record's
+   `updatedAt` is newer than the tombstone, it is treated as recreated after
+   deletion.
+4. Tag groups and tags align by natural keys:
+   - built-in mood groups align by `builtin`;
+   - tags align by `(category, name)`, avoiding unique-index conflicts and
+     duplicates.
+5. A space keeps its local filename. New devices import it as
+   `roost-space-<id>`.
 
-## 自动化
+## Automation
 
-- 服务端没有轮询：打开应用或点「立即同步」时执行。
-- 删除、归档、恢复、改日期、标签变更都会推进 `updatedAt`；
-  标签关联变化会显式 touch 所属思绪。
-- 表更新由 SQLite trigger 自动推进 `updated_at`；删除由 trigger 写墓碑。
-  应用远端快照期间设置 `syncApplying=1` 抑制触发器。
+- There is no server polling: sync runs at startup or when **Sync now** is
+  pressed.
+- Delete, archive, restore, date changes and tag changes advance `updatedAt`;
+  tag-link changes explicitly touch the owning thought.
+- SQLite triggers advance `updated_at` on update and write tombstones on
+  delete. Applying a remote snapshot sets `syncApplying=1` to suppress both.
 
-## 已知边界
+## Known limits
 
-- 依赖设备时钟；时钟偏差过大时 LWW 可能选错版本。
-- 没有冲突人工合并界面：同一字段的并发修改按最后写入胜出。
-- 共享目录不是实时通道；两台设备需要各自同步一次才能看到对方。
-- `blobs/` 目前不做垃圾回收：删除附件不会立即删除同步目录中的二进制，
-  以避免其他设备尚未拉取时丢失内容。
-- 移动端（Android/iOS）没有可直接读写的共享目录，同步入口仅桌面端可用。
+- Devices rely on their clocks; a large clock skew can pick the wrong LWW
+  version.
+- There is no manual conflict UI: concurrent edits to the same field resolve by
+  last write.
+- A shared folder is not a real-time channel; both devices need to sync to see
+  each other's changes.
+- `blobs/` is not garbage-collected: deleting an attachment does not immediately
+  remove its binary from the sync folder, so other devices can still fetch it.
+- Mobile (Android/iOS) has no directly writable shared folder; the sync entry
+  point is desktop-only.
 
-## 功能开关
+## Feature flags
 
-每个空间的 `feature_flags` 也随快照同步：按 `key` 合并、以
-`updated_at` 做 LWW。删除自定义 key 目前不会传播到其他设备，
-重新添加同名 key 会继续沿用较新的值。
+Each space's `feature_flags` also syncs: rows merge by `key` using
+`updated_at` LWW. Removing a custom key does not currently propagate to other
+devices; re-adding the same key continues from the newer value.

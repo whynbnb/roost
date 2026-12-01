@@ -141,6 +141,6 @@ tool/generate_icons.sh
 ## 文档
 
 - [总览](OVERVIEW.zh.md)
-- [功能开关](FEATURES.md)
-- [Markdown](MARKDOWN.md)
-- [多设备同步](SYNC.md)
+- [功能开关](FEATURES.zh.md)
+- [Markdown](MARKDOWN.zh.md)
+- [多设备同步](SYNC.zh.md)

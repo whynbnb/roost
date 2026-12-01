@@ -95,7 +95,7 @@ macOS 数据位置：
 文案；新增开关不需要改表。目录之外的 key 可以在「设置 → 功能」直接添加，
 并原样保存。
 
-完整目录与接入点见 [FEATURES.md](FEATURES.md)。
+完整目录与接入点见 [FEATURES.zh.md](FEATURES.zh.md)。
 
 ## 多设备同步
 
@@ -118,7 +118,7 @@ macOS 数据位置：
 
 它不是实时通道，两台设备都需要各自同步；入口只在桌面端提供。
 
-详见 [SYNC.md](SYNC.md)。
+详见 [SYNC.zh.md](SYNC.zh.md)。
 
 ## Markdown
 
@@ -126,7 +126,7 @@ macOS 数据位置：
 任务列表、引用、实体、引用式链接与 GFM 自动链接。原始 HTML 不执行，
 远程图片不加载，这是有意的安全取舍。编辑器提供格式工具条与实时预览。
 
-支持语法、一致性数据与偏离说明见 [MARKDOWN.md](MARKDOWN.md)。
+支持语法、一致性数据与偏离说明见 [MARKDOWN.zh.md](MARKDOWN.zh.md)。
 
 ## 备份与导出
 
