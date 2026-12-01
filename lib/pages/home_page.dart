@@ -454,12 +454,19 @@ class _HomePageState extends State<HomePage> {
 
                         // 心情筛选（内置组）来自当前视图内的条目
                         final moods = <String, (Tag, int)>{};
+                        // 普通标签筛选（私密条目的标签不外露）
+                        final tagFilters = <String, (Tag, int)>{};
                         for (final r in all) {
                           for (final t in r.tags) {
-                            if (!t.isBuiltin) continue;
-                            final cur = moods[t.tag.name];
-                            moods[t.tag.name] =
-                                (t.tag, (cur?.$2 ?? 0) + 1);
+                            if (t.isBuiltin) {
+                              final cur = moods[t.tag.name];
+                              moods[t.tag.name] =
+                                  (t.tag, (cur?.$2 ?? 0) + 1);
+                            } else if (t.isNormal && !r.entry.locked) {
+                              final cur = tagFilters[t.tag.name];
+                              tagFilters[t.tag.name] =
+                                  (t.tag, (cur?.$2 ?? 0) + 1);
+                            }
                           }
                         }
 
@@ -488,6 +495,38 @@ class _HomePageState extends State<HomePage> {
                                                 size: 16,
                                                 fallback: Icons.mood,
                                               ),
+                                              onSelected: (sel) => setState(
+                                                  () => _filterTag =
+                                                      sel ? item.key : null),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (tagFilters.isNotEmpty)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      children: [
+                                        for (final item in (tagFilters.entries
+                                                .toList()
+                                              ..sort((a, b) => b.value.$2
+                                                  .compareTo(a.value.$2)))
+                                            .take(20))
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.only(right: 8),
+                                            child: FilterChip(
+                                              label: Text('#${item.key}'),
+                                              selected:
+                                                  _filterTag == item.key,
                                               onSelected: (sel) => setState(
                                                   () => _filterTag =
                                                       sel ? item.key : null),
