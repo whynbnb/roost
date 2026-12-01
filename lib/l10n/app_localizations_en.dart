@@ -1270,4 +1270,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoverDone => 'Restore complete';
+
+  @override
+  String get moveToSpace => 'Move to another space';
+
+  @override
+  String get moveToSpaceTitle => 'Move to';
+
+  @override
+  String moveDone(String name) {
+    return 'Moved to \"$name\"';
+  }
 }

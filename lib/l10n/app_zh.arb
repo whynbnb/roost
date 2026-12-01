@@ -399,5 +399,9 @@
   "recoverMetaBody": "扫描本机现有的子库文件并重建管理库，不会删除任何思绪。",
   "recoverMetaDone": "管理库已重建",
   "recoverFromBackup": "从备份文件恢复",
-  "recoverDone": "恢复完成"
+  "recoverDone": "恢复完成",
+  "moveToSpace": "移动到其他库",
+  "moveToSpaceTitle": "移动到",
+  "moveDone": "已移动到「{name}」",
+  "@moveDone": { "placeholders": { "name": { "type": "String" } } }
 }

@@ -2383,6 +2383,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restore complete'**
   String get recoverDone;
+
+  /// No description provided for @moveToSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another space'**
+  String get moveToSpace;
+
+  /// No description provided for @moveToSpaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to'**
+  String get moveToSpaceTitle;
+
+  /// No description provided for @moveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to \"{name}\"'**
+  String moveDone(String name);
 }
 
 class _AppLocalizationsDelegate

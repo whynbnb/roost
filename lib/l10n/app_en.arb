@@ -406,5 +406,9 @@
   "recoverMetaBody": "Scans existing space files and rebuilds the registry. No thoughts are deleted.",
   "recoverMetaDone": "Management database rebuilt",
   "recoverFromBackup": "Restore from a backup file",
-  "recoverDone": "Restore complete"
+  "recoverDone": "Restore complete",
+  "moveToSpace": "Move to another space",
+  "moveToSpaceTitle": "Move to",
+  "moveDone": "Moved to \"{name}\"",
+  "@moveDone": { "placeholders": { "name": { "type": "String" } } }
 }

@@ -497,6 +497,111 @@ class DataStore extends ChangeNotifier {
     });
   }
 
+  /// 把一条思绪完整搬到另一个库：内容/日期/标签/附件/评论/反应一并复制，
+  /// 成功后删除源库中的那条。跨文件无法原子提交，失败时回滚目标侧副本。
+  Future<int> moveThought(EntryRef ref, SpaceMeta target) async {
+    if (target.id == ref.space.id) return ref.entry.id;
+    final src = ref.db;
+    final dst = handleFor(target.id).db;
+    final entry = ref.entry;
+    final tags = await src.tagsFor(entry.id);
+    final atts = await src.watchAttachmentsFor(entry.id).first;
+    final comments = await src.watchCommentsFor(entry.id).first;
+    final reactions = await src.watchReactionsFor(entry.id).first;
+    final blobs = <int, List<int>>{};
+    for (final a in atts) {
+      final data = await src.attachmentData(a.id);
+      if (data != null) blobs[a.id] = data;
+    }
+    final dstCats = [...await dst.watchTagCategories().first];
+    var newId = -1;
+    try {
+      newId = await dst.insertThought(
+        content: entry.content,
+        day: entry.day,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(entry.createdAt),
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(entry.updatedAt),
+        locked: entry.locked,
+        starred: entry.starred,
+        archivedAt: entry.archivedAt,
+        deletedAt: entry.deletedAt,
+      );
+      final normalNames = [
+        for (final t in tags.where((t) => t.isNormal)) t.tag.name,
+      ];
+      if (normalNames.isNotEmpty) {
+        await dst.setThoughtNormalTags(newId, normalNames);
+      }
+      final groups = <TagCategory, List<String>>{};
+      for (final t in tags) {
+        final cat = t.category;
+        if (cat == null) continue;
+        groups.putIfAbsent(cat, () => []).add(t.tag.name);
+      }
+      for (final group in groups.entries) {
+        final sc = group.key;
+        TagCategory? match;
+        if (sc.builtin) {
+          for (final c in dstCats) {
+            if (c.builtin) {
+              match = c;
+              break;
+            }
+          }
+        }
+        match ??= dstCats.where((c) => c.name == sc.name).firstOrNull;
+        var cid = match?.id;
+        if (cid == null) {
+          cid = await dst.createTagCategory(
+            name: sc.name,
+            multi: sc.multi,
+            color: sc.color,
+            icon: sc.icon,
+            glyph: sc.glyph,
+          );
+        }
+        await dst.addThoughtCategory(newId, cid);
+        await dst.setThoughtCategoryTags(newId, cid, group.value);
+      }
+      for (final a in atts) {
+        final data = blobs[a.id];
+        if (data == null) continue;
+        await dst.insertAttachment(
+          thoughtId: newId,
+          kind: a.kind,
+          mime: a.mime,
+          bytes: data,
+          durationMs: a.durationMs,
+          createdAt: a.createdAt,
+        );
+      }
+      for (final c in comments) {
+        await dst.addComment(
+          thoughtId: newId,
+          content: c.content,
+          createdAt: DateTime.fromMillisecondsSinceEpoch(c.createdAt),
+        );
+      }
+      for (final r in reactions) {
+        await dst.addReaction(
+          thoughtId: newId,
+          kind: r.kind,
+          createdAt: DateTime.fromMillisecondsSinceEpoch(r.createdAt),
+        );
+      }
+      await src.deleteThought(entry.id);
+    } catch (_) {
+      if (newId > 0) {
+        try {
+          await dst.deleteThought(newId);
+        } catch (_) {}
+      }
+      rethrow;
+    }
+    notifyListeners();
+    return newId;
+  }
+
   /// 某空间内某标签的思绪（标签页使用）
   Stream<List<EntryRef>> watchEntriesWithTag(SpaceHandle h, int tagId) {
     return combineLatest2(

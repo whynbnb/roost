@@ -1228,4 +1228,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recoverDone => '恢复完成';
+
+  @override
+  String get moveToSpace => '移动到其他库';
+
+  @override
+  String get moveToSpaceTitle => '移动到';
+
+  @override
+  String moveDone(String name) {
+    return '已移动到「$name」';
+  }
 }

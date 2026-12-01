@@ -1115,6 +1115,15 @@ Future<void> showEntryEditor(
           tooltip: starred ? l.unstar : l.star,
           onPressed: () => setState(() => starred = !starred),
         ),
+        if (existing != null && DataStore.instance.spaces.length > 1)
+          IconButton(
+            icon: const Icon(Icons.drive_file_move_outline),
+            tooltip: l.moveToSpace,
+            onPressed: () async {
+              final moved = await moveEntry(context, existing);
+              if (moved && context.mounted) Navigator.pop(context, true);
+            },
+          ),
         if (existing != null)
           IconButton(
             icon: const Icon(Icons.delete_outline),
@@ -1173,6 +1182,9 @@ Future<void> showEntryEditor(
               } else if (value == 'delete' && existing != null) {
                 final deleted = await trashEntry(context, existing);
                 if (deleted && context.mounted) Navigator.pop(context, true);
+              } else if (value == 'move' && existing != null) {
+                final moved = await moveEntry(context, existing);
+                if (moved && context.mounted) Navigator.pop(context, true);
               }
             },
             itemBuilder: (context) => [
@@ -1190,6 +1202,18 @@ Future<void> showEntryEditor(
                   ],
                 ),
               ),
+              if (existing != null &&
+                  DataStore.instance.spaces.length > 1)
+                PopupMenuItem(
+                  value: 'move',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.drive_file_move_outline, size: 20),
+                      const SizedBox(width: 12),
+                      Text(l.moveToSpace),
+                    ],
+                  ),
+                ),
               if (existing != null)
                 PopupMenuItem(
                   value: 'delete',
@@ -1653,6 +1677,72 @@ Future<bool> trashEntry(BuildContext context, EntryRef ref) async {
     ),
   );
   return true;
+}
+
+/// 把思绪搬到另一个库（内容、标签、附件、评论、反应一并带走）
+Future<bool> moveEntry(BuildContext context, EntryRef ref) async {
+  final store = DataStore.instance;
+  final others =
+      store.spaces.where((s) => s.id != ref.space.id).toList(growable: false);
+  if (others.isEmpty) return false;
+  final l = AppLocalizations.of(context)!;
+  final target = await showModalBottomSheet<SpaceMeta>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l.moveToSpaceTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final space in others)
+                  ListTile(
+                    leading: Icon(
+                      Icons.folder_outlined,
+                      color: space.color == null
+                          ? Theme.of(context).colorScheme.primary
+                          : Color(space.color!),
+                    ),
+                    title: Text(space.name),
+                    onTap: () => Navigator.pop(context, space),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+  if (target == null || !context.mounted) return false;
+  try {
+    await store.moveThought(ref, target);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.moveDone(target.name))),
+      );
+    }
+    return true;
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.opFailed)),
+      );
+    }
+    return false;
+  }
 }
 
 /// 永久删除确认（回收站内）；返回是否确实删除。私密条目需先解锁

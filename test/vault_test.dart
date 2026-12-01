@@ -218,4 +218,39 @@ void main() {
 
     await store.closeAll();
   });
+
+  test('移动思绪到另一个库会带走标签与评论', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
+    await store.init();
+    final a = await store.createSpace(name: '源库');
+    final b = await store.createSpace(name: '目标库');
+    final dbA = store.handleFor(a).db;
+    final dbB = store.handleFor(b).db;
+    final id = await dbA.insertThought(
+      content: '搬家的思绪',
+      day: '2026-02-01',
+    );
+    await dbA.setThoughtNormalTags(id, ['旅行']);
+    await dbA.addComment(thoughtId: id, content: '一条评论');
+    final entry = (await dbA.watchAllEntries().first).single;
+    final tags = await dbA.tagsFor(id);
+
+    final target = store.spaces.firstWhere((s) => s.id == b);
+    final newId = await store.moveThought(
+      EntryRef(handle: store.handleFor(a), entry: entry, tags: tags),
+      target,
+    );
+
+    expect(await dbA.watchAllEntries().first, isEmpty);
+    final moved = (await dbB.watchAllEntries().first).single;
+    expect(moved.id, newId);
+    expect(moved.content, '搬家的思绪');
+    final movedTags = await dbB.tagsFor(newId);
+    expect(movedTags.map((t) => t.tag.name), contains('旅行'));
+    final comments = await dbB.watchCommentsFor(newId).first;
+    expect(comments.single.content, '一条评论');
+
+    await store.closeAll();
+  });
 }

@@ -1073,7 +1073,11 @@ class ThoughtsDb extends _$ThoughtsDb {
     required String content,
     required String day,
     DateTime? createdAt,
+    DateTime? updatedAt,
     bool locked = false,
+    bool starred = false,
+    int? archivedAt,
+    int? deletedAt,
   }) {
     final now = DateTime.now().millisecondsSinceEpoch;
     return into(thoughts).insert(
@@ -1081,8 +1085,11 @@ class ThoughtsDb extends _$ThoughtsDb {
         content: content,
         day: day,
         createdAt: createdAt?.millisecondsSinceEpoch ?? now,
-        updatedAt: now,
+        updatedAt: updatedAt?.millisecondsSinceEpoch ?? now,
         locked: Value(locked),
+        starred: Value(starred),
+        archivedAt: Value(archivedAt),
+        deletedAt: Value(deletedAt),
       ),
     );
   }
@@ -1316,6 +1323,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   Future<int> addComment({
     required int thoughtId,
     required String content,
+    DateTime? createdAt,
   }) {
     final c = content.trim();
     if (c.isEmpty) return Future.value(-1);
@@ -1323,7 +1331,8 @@ class ThoughtsDb extends _$ThoughtsDb {
       CommentsCompanion.insert(
         thoughtId: thoughtId,
         content: c,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
+        createdAt: createdAt?.millisecondsSinceEpoch ??
+            DateTime.now().millisecondsSinceEpoch,
       ),
     );
   }
@@ -1335,12 +1344,14 @@ class ThoughtsDb extends _$ThoughtsDb {
   Future<int> addReaction({
     required int thoughtId,
     required ReactionKind kind,
+    DateTime? createdAt,
   }) {
     return into(reactions).insert(
       ReactionsCompanion.insert(
         thoughtId: thoughtId,
         kind: kind,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
+        createdAt:
+            createdAt?.millisecondsSinceEpoch ?? DateTime.now().millisecondsSinceEpoch,
       ),
     );
   }
