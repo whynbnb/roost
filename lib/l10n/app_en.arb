@@ -425,5 +425,11 @@
   "draftFound": "An unsaved draft was found",
   "restoreDraft": "Restore draft",
   "discardDraft": "Discard draft",
-  "addFile": "Add file"
+  "addFile": "Add file",
+  "reminderLabel": "Reminder",
+  "remindNone": "No reminder",
+  "remindAtNine": "On the day at 9:00",
+  "remindDayBefore": "1 day before",
+  "remindThreeDays": "3 days before",
+  "remindWeekBefore": "1 week before"
 }

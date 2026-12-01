@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/backup.dart';
 import 'data/data_io.dart';
 import 'data/database_provider.dart';
+import 'data/reminders.dart';
 import 'l10n/app_localizations.dart';
 import 'pages/calendar_page.dart';
 import 'pages/home_page.dart';
@@ -47,6 +48,8 @@ class _RoostAppState extends State<RoostApp> {
     if (!DataStore.instance.corrupted) {
       // 每日自动备份：失败不阻塞启动
       await BackupService.instance.maybeAutoBackup();
+      // 重新排布日历提醒（失败不阻塞启动）
+      await ReminderService.instance.syncAll();
     }
   }
 

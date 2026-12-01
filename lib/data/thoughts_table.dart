@@ -270,6 +270,8 @@ class CalendarEvents extends Table {
   IntColumn get statusId => integer()
       .nullable()
       .references(EventStatuses, #id, onDelete: KeyAction.setNull)();
+  // 提醒：在开始日当天 09:00 之前多少分钟提醒；null = 不提醒
+  IntColumn get remindMinutes => integer().nullable()();
 }
 
 /// 日历自己的键值设置（周起始日、默认视图等）。

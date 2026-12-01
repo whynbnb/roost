@@ -4681,6 +4681,17 @@ class $CalendarEventsTable extends CalendarEvents
       'REFERENCES event_statuses (id) ON DELETE SET NULL',
     ),
   );
+  static const VerificationMeta _remindMinutesMeta = const VerificationMeta(
+    'remindMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> remindMinutes = GeneratedColumn<int>(
+    'remind_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4691,6 +4702,7 @@ class $CalendarEventsTable extends CalendarEvents
     annual,
     count,
     statusId,
+    remindMinutes,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4753,6 +4765,15 @@ class $CalendarEventsTable extends CalendarEvents
         statusId.isAcceptableOrUnknown(data['status_id']!, _statusIdMeta),
       );
     }
+    if (data.containsKey('remind_minutes')) {
+      context.handle(
+        _remindMinutesMeta,
+        remindMinutes.isAcceptableOrUnknown(
+          data['remind_minutes']!,
+          _remindMinutesMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4794,6 +4815,10 @@ class $CalendarEventsTable extends CalendarEvents
         DriftSqlType.int,
         data['${effectivePrefix}status_id'],
       ),
+      remindMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remind_minutes'],
+      ),
     );
   }
 
@@ -4812,6 +4837,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
   final bool annual;
   final int count;
   final int? statusId;
+  final int? remindMinutes;
   const CalendarEvent({
     required this.id,
     required this.typeId,
@@ -4821,6 +4847,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     required this.annual,
     required this.count,
     this.statusId,
+    this.remindMinutes,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4838,6 +4865,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     map['count'] = Variable<int>(count);
     if (!nullToAbsent || statusId != null) {
       map['status_id'] = Variable<int>(statusId);
+    }
+    if (!nullToAbsent || remindMinutes != null) {
+      map['remind_minutes'] = Variable<int>(remindMinutes);
     }
     return map;
   }
@@ -4858,6 +4888,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       statusId: statusId == null && nullToAbsent
           ? const Value.absent()
           : Value(statusId),
+      remindMinutes: remindMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remindMinutes),
     );
   }
 
@@ -4875,6 +4908,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       annual: serializer.fromJson<bool>(json['annual']),
       count: serializer.fromJson<int>(json['count']),
       statusId: serializer.fromJson<int?>(json['statusId']),
+      remindMinutes: serializer.fromJson<int?>(json['remindMinutes']),
     );
   }
   @override
@@ -4889,6 +4923,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       'annual': serializer.toJson<bool>(annual),
       'count': serializer.toJson<int>(count),
       'statusId': serializer.toJson<int?>(statusId),
+      'remindMinutes': serializer.toJson<int?>(remindMinutes),
     };
   }
 
@@ -4901,6 +4936,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     bool? annual,
     int? count,
     Value<int?> statusId = const Value.absent(),
+    Value<int?> remindMinutes = const Value.absent(),
   }) => CalendarEvent(
     id: id ?? this.id,
     typeId: typeId ?? this.typeId,
@@ -4910,6 +4946,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     annual: annual ?? this.annual,
     count: count ?? this.count,
     statusId: statusId.present ? statusId.value : this.statusId,
+    remindMinutes: remindMinutes.present
+        ? remindMinutes.value
+        : this.remindMinutes,
   );
   CalendarEvent copyWithCompanion(CalendarEventsCompanion data) {
     return CalendarEvent(
@@ -4921,6 +4960,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       annual: data.annual.present ? data.annual.value : this.annual,
       count: data.count.present ? data.count.value : this.count,
       statusId: data.statusId.present ? data.statusId.value : this.statusId,
+      remindMinutes: data.remindMinutes.present
+          ? data.remindMinutes.value
+          : this.remindMinutes,
     );
   }
 
@@ -4934,7 +4976,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           ..write('endDate: $endDate, ')
           ..write('annual: $annual, ')
           ..write('count: $count, ')
-          ..write('statusId: $statusId')
+          ..write('statusId: $statusId, ')
+          ..write('remindMinutes: $remindMinutes')
           ..write(')'))
         .toString();
   }
@@ -4949,6 +4992,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     annual,
     count,
     statusId,
+    remindMinutes,
   );
   @override
   bool operator ==(Object other) =>
@@ -4961,7 +5005,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           other.endDate == this.endDate &&
           other.annual == this.annual &&
           other.count == this.count &&
-          other.statusId == this.statusId);
+          other.statusId == this.statusId &&
+          other.remindMinutes == this.remindMinutes);
 }
 
 class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
@@ -4973,6 +5018,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
   final Value<bool> annual;
   final Value<int> count;
   final Value<int?> statusId;
+  final Value<int?> remindMinutes;
   const CalendarEventsCompanion({
     this.id = const Value.absent(),
     this.typeId = const Value.absent(),
@@ -4982,6 +5028,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.annual = const Value.absent(),
     this.count = const Value.absent(),
     this.statusId = const Value.absent(),
+    this.remindMinutes = const Value.absent(),
   });
   CalendarEventsCompanion.insert({
     this.id = const Value.absent(),
@@ -4992,6 +5039,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.annual = const Value.absent(),
     this.count = const Value.absent(),
     this.statusId = const Value.absent(),
+    this.remindMinutes = const Value.absent(),
   }) : typeId = Value(typeId),
        startDate = Value(startDate);
   static Insertable<CalendarEvent> custom({
@@ -5003,6 +5051,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Expression<bool>? annual,
     Expression<int>? count,
     Expression<int>? statusId,
+    Expression<int>? remindMinutes,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5013,6 +5062,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       if (annual != null) 'annual': annual,
       if (count != null) 'count': count,
       if (statusId != null) 'status_id': statusId,
+      if (remindMinutes != null) 'remind_minutes': remindMinutes,
     });
   }
 
@@ -5025,6 +5075,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Value<bool>? annual,
     Value<int>? count,
     Value<int?>? statusId,
+    Value<int?>? remindMinutes,
   }) {
     return CalendarEventsCompanion(
       id: id ?? this.id,
@@ -5035,6 +5086,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       annual: annual ?? this.annual,
       count: count ?? this.count,
       statusId: statusId ?? this.statusId,
+      remindMinutes: remindMinutes ?? this.remindMinutes,
     );
   }
 
@@ -5065,6 +5117,9 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     if (statusId.present) {
       map['status_id'] = Variable<int>(statusId.value);
     }
+    if (remindMinutes.present) {
+      map['remind_minutes'] = Variable<int>(remindMinutes.value);
+    }
     return map;
   }
 
@@ -5078,7 +5133,8 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
           ..write('endDate: $endDate, ')
           ..write('annual: $annual, ')
           ..write('count: $count, ')
-          ..write('statusId: $statusId')
+          ..write('statusId: $statusId, ')
+          ..write('remindMinutes: $remindMinutes')
           ..write(')'))
         .toString();
   }
@@ -10582,6 +10638,7 @@ typedef $$CalendarEventsTableCreateCompanionBuilder =
       Value<bool> annual,
       Value<int> count,
       Value<int?> statusId,
+      Value<int?> remindMinutes,
     });
 typedef $$CalendarEventsTableUpdateCompanionBuilder =
     CalendarEventsCompanion Function({
@@ -10593,6 +10650,7 @@ typedef $$CalendarEventsTableUpdateCompanionBuilder =
       Value<bool> annual,
       Value<int> count,
       Value<int?> statusId,
+      Value<int?> remindMinutes,
     });
 
 final class $$CalendarEventsTableReferences
@@ -10674,6 +10732,11 @@ class $$CalendarEventsTableFilterComposer
 
   ColumnFilters<int> get count => $composableBuilder(
     column: $table.count,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remindMinutes => $composableBuilder(
+    column: $table.remindMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10763,6 +10826,11 @@ class $$CalendarEventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get remindMinutes => $composableBuilder(
+    column: $table.remindMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$EventTypesTableOrderingComposer get typeId {
     final $$EventTypesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -10836,6 +10904,11 @@ class $$CalendarEventsTableAnnotationComposer
 
   GeneratedColumn<int> get count =>
       $composableBuilder(column: $table.count, builder: (column) => column);
+
+  GeneratedColumn<int> get remindMinutes => $composableBuilder(
+    column: $table.remindMinutes,
+    builder: (column) => column,
+  );
 
   $$EventTypesTableAnnotationComposer get typeId {
     final $$EventTypesTableAnnotationComposer composer = $composerBuilder(
@@ -10920,6 +10993,7 @@ class $$CalendarEventsTableTableManager
                 Value<bool> annual = const Value.absent(),
                 Value<int> count = const Value.absent(),
                 Value<int?> statusId = const Value.absent(),
+                Value<int?> remindMinutes = const Value.absent(),
               }) => CalendarEventsCompanion(
                 id: id,
                 typeId: typeId,
@@ -10929,6 +11003,7 @@ class $$CalendarEventsTableTableManager
                 annual: annual,
                 count: count,
                 statusId: statusId,
+                remindMinutes: remindMinutes,
               ),
           createCompanionCallback:
               ({
@@ -10940,6 +11015,7 @@ class $$CalendarEventsTableTableManager
                 Value<bool> annual = const Value.absent(),
                 Value<int> count = const Value.absent(),
                 Value<int?> statusId = const Value.absent(),
+                Value<int?> remindMinutes = const Value.absent(),
               }) => CalendarEventsCompanion.insert(
                 id: id,
                 typeId: typeId,
@@ -10949,6 +11025,7 @@ class $$CalendarEventsTableTableManager
                 annual: annual,
                 count: count,
                 statusId: statusId,
+                remindMinutes: remindMinutes,
               ),
           withReferenceMapper: (p0) => p0
               .map(

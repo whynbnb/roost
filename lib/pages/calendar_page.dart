@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/database_provider.dart';
+import '../data/reminders.dart';
 import '../data/thoughts_db.dart';
 import '../data/dates.dart';
 import '../data/views.dart';
@@ -462,7 +463,10 @@ class _CalendarPageState extends State<CalendarPage> {
           IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: l.deleteEvent,
-            onPressed: () => appDb.deleteEvent(e.id),
+            onPressed: () async {
+              await appDb.deleteEvent(e.id);
+              await ReminderService.instance.syncAll();
+            },
           ),
         ]),
       ),

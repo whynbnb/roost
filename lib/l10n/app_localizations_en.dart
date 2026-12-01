@@ -1324,4 +1324,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addFile => 'Add file';
+
+  @override
+  String get reminderLabel => 'Reminder';
+
+  @override
+  String get remindNone => 'No reminder';
+
+  @override
+  String get remindAtNine => 'On the day at 9:00';
+
+  @override
+  String get remindDayBefore => '1 day before';
+
+  @override
+  String get remindThreeDays => '3 days before';
+
+  @override
+  String get remindWeekBefore => '1 week before';
 }

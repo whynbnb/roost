@@ -2479,6 +2479,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add file'**
   String get addFile;
+
+  /// No description provided for @reminderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get reminderLabel;
+
+  /// No description provided for @remindNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminder'**
+  String get remindNone;
+
+  /// No description provided for @remindAtNine.
+  ///
+  /// In en, this message translates to:
+  /// **'On the day at 9:00'**
+  String get remindAtNine;
+
+  /// No description provided for @remindDayBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'1 day before'**
+  String get remindDayBefore;
+
+  /// No description provided for @remindThreeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'3 days before'**
+  String get remindThreeDays;
+
+  /// No description provided for @remindWeekBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'1 week before'**
+  String get remindWeekBefore;
 }
 
 class _AppLocalizationsDelegate

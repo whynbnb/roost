@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/database_provider.dart';
+import '../data/reminders.dart';
 import '../data/thoughts_db.dart';
 import '../data/dates.dart';
 import '../data/tag_presets.dart';
@@ -478,6 +479,8 @@ class CalendarManagePage extends StatelessWidget {
         ? null
         : DateTime.parse(existing!.endDate!);
     var annual = existing?.annual ?? (type.kind == EventTypeKind.birthday);
+    // -1 = 不提醒
+    var remind = existing?.remindMinutes ?? -1;
     final statuses = await appDb.statusesFor(type.id);
     if (!context.mounted) return;
     // 默认选中第一个状态（如节假日默认放假）；编辑时保留原状态
@@ -575,6 +578,24 @@ class CalendarManagePage extends StatelessWidget {
                   value: annual,
                   onChanged: (v) => setState(() => annual = v),
                 ),
+                DropdownButtonFormField<int>(
+                  initialValue: remind,
+                  decoration: InputDecoration(
+                    labelText: l.reminderLabel,
+                    prefixIcon: const Icon(Icons.notifications_none, size: 20),
+                  ),
+                  items: [
+                    DropdownMenuItem(value: -1, child: Text(l.remindNone)),
+                    DropdownMenuItem(value: 0, child: Text(l.remindAtNine)),
+                    DropdownMenuItem(
+                        value: 1440, child: Text(l.remindDayBefore)),
+                    DropdownMenuItem(
+                        value: 4320, child: Text(l.remindThreeDays)),
+                    DropdownMenuItem(
+                        value: 10080, child: Text(l.remindWeekBefore)),
+                  ],
+                  onChanged: (v) => setState(() => remind = v ?? -1),
+                ),
               ],
             ),
           ),
@@ -604,6 +625,7 @@ class CalendarManagePage extends StatelessWidget {
         endDate: endDateStr,
         annual: annual,
         statusId: selStatus,
+        remindMinutes: remind < 0 ? null : remind,
       );
     } else {
       await appDb.updateEvent(
@@ -613,8 +635,13 @@ class CalendarManagePage extends StatelessWidget {
         endDate: endDateStr,
         annual: annual,
         statusId: selStatus,
+        remindMinutes: remind < 0 ? null : remind,
       );
     }
+    if (remind >= 0) {
+      await ReminderService.instance.ensurePermission();
+    }
+    await ReminderService.instance.syncAll();
   }
 
   String _eventRange(CalendarEvent e, String locale) {
@@ -806,8 +833,10 @@ class CalendarManagePage extends StatelessWidget {
                                 icon: const Icon(
                                     Icons.delete_outline,
                                     size: 20),
-                                onPressed: () =>
-                                    appDb.deleteEvent(e.id),
+                                onPressed: () async {
+                                  await appDb.deleteEvent(e.id);
+                                  await ReminderService.instance.syncAll();
+                                },
                               ),
                             ],
                           ),

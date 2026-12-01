@@ -331,4 +331,26 @@ void main() {
 
     await store.closeAll();
   });
+
+  test('日历事件提醒偏移可保存与读取', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
+    await store.init();
+    final db = store.activeDb;
+    final typeId = await db.createEventType(
+      name: '纪念日',
+      color: 0xFF5C7C6D,
+    );
+    final eventId = await db.insertEvent(
+      typeId: typeId,
+      startDate: '2026-06-01',
+      title: '提醒我',
+      remindMinutes: 1440,
+    );
+    final events = await db.watchEvents().first;
+    final event = events.firstWhere((e) => e.id == eventId);
+    expect(event.remindMinutes, 1440);
+
+    await store.closeAll();
+  });
 }

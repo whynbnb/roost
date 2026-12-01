@@ -1282,4 +1282,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get addFile => '添加文件';
+
+  @override
+  String get reminderLabel => '提醒';
+
+  @override
+  String get remindNone => '不提醒';
+
+  @override
+  String get remindAtNine => '当天 09:00';
+
+  @override
+  String get remindDayBefore => '提前 1 天';
+
+  @override
+  String get remindThreeDays => '提前 3 天';
+
+  @override
+  String get remindWeekBefore => '提前 1 周';
 }

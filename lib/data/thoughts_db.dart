@@ -38,7 +38,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   ThoughtsDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   /// 回收站保留天数：超期由 [purgeExpiredTrash] 永久清除
   static const int trashRetentionDays = 7;
@@ -478,6 +478,7 @@ class ThoughtsDb extends _$ThoughtsDb {
               'startDate': e.startDate,
               'endDate': e.endDate,
               'annual': e.annual,
+              'remindMinutes': e.remindMinutes,
               'count': e.count,
               'status': e.statusId,
             },
@@ -740,6 +741,7 @@ class ThoughtsDb extends _$ThoughtsDb {
             startDate: start,
             endDate: Value(m['endDate'] as String?),
             annual: Value((m['annual'] as bool?) ?? false),
+            remindMinutes: Value((m['remindMinutes'] as num?)?.toInt()),
             count: Value((m['count'] as num?)?.toInt() ?? 1),
             statusId:
                 Value(rawStatus == null ? null : statusIdMap[rawStatus]),
@@ -953,6 +955,7 @@ class ThoughtsDb extends _$ThoughtsDb {
     String? title,
     bool annual = false,
     int? statusId,
+    int? remindMinutes,
   }) {
     return into(calendarEvents).insert(
       CalendarEventsCompanion.insert(
@@ -963,6 +966,7 @@ class ThoughtsDb extends _$ThoughtsDb {
         annual: Value(annual),
         count: const Value(1),
         statusId: Value(statusId),
+        remindMinutes: Value(remindMinutes),
       ),
     );
   }
@@ -974,6 +978,7 @@ class ThoughtsDb extends _$ThoughtsDb {
     String? title,
     required bool annual,
     int? statusId,
+    int? remindMinutes,
   }) {
     return (update(calendarEvents)..where((e) => e.id.equals(id))).write(
       CalendarEventsCompanion(
@@ -982,6 +987,7 @@ class ThoughtsDb extends _$ThoughtsDb {
         endDate: Value(endDate),
         annual: Value(annual),
         statusId: Value(statusId),
+        remindMinutes: Value(remindMinutes),
       ),
     );
   }
