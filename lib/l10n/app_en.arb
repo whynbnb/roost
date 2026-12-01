@@ -424,5 +424,6 @@
   "@batchDone": { "placeholders": { "count": { "type": "int" } } },
   "draftFound": "An unsaved draft was found",
   "restoreDraft": "Restore draft",
-  "discardDraft": "Discard draft"
+  "discardDraft": "Discard draft",
+  "addFile": "Add file"
 }

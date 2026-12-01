@@ -573,6 +573,7 @@ class DataStore extends ChangeNotifier {
           bytes: data,
           durationMs: a.durationMs,
           createdAt: a.createdAt,
+          name: a.name,
         );
       }
       for (final c in comments) {

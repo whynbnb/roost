@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:record/record.dart';
 
 import '../data/attachment_io.dart';
+import '../data/data_io.dart';
 import '../data/spaces.dart';
 import '../data/thoughts_db.dart';
 import '../l10n/app_localizations.dart';
@@ -149,6 +150,8 @@ class AttachmentStrip extends StatelessWidget {
             atts.where((a) => a.kind == AttachmentKind.image).toList();
         final audios =
             atts.where((a) => a.kind == AttachmentKind.audio).toList();
+        final files =
+            atts.where((a) => a.kind == AttachmentKind.file).toList();
         return Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Wrap(
@@ -167,6 +170,7 @@ class AttachmentStrip extends StatelessWidget {
                   ),
                 ),
               for (final a in audios) AudioChip(attachment: a),
+              for (final a in files) AttachmentFileChip(attachment: a),
             ],
           ),
         );
@@ -417,6 +421,76 @@ class AudioChip extends StatelessWidget {
         );
       },
       ),
+    );
+  }
+}
+
+String _formatBytes(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
+/// 任意文件附件：点击另存到本地，可移除
+class AttachmentFileChip extends StatelessWidget {
+  const AttachmentFileChip({super.key, required this.attachment, this.onDeleted});
+
+  final Attachment attachment;
+  final VoidCallback? onDeleted;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final name = attachment.name ?? attachment.mime;
+    return Tooltip(
+      message: _createdAtText(context, attachment.createdAt),
+      child: InputChip(
+        avatar: Icon(Icons.insert_drive_file_outlined, color: scheme.primary),
+        label: Text(
+          '$name · ${_formatBytes(attachment.sizeBytes)}',
+          overflow: TextOverflow.ellipsis,
+        ),
+        onPressed: () async {
+          final db = SpaceScope.of(context).db;
+          final l = AppLocalizations.of(context)!;
+          final bytes = await db.attachmentData(attachment.id);
+          if (bytes == null) return;
+          final ok = await saveBytesToFile(bytes, name);
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(ok ? l.exportDone : l.opFailed),
+            ),
+          );
+        },
+        onDeleted: onDeleted,
+      ),
+    );
+  }
+}
+
+/// 编辑器中尚未入库的文件 chip
+class PendingFileChip extends StatelessWidget {
+  const PendingFileChip({
+    super.key,
+    required this.name,
+    required this.bytes,
+    required this.onRemove,
+  });
+
+  final String name;
+  final Uint8List bytes;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return InputChip(
+      avatar: const Icon(Icons.insert_drive_file_outlined),
+      label: Text(
+        '$name · ${_formatBytes(bytes.length)}',
+        overflow: TextOverflow.ellipsis,
+      ),
+      onDeleted: onRemove,
     );
   }
 }

@@ -2430,6 +2430,15 @@ class $AttachmentsTable extends Attachments
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _durationMsMeta = const VerificationMeta(
     'durationMs',
   );
@@ -2470,6 +2479,7 @@ class $AttachmentsTable extends Attachments
     thoughtId,
     kind,
     mime,
+    name,
     durationMs,
     sizeBytes,
     createdAt,
@@ -2504,6 +2514,12 @@ class $AttachmentsTable extends Attachments
       );
     } else if (isInserting) {
       context.missing(_mimeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
     }
     if (data.containsKey('duration_ms')) {
       context.handle(
@@ -2552,6 +2568,10 @@ class $AttachmentsTable extends Attachments
         DriftSqlType.string,
         data['${effectivePrefix}mime'],
       )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
       durationMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}duration_ms'],
@@ -2581,6 +2601,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
   final int thoughtId;
   final AttachmentKind kind;
   final String mime;
+  final String? name;
   final int? durationMs;
   final int sizeBytes;
   final int createdAt;
@@ -2589,6 +2610,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     required this.thoughtId,
     required this.kind,
     required this.mime,
+    this.name,
     this.durationMs,
     required this.sizeBytes,
     required this.createdAt,
@@ -2602,6 +2624,9 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       map['kind'] = Variable<int>($AttachmentsTable.$converterkind.toSql(kind));
     }
     map['mime'] = Variable<String>(mime);
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
     if (!nullToAbsent || durationMs != null) {
       map['duration_ms'] = Variable<int>(durationMs);
     }
@@ -2616,6 +2641,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       thoughtId: Value(thoughtId),
       kind: Value(kind),
       mime: Value(mime),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
       durationMs: durationMs == null && nullToAbsent
           ? const Value.absent()
           : Value(durationMs),
@@ -2636,6 +2662,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
         serializer.fromJson<int>(json['kind']),
       ),
       mime: serializer.fromJson<String>(json['mime']),
+      name: serializer.fromJson<String?>(json['name']),
       durationMs: serializer.fromJson<int?>(json['durationMs']),
       sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
@@ -2651,6 +2678,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
         $AttachmentsTable.$converterkind.toJson(kind),
       ),
       'mime': serializer.toJson<String>(mime),
+      'name': serializer.toJson<String?>(name),
       'durationMs': serializer.toJson<int?>(durationMs),
       'sizeBytes': serializer.toJson<int>(sizeBytes),
       'createdAt': serializer.toJson<int>(createdAt),
@@ -2662,6 +2690,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     int? thoughtId,
     AttachmentKind? kind,
     String? mime,
+    Value<String?> name = const Value.absent(),
     Value<int?> durationMs = const Value.absent(),
     int? sizeBytes,
     int? createdAt,
@@ -2670,6 +2699,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     thoughtId: thoughtId ?? this.thoughtId,
     kind: kind ?? this.kind,
     mime: mime ?? this.mime,
+    name: name.present ? name.value : this.name,
     durationMs: durationMs.present ? durationMs.value : this.durationMs,
     sizeBytes: sizeBytes ?? this.sizeBytes,
     createdAt: createdAt ?? this.createdAt,
@@ -2680,6 +2710,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       thoughtId: data.thoughtId.present ? data.thoughtId.value : this.thoughtId,
       kind: data.kind.present ? data.kind.value : this.kind,
       mime: data.mime.present ? data.mime.value : this.mime,
+      name: data.name.present ? data.name.value : this.name,
       durationMs: data.durationMs.present
           ? data.durationMs.value
           : this.durationMs,
@@ -2695,6 +2726,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           ..write('thoughtId: $thoughtId, ')
           ..write('kind: $kind, ')
           ..write('mime: $mime, ')
+          ..write('name: $name, ')
           ..write('durationMs: $durationMs, ')
           ..write('sizeBytes: $sizeBytes, ')
           ..write('createdAt: $createdAt')
@@ -2703,8 +2735,16 @@ class Attachment extends DataClass implements Insertable<Attachment> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, thoughtId, kind, mime, durationMs, sizeBytes, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    thoughtId,
+    kind,
+    mime,
+    name,
+    durationMs,
+    sizeBytes,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2713,6 +2753,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           other.thoughtId == this.thoughtId &&
           other.kind == this.kind &&
           other.mime == this.mime &&
+          other.name == this.name &&
           other.durationMs == this.durationMs &&
           other.sizeBytes == this.sizeBytes &&
           other.createdAt == this.createdAt);
@@ -2723,6 +2764,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
   final Value<int> thoughtId;
   final Value<AttachmentKind> kind;
   final Value<String> mime;
+  final Value<String?> name;
   final Value<int?> durationMs;
   final Value<int> sizeBytes;
   final Value<int> createdAt;
@@ -2731,6 +2773,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     this.thoughtId = const Value.absent(),
     this.kind = const Value.absent(),
     this.mime = const Value.absent(),
+    this.name = const Value.absent(),
     this.durationMs = const Value.absent(),
     this.sizeBytes = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2740,6 +2783,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     required int thoughtId,
     required AttachmentKind kind,
     required String mime,
+    this.name = const Value.absent(),
     this.durationMs = const Value.absent(),
     required int sizeBytes,
     this.createdAt = const Value.absent(),
@@ -2752,6 +2796,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     Expression<int>? thoughtId,
     Expression<int>? kind,
     Expression<String>? mime,
+    Expression<String>? name,
     Expression<int>? durationMs,
     Expression<int>? sizeBytes,
     Expression<int>? createdAt,
@@ -2761,6 +2806,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
       if (thoughtId != null) 'thought_id': thoughtId,
       if (kind != null) 'kind': kind,
       if (mime != null) 'mime': mime,
+      if (name != null) 'name': name,
       if (durationMs != null) 'duration_ms': durationMs,
       if (sizeBytes != null) 'size_bytes': sizeBytes,
       if (createdAt != null) 'created_at': createdAt,
@@ -2772,6 +2818,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     Value<int>? thoughtId,
     Value<AttachmentKind>? kind,
     Value<String>? mime,
+    Value<String?>? name,
     Value<int?>? durationMs,
     Value<int>? sizeBytes,
     Value<int>? createdAt,
@@ -2781,6 +2828,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
       thoughtId: thoughtId ?? this.thoughtId,
       kind: kind ?? this.kind,
       mime: mime ?? this.mime,
+      name: name ?? this.name,
       durationMs: durationMs ?? this.durationMs,
       sizeBytes: sizeBytes ?? this.sizeBytes,
       createdAt: createdAt ?? this.createdAt,
@@ -2804,6 +2852,9 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     if (mime.present) {
       map['mime'] = Variable<String>(mime.value);
     }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
     if (durationMs.present) {
       map['duration_ms'] = Variable<int>(durationMs.value);
     }
@@ -2823,6 +2874,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
           ..write('thoughtId: $thoughtId, ')
           ..write('kind: $kind, ')
           ..write('mime: $mime, ')
+          ..write('name: $name, ')
           ..write('durationMs: $durationMs, ')
           ..write('sizeBytes: $sizeBytes, ')
           ..write('createdAt: $createdAt')
@@ -8330,6 +8382,7 @@ typedef $$AttachmentsTableCreateCompanionBuilder =
       required int thoughtId,
       required AttachmentKind kind,
       required String mime,
+      Value<String?> name,
       Value<int?> durationMs,
       required int sizeBytes,
       Value<int> createdAt,
@@ -8340,6 +8393,7 @@ typedef $$AttachmentsTableUpdateCompanionBuilder =
       Value<int> thoughtId,
       Value<AttachmentKind> kind,
       Value<String> mime,
+      Value<String?> name,
       Value<int?> durationMs,
       Value<int> sizeBytes,
       Value<int> createdAt,
@@ -8409,6 +8463,11 @@ class $$AttachmentsTableFilterComposer
 
   ColumnFilters<String> get mime => $composableBuilder(
     column: $table.mime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8500,6 +8559,11 @@ class $$AttachmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get durationMs => $composableBuilder(
     column: $table.durationMs,
     builder: (column) => ColumnOrderings(column),
@@ -8556,6 +8620,9 @@ class $$AttachmentsTableAnnotationComposer
 
   GeneratedColumn<String> get mime =>
       $composableBuilder(column: $table.mime, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
 
   GeneratedColumn<int> get durationMs => $composableBuilder(
     column: $table.durationMs,
@@ -8649,6 +8716,7 @@ class $$AttachmentsTableTableManager
                 Value<int> thoughtId = const Value.absent(),
                 Value<AttachmentKind> kind = const Value.absent(),
                 Value<String> mime = const Value.absent(),
+                Value<String?> name = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
                 Value<int> sizeBytes = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
@@ -8657,6 +8725,7 @@ class $$AttachmentsTableTableManager
                 thoughtId: thoughtId,
                 kind: kind,
                 mime: mime,
+                name: name,
                 durationMs: durationMs,
                 sizeBytes: sizeBytes,
                 createdAt: createdAt,
@@ -8667,6 +8736,7 @@ class $$AttachmentsTableTableManager
                 required int thoughtId,
                 required AttachmentKind kind,
                 required String mime,
+                Value<String?> name = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
                 required int sizeBytes,
                 Value<int> createdAt = const Value.absent(),
@@ -8675,6 +8745,7 @@ class $$AttachmentsTableTableManager
                 thoughtId: thoughtId,
                 kind: kind,
                 mime: mime,
+                name: name,
                 durationMs: durationMs,
                 sizeBytes: sizeBytes,
                 createdAt: createdAt,

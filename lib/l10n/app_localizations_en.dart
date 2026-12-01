@@ -1321,4 +1321,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discardDraft => 'Discard draft';
+
+  @override
+  String get addFile => 'Add file';
 }

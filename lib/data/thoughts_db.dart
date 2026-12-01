@@ -38,7 +38,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   ThoughtsDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   /// 回收站保留天数：超期由 [purgeExpiredTrash] 永久清除
   static const int trashRetentionDays = 7;
@@ -161,6 +161,7 @@ class ThoughtsDb extends _$ThoughtsDb {
     required List<int> bytes,
     int? durationMs,
     int? createdAt,
+    String? name,
   }) async {
     return transaction(() async {
       final id = await into(attachments).insert(
@@ -168,6 +169,7 @@ class ThoughtsDb extends _$ThoughtsDb {
           thoughtId: thoughtId,
           kind: kind,
           mime: mime,
+          name: Value(name),
           durationMs: Value(durationMs),
           sizeBytes: bytes.length,
           createdAt: createdAt == null ? const Value.absent() : Value(createdAt),
@@ -420,6 +422,7 @@ class ThoughtsDb extends _$ThoughtsDb {
               'thought': thoughtIndexById[a.thoughtId],
               'kind': a.kind.value,
               'mime': a.mime,
+              'name': a.name,
               'durationMs': a.durationMs,
               'createdAt': a.createdAt,
               'data': base64Encode(blobById[a.id]!),
@@ -624,6 +627,7 @@ class ThoughtsDb extends _$ThoughtsDb {
             thoughtId: thoughtIdByIndex[index]!,
             kind: AttachmentKind.values[kindIdx],
             mime: (m['mime'] ?? '') as String,
+            name: Value(m['name'] as String?),
             durationMs: Value((m['durationMs'] as num?)?.toInt()),
             sizeBytes: bytes.length,
             createdAt: (m['createdAt'] as num?) == null

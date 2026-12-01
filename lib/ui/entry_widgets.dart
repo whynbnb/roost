@@ -1073,6 +1073,16 @@ Future<void> showEntryEditor(
             ),
             const SizedBox(width: 12),
             Tooltip(
+              message: l.addFile,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () =>
+                    _pickFiles(context, pending, () => setState(() {})),
+                child: const Icon(Icons.attach_file, size: 20),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Tooltip(
               message: l.recordAudio,
               child: InkWell(
                 borderRadius: BorderRadius.circular(8),
@@ -1102,8 +1112,13 @@ Future<void> showEntryEditor(
                     ),
                     onRemove: () => setState(() => kept.remove(a)),
                   )
-                else
+                else if (a.kind == AttachmentKind.audio)
                   AudioChip(
+                    attachment: a,
+                    onDeleted: () => setState(() => kept.remove(a)),
+                  )
+                else
+                  AttachmentFileChip(
                     attachment: a,
                     onDeleted: () => setState(() => kept.remove(a)),
                   ),
@@ -1120,12 +1135,18 @@ Future<void> showEntryEditor(
                     ),
                     onRemove: () => setState(() => pending.remove(p)),
                   )
-                else
+                else if (p.kind == AttachmentKind.audio)
                   PendingAudioChip(
                     bytes: p.bytes,
                     mime: p.mime,
                     playKey: p.playKey,
                     durationMs: p.durationMs ?? 0,
+                    onRemove: () => setState(() => pending.remove(p)),
+                  )
+                else
+                  PendingFileChip(
+                    name: p.name ?? p.mime,
+                    bytes: p.bytes,
                     onRemove: () => setState(() => pending.remove(p)),
                   ),
             ],
@@ -1206,6 +1227,7 @@ Future<void> showEntryEditor(
         mime: p.mime,
         bytes: p.bytes,
         durationMs: p.durationMs,
+        name: p.name,
       );
     }
     saved = true;
@@ -1589,12 +1611,14 @@ class _PendingAttachment {
     required this.mime,
     required this.kind,
     this.durationMs,
+    this.name,
   }) : playKey = 'pending-${_seq++}';
 
   final Uint8List bytes;
   final String mime;
   final AttachmentKind kind;
   final int? durationMs;
+  final String? name;
 
   /// 播放器键（未入库附件的试听预览）
   final String playKey;
@@ -1637,6 +1661,68 @@ Future<void> _pickImages(
         kind: AttachmentKind.image,
       ));
     }
+    onChanged();
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.opFailed)));
+    }
+  }
+}
+
+String _mimeForName(String name) {
+  switch (name.toLowerCase().split('.').last) {
+    case 'pdf':
+      return 'application/pdf';
+    case 'txt':
+    case 'md':
+      return 'text/plain';
+    case 'json':
+      return 'application/json';
+    case 'zip':
+      return 'application/zip';
+    case 'doc':
+      return 'application/msword';
+    case 'docx':
+      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    case 'xls':
+      return 'application/vnd.ms-excel';
+    case 'xlsx':
+      return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    case 'mp3':
+      return 'audio/mpeg';
+    case 'wav':
+      return 'audio/wav';
+    default:
+      return 'application/octet-stream';
+  }
+}
+
+/// 选择任意文件加入 pending
+Future<void> _pickFiles(
+  BuildContext context,
+  List<_PendingAttachment> pending,
+  VoidCallback onChanged,
+) async {
+  final l = AppLocalizations.of(context)!;
+  try {
+    final file = await openFile();
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (bytes.lengthInBytes > kMaxAttachmentBytes) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.attachmentTooLarge)),
+        );
+      }
+      return;
+    }
+    pending.add(_PendingAttachment(
+      bytes: bytes,
+      mime: _mimeForName(file.name),
+      kind: AttachmentKind.file,
+      name: file.name,
+    ));
     onChanged();
   } catch (_) {
     if (context.mounted) {

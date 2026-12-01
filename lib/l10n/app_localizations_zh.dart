@@ -1279,4 +1279,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get discardDraft => '丢弃草稿';
+
+  @override
+  String get addFile => '添加文件';
 }

@@ -309,4 +309,26 @@ void main() {
 
     await store.closeAll();
   });
+
+  test('任意文件附件保留文件名与字节', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DataStore.forTest(openSpace: openSpace, openMeta: openMeta);
+    await store.init();
+    final db = store.activeDb;
+    final thoughtId = await db.insertThought(content: '带文件', day: '2026-05-01');
+    final att = await db.insertAttachment(
+      thoughtId: thoughtId,
+      kind: AttachmentKind.file,
+      mime: 'application/pdf',
+      bytes: [1, 2, 3],
+      name: '合同.pdf',
+    );
+    expect(att.name, '合同.pdf');
+    expect(att.sizeBytes, 3);
+    expect(await db.attachmentData(att.id), [1, 2, 3]);
+    final list = await db.watchAttachmentsFor(thoughtId).first;
+    expect(list.single.kind, AttachmentKind.file);
+
+    await store.closeAll();
+  });
 }

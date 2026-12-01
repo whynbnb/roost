@@ -24,6 +24,14 @@ Future<bool> saveJsonToFile(String content) async {
   return true;
 }
 
+/// 把附件字节另存为文件（取消返回 false）
+Future<bool> saveBytesToFile(List<int> bytes, String suggestedName) async {
+  final location = await getSaveLocation(suggestedName: suggestedName);
+  if (location == null) return false;
+  await File(location.path).writeAsBytes(bytes);
+  return true;
+}
+
 /// 删除指定库的本地数据库文件（尽力而为；用于删除 vault 或无法修复的损坏数据）
 Future<bool> deleteDataFiles(String dbName) async {
   var deleted = false;

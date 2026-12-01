@@ -417,5 +417,6 @@
   "@batchDone": { "placeholders": { "count": { "type": "int" } } },
   "draftFound": "发现未保存的草稿",
   "restoreDraft": "恢复草稿",
-  "discardDraft": "丢弃草稿"
+  "discardDraft": "丢弃草稿",
+  "addFile": "添加文件"
 }

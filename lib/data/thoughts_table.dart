@@ -119,7 +119,8 @@ class Drafts extends Table {
 /// 附件类型
 enum AttachmentKind {
   image(0),
-  audio(1);
+  audio(1),
+  file(2);
 
   final int value;
   const AttachmentKind(this.value);
@@ -133,6 +134,8 @@ class Attachments extends Table {
       integer().references(Thoughts, #id, onDelete: KeyAction.cascade)();
   IntColumn get kind => intEnum<AttachmentKind>()();
   TextColumn get mime => text()();
+  // 文件名（任意文件附件用；图片/音频为 null）
+  TextColumn get name => text().nullable()();
   // 音频时长（毫秒）；图片为 null
   IntColumn get durationMs => integer().nullable()();
   IntColumn get sizeBytes => integer()();
