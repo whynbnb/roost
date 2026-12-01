@@ -356,7 +356,6 @@ class SyncService {
             if ((rawLink as Map)['viewId'] == id)
               rawLink['spaceId'] as String?,
         ].whereType<String>().toSet();
-        if (links.isEmpty) continue;
         await (meta.delete(meta.viewSpaceLinks)
               ..where((l) => l.viewId.equals(id)))
             .go();
@@ -484,8 +483,11 @@ class SyncService {
         );
         report.recordsMerged += result.total;
         report.deleted += result.deleted;
-        applied.add(rel);
-        report.filesApplied++;
+        // blob 尚未就位的快照不标记已应用，下次同步重试
+        if (result.missingBlobs == 0) {
+          applied.add(rel);
+          report.filesApplied++;
+        }
       } catch (e) {
         report.errors.add('space ${p.basename(file.path)}: $e');
         applied.add(rel);

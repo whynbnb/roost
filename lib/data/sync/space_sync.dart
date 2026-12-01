@@ -553,7 +553,10 @@ class SpaceSync {
           if (kindIdx < 0 || kindIdx >= AttachmentKind.values.length) continue;
           if (local == null) {
             final blob = await readBlob(sha);
-            if (blob == null) continue;
+            if (blob == null) {
+              result.missingBlobs++;
+              continue;
+            }
             final id = await db.into(db.attachments).insert(
                   AttachmentsCompanion.insert(
                     uid: Value(uid),
@@ -601,6 +604,8 @@ class SpaceSync {
                         data: Uint8List.fromList(blob),
                       ),
                     );
+              } else {
+                result.missingBlobs++;
               }
             }
           }
@@ -1101,6 +1106,7 @@ class SyncMergeResult {
   int eventStatuses = 0;
   int events = 0;
   int deleted = 0;
+  int missingBlobs = 0;
 
   int get total =>
       tagCategories +
