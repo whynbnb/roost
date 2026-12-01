@@ -1,9 +1,7 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../settings/app_settings.dart';
 import 'attachment_io.dart';
@@ -42,12 +40,6 @@ class DataStore extends ChangeNotifier {
       _openMetaFn ?? ((name) => MetaDb(name: name));
 
   bool get isTest => _openSpaceFn != null;
-
-  // 仅用于从旧版本 SharedPreferences 注册表迁移一次
-  static const _legacySpacesKey = 'spaces';
-  static const _legacyActiveSpaceKey = 'activeSpace';
-  static const _legacyViewsKey = 'views';
-  static const _legacyActiveViewKey = 'activeView';
 
   static const _activeSpaceSetting = 'activeSpace';
   static const _activeViewSetting = 'activeView';
@@ -849,7 +841,7 @@ class DataStore extends ChangeNotifier {
   Future<Map<String, dynamic>> exportAll() async {
     return {
       'app': 'roost',
-      'version': 2,
+      'version': 1,
       'exportedAt': DateTime.now().toIso8601String(),
       'spaces': [
         for (final meta in spaces)
@@ -871,10 +863,6 @@ class DataStore extends ChangeNotifier {
     var imported = 0;
     final previousActive = _activeSpaceId;
     final spacesIn = (data['spaces'] as List?) ?? const [];
-    // 旧格式（单库导出）：直接并入当前空间（含该库自己的日历）
-    if (spacesIn.isEmpty && data['thoughts'] is List) {
-      imported += await activeDb.importData(data);
-    }
     // 导出里的旧空间 id → 导入后新 id（视图聚合需要重新映射）
     final idMap = <String, String>{};
     for (final raw in spacesIn) {
@@ -958,91 +946,23 @@ class DataStore extends ChangeNotifier {
   // ---------- 内部 ----------
 
   Future<void> _seedMeta() async {
-    final prefs = isTest ? null : await SharedPreferences.getInstance();
-    final legacySpaces = prefs == null
-        ? const <SpaceMeta>[]
-        : _decodeSpaces(prefs.getString(_legacySpacesKey));
-    final legacyViews = prefs == null
-        ? const <RoostView>[]
-        : _decodeViews(prefs.getString(_legacyViewsKey));
-
-    if (legacySpaces.isEmpty) {
-      final id = _newId();
-      await metaDb.into(metaDb.spaceRecords).insert(
-            SpaceRecordsCompanion.insert(
-              id: id,
-              name: seedUseChinese ? '默认' : 'Default',
-              file: isTest ? 'space-default' : 'roost-space-default',
-              sortOrder: const Value(0),
-              updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
-            ),
-          );
-      await _insertView(RoostView(
-        id: 'all',
-        name: seedUseChinese ? '全部' : 'All',
-        builtin: true,
-      ));
-      await metaDb.setSetting(_activeSpaceSetting, id);
-      await metaDb.setSetting(_activeViewSetting, 'all');
-      await _clearLegacyRegistry(prefs);
-      return;
-    }
-
-    for (var i = 0; i < legacySpaces.length; i++) {
-      final sp = legacySpaces[i];
-      await metaDb.into(metaDb.spaceRecords).insert(
-            SpaceRecordsCompanion.insert(
-              id: sp.id,
-              name: sp.name,
-              file: sp.file,
-              color: Value(sp.color),
-              icon: Value(sp.icon),
-              sortOrder: Value(sp.sortOrder),
-              createdAt: sp.createdAt == 0
-                  ? const Value.absent()
-                  : Value(sp.createdAt),
-              updatedAt: Value(sp.createdAt == 0
-                  ? DateTime.now().millisecondsSinceEpoch
-                  : sp.createdAt),
-            ),
-          );
-    }
-    for (final v in legacyViews) {
-      await _insertView(v);
-    }
-    final hasAll = await (metaDb.select(metaDb.viewRecords)
-          ..where((v) => v.id.equals('all')))
-        .getSingleOrNull();
-    if (hasAll == null) {
-      await _insertView(RoostView(
-        id: 'all',
-        name: seedUseChinese ? '全部' : 'All',
-        builtin: true,
-        sortOrder: legacyViews.length,
-      ));
-    }
-    final legacyActiveSpace = prefs?.getString(_legacyActiveSpaceKey);
-    final activeSpaceId = legacySpaces.any((s) => s.id == legacyActiveSpace)
-        ? legacyActiveSpace!
-        : legacySpaces.first.id;
-    await metaDb.setSetting(_activeSpaceSetting, activeSpaceId);
-    final legacyActiveView = prefs?.getString(_legacyActiveViewKey);
-    await metaDb.setSetting(
-      _activeViewSetting,
-      legacyViews.any((v) => v.id == legacyActiveView)
-          ? legacyActiveView!
-          : 'all',
-    );
-    await _clearLegacyRegistry(prefs);
-  }
-
-  /// 迁移完成后删除旧 SharedPreferences 注册表，避免出现第二份真相
-  Future<void> _clearLegacyRegistry(SharedPreferences? prefs) async {
-    if (prefs == null) return;
-    await prefs.remove(_legacySpacesKey);
-    await prefs.remove(_legacyViewsKey);
-    await prefs.remove(_legacyActiveSpaceKey);
-    await prefs.remove(_legacyActiveViewKey);
+    final id = _newId();
+    await metaDb.into(metaDb.spaceRecords).insert(
+          SpaceRecordsCompanion.insert(
+            id: id,
+            name: seedUseChinese ? '默认' : 'Default',
+            file: isTest ? 'space-default' : 'roost-space-default',
+            sortOrder: const Value(0),
+            updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
+        );
+    await _insertView(RoostView(
+      id: 'all',
+      name: seedUseChinese ? '全部' : 'All',
+      builtin: true,
+    ));
+    await metaDb.setSetting(_activeSpaceSetting, id);
+    await metaDb.setSetting(_activeViewSetting, 'all');
   }
 
   Future<void> _insertView(RoostView view) async {
@@ -1188,32 +1108,6 @@ class DataStore extends ChangeNotifier {
             .setWeekStartIndex(AppSettings.instance.weekStart.index);
       }
     } catch (_) {}
-  }
-
-  static List<SpaceMeta> _decodeSpaces(String? raw) {
-    if (raw == null || raw.isEmpty) return const [];
-    try {
-      final list = jsonDecode(raw) as List;
-      return [
-        for (final item in list)
-          SpaceMeta.fromJson(Map<String, dynamic>.from(item as Map)),
-      ];
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  static List<RoostView> _decodeViews(String? raw) {
-    if (raw == null || raw.isEmpty) return const [];
-    try {
-      final list = jsonDecode(raw) as List;
-      return [
-        for (final item in list)
-          RoostView.fromJson(Map<String, dynamic>.from(item as Map)),
-      ];
-    } catch (_) {
-      return const [];
-    }
   }
 
   /// 至少保留一个空间（同步删除最后一库后的兜底）

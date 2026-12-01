@@ -21,30 +21,10 @@ class MetaDb extends _$MetaDb {
   MetaDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onUpgrade: (m, from, to) async {
-          // 追加字段：保留用户的库/视图注册表
-          if (from < 2) {
-            await m.addColumn(viewRecords, viewRecords.sortMode);
-          }
-          if (from < 3) {
-            await m.addColumn(spaceRecords, spaceRecords.updatedAt);
-            await m.addColumn(viewRecords, viewRecords.updatedAt);
-            await customStatement(
-              'UPDATE space_records SET updated_at = created_at '
-              'WHERE updated_at = 0',
-            );
-            await customStatement(
-              'UPDATE view_records SET updated_at = created_at '
-              'WHERE updated_at = 0',
-            );
-            await m.createTable(metaTombstones);
-            await _createSyncTriggers();
-          }
-        },
         onCreate: (m) async {
           await m.createAll();
           await customStatement(

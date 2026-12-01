@@ -42,7 +42,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   ThoughtsDb.connect(super.connection);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 1;
 
   /// 回收站保留天数：超期由 [purgeExpiredTrash] 永久清除
   static const int trashRetentionDays = 7;
@@ -53,41 +53,13 @@ class ThoughtsDb extends _$ThoughtsDb {
           await m.createAll();
           await _createIndexes();
         },
-        onUpgrade: (m, from, to) async {
-          // v11 → v12：只新增功能开关表，保留现有数据
-          if (from == 11 && to == 12) {
-            await m.createTable(featureFlags);
-            await _createIndexes();
-            return;
-          }
-          await _wipeRebuild(m, from, to);
-        },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
-          // 新建或升级（wipe/rebuild）后重新播种内置心情；
-          // 普通启动不重复播种，避免把用户删掉的预设又种回来
-          final needsSeed = details.wasCreated ||
-              (details.versionBefore != null &&
-                  details.versionBefore != details.versionNow);
-          if (needsSeed) await _seedMoodCategory();
+          // 全新库：播种内置心情组；之后启动不重复播种，
+          // 避免把用户删掉的预设又种回来
+          if (details.wasCreated) await _seedMoodCategory();
         },
       );
-
-  /// 丢弃全部业务表后重建（不保留历史结构）
-  Future<void> _wipeRebuild(Migrator m, int from, int to) async {
-    await customStatement('PRAGMA foreign_keys = OFF');
-    final rows = await customSelect(
-      "SELECT name FROM sqlite_master WHERE type = 'table'",
-    ).get();
-    for (final row in rows) {
-      final name = row.read<String>('name');
-      if (name.startsWith('sqlite_')) continue;
-      await customStatement('DROP TABLE IF EXISTS "$name"');
-    }
-    await customStatement('PRAGMA foreign_keys = ON');
-    await m.createAll();
-    await _createIndexes();
-  }
 
   /// 常用查询索引：日期、活跃态、外键反查；标签名唯一约束
   Future<void> _createIndexes() async {
