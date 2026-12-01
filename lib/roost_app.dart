@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/backup.dart';
@@ -11,10 +13,12 @@ import 'l10n/app_localizations.dart';
 import 'pages/calendar_page.dart';
 import 'pages/home_page.dart';
 import 'pages/insights_page.dart';
+import 'pages/search_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/tags_page.dart';
 import 'pages/wander_page.dart';
 import 'settings/app_settings.dart';
+import 'ui/entry_widgets.dart';
 import 'ui/vault_switcher.dart';
 
 class RoostApp extends StatefulWidget {
@@ -129,6 +133,97 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
     SettingsPage(),
   ];
 
+  bool get _apple =>
+      defaultTargetPlatform == TargetPlatform.macOS ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
+  SingleActivator _mod(LogicalKeyboardKey key) => SingleActivator(
+        key,
+        meta: _apple,
+        control: !_apple,
+      );
+
+  void _go(int index) {
+    setState(() {
+      _index = index;
+      _lastIndex = index;
+    });
+  }
+
+  void _newThought(BuildContext context) {
+    showEntryEditor(context, initialSpace: DataStore.instance.activeSpace);
+  }
+
+  void _openSearch(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const SearchPage()),
+    );
+  }
+
+  List<PlatformMenu> _menus(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final labels = [
+      l.navHome,
+      l.navTags,
+      l.navCalendar,
+      l.navInsights,
+      l.navWander,
+      l.navSettings,
+    ];
+    return [
+      PlatformMenu(
+        label: l.appName,
+        menus: [
+          PlatformMenuItem(
+            label: l.newThought,
+            shortcut: _mod(LogicalKeyboardKey.keyN),
+            onSelected: () => _newThought(context),
+          ),
+          PlatformMenuItem(
+            label: l.searchTitle,
+            shortcut: _mod(LogicalKeyboardKey.keyF),
+            onSelected: () => _openSearch(context),
+          ),
+          PlatformMenuItem(
+            label: l.navSettings,
+            shortcut: _mod(LogicalKeyboardKey.comma),
+            onSelected: () => _go(5),
+          ),
+        ],
+      ),
+      PlatformMenu(
+        label: l.navHome,
+        menus: [
+          for (var i = 0; i < labels.length; i++)
+            PlatformMenuItem(
+              label: labels[i],
+              shortcut: _mod([
+                LogicalKeyboardKey.digit1,
+                LogicalKeyboardKey.digit2,
+                LogicalKeyboardKey.digit3,
+                LogicalKeyboardKey.digit4,
+                LogicalKeyboardKey.digit5,
+                LogicalKeyboardKey.digit6,
+              ][i]),
+              onSelected: () => _go(i),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  Map<ShortcutActivator, VoidCallback> _shortcuts(BuildContext context) => {
+        _mod(LogicalKeyboardKey.keyN): () => _newThought(context),
+        _mod(LogicalKeyboardKey.keyF): () => _openSearch(context),
+        _mod(LogicalKeyboardKey.comma): () => _go(5),
+        _mod(LogicalKeyboardKey.digit1): () => _go(0),
+        _mod(LogicalKeyboardKey.digit2): () => _go(1),
+        _mod(LogicalKeyboardKey.digit3): () => _go(2),
+        _mod(LogicalKeyboardKey.digit4): () => _go(3),
+        _mod(LogicalKeyboardKey.digit5): () => _go(4),
+        _mod(LogicalKeyboardKey.digit6): () => _go(5),
+      };
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -149,7 +244,13 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
       (icon: Icons.settings_outlined, selected: Icons.settings, label: l.navSettings),
     ];
 
-    return Scaffold(
+    return CallbackShortcuts(
+      bindings: _shortcuts(context),
+      child: Focus(
+        autofocus: true,
+        child: PlatformMenuBar(
+          menus: _menus(context),
+          child: Scaffold(
       body: SafeArea(
         child: Row(
           children: [
@@ -215,6 +316,9 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
                   ),
               ],
             ),
+          ),
+        ),
+      ),
     );
   }
 }
