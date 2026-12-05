@@ -26,7 +26,9 @@ account, no cloud service.
 - **Spaces** — independent databases, with cross-space views
 - **Thoughts** — Markdown, tags, attachments, comments, reactions, pin,
   favorites, archive and trash
-- **Calendar** — lunar dates, recurring events, local reminders and todos
+- **To-dos & timeline** — standalone tasks with due dates, plus a dated
+  timeline that mixes thoughts, to-dos and calendar events
+- **Calendar** — lunar dates, recurring events and local reminders
 - **Review** — search, insights, wander and yearly review
 - **Data** — local backups, JSON/Markdown/CSV import & export, optional
   shared-folder sync

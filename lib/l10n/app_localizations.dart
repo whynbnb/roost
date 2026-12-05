@@ -3571,6 +3571,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Built with Flutter and SQLite'**
   String get aboutBuiltWith;
+
+  /// No description provided for @navTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get navTimeline;
+
+  /// No description provided for @fModuleTodos.
+  ///
+  /// In en, this message translates to:
+  /// **'To-do list'**
+  String get fModuleTodos;
+
+  /// No description provided for @fModuleTodosDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Standalone tasks with due dates, priorities and completion'**
+  String get fModuleTodosDesc;
+
+  /// No description provided for @fModuleTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get fModuleTimeline;
+
+  /// No description provided for @fModuleTimelineDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Thoughts added to the timeline, plus to-dos and calendar events by date'**
+  String get fModuleTimelineDesc;
+
+  /// No description provided for @fThoughtTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to timeline'**
+  String get fThoughtTimeline;
+
+  /// No description provided for @fThoughtTimelineDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Place thoughts on the timeline and view them by date'**
+  String get fThoughtTimelineDesc;
+
+  /// No description provided for @todoFilterOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get todoFilterOpen;
+
+  /// No description provided for @todoFilterDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get todoFilterDone;
+
+  /// No description provided for @todoFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get todoFilterAll;
+
+  /// No description provided for @todoNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New to-do'**
+  String get todoNew;
+
+  /// No description provided for @todoEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit to-do'**
+  String get todoEdit;
+
+  /// No description provided for @todoTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get todoTitleLabel;
+
+  /// No description provided for @todoTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What needs doing?'**
+  String get todoTitleHint;
+
+  /// No description provided for @todoNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get todoNoteLabel;
+
+  /// No description provided for @todoNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional details'**
+  String get todoNoteHint;
+
+  /// No description provided for @todoDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get todoDue;
+
+  /// No description provided for @todoNoDue.
+  ///
+  /// In en, this message translates to:
+  /// **'No due date'**
+  String get todoNoDue;
+
+  /// No description provided for @todoDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get todoDueToday;
+
+  /// No description provided for @todoOverdueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days overdue'**
+  String todoOverdueDays(int days);
+
+  /// No description provided for @todoPriorityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get todoPriorityLabel;
+
+  /// No description provided for @todoPriorityNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get todoPriorityNormal;
+
+  /// No description provided for @todoPriorityImportant.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get todoPriorityImportant;
+
+  /// No description provided for @todoPriorityUrgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get todoPriorityUrgent;
+
+  /// No description provided for @todoLinkedThought.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked thought'**
+  String get todoLinkedThought;
+
+  /// No description provided for @todoNoLink.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get todoNoLink;
+
+  /// No description provided for @todoChooseThought.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a thought'**
+  String get todoChooseThought;
+
+  /// No description provided for @todoUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get todoUnlink;
+
+  /// No description provided for @todoDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get todoDelete;
+
+  /// No description provided for @todoDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'To-do deleted'**
+  String get todoDeleted;
+
+  /// No description provided for @todoEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do'**
+  String get todoEmptyTitle;
+
+  /// No description provided for @todoEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the button to add a to-do.'**
+  String get todoEmptyBody;
+
+  /// No description provided for @todoDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get todoDoneTitle;
+
+  /// No description provided for @todoLinkMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked thought was deleted'**
+  String get todoLinkMissing;
+
+  /// No description provided for @todoTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Title cannot be empty'**
+  String get todoTitleRequired;
+
+  /// No description provided for @todoSearchThought.
+  ///
+  /// In en, this message translates to:
+  /// **'Search thoughts'**
+  String get todoSearchThought;
+
+  /// No description provided for @todoNoThoughts.
+  ///
+  /// In en, this message translates to:
+  /// **'No thoughts found'**
+  String get todoNoThoughts;
+
+  /// No description provided for @timelineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get timelineTitle;
+
+  /// No description provided for @timelineEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your timeline is empty'**
+  String get timelineEmptyTitle;
+
+  /// No description provided for @timelineEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press a thought and choose \"Add to timeline\".'**
+  String get timelineEmptyBody;
+
+  /// No description provided for @timelineFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get timelineFilterAll;
+
+  /// No description provided for @timelineFilterThoughts.
+  ///
+  /// In en, this message translates to:
+  /// **'Thoughts'**
+  String get timelineFilterThoughts;
+
+  /// No description provided for @timelineFilterTodos.
+  ///
+  /// In en, this message translates to:
+  /// **'To-dos'**
+  String get timelineFilterTodos;
+
+  /// No description provided for @timelineFilterEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get timelineFilterEvents;
+
+  /// No description provided for @timelineToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get timelineToday;
+
+  /// No description provided for @timelineYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get timelineYesterday;
+
+  /// No description provided for @timelineAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to timeline'**
+  String get timelineAdd;
+
+  /// No description provided for @timelineChangeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Change timeline date'**
+  String get timelineChangeDay;
+
+  /// No description provided for @timelineRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from timeline'**
+  String get timelineRemove;
+
+  /// No description provided for @timelinePickDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline date'**
+  String get timelinePickDay;
+
+  /// No description provided for @timelineAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to timeline'**
+  String get timelineAdded;
+
+  /// No description provided for @timelineRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from timeline'**
+  String get timelineRemoved;
+
+  /// No description provided for @timelineNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches this filter'**
+  String get timelineNoItems;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @todoRemind.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get todoRemind;
+
+  /// No description provided for @todoRemindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify at 09:00 on the due date'**
+  String get todoRemindHint;
 }
 
 class _AppLocalizationsDelegate

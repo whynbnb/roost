@@ -26,13 +26,15 @@ For build and test instructions see [DEVELOPMENT.md](DEVELOPMENT.md).
 | Spaces | Create, rename, recolor, delete; cross-space views |
 | Thoughts | Markdown, tags and advanced tag groups, attachments, comments, reactions, pin, favorites, archive, trash |
 | Search | Current-space and global search, keyword highlight |
-| Calendar | Monthly view, lunar dates and solar terms, recurring events, local reminders, todos |
+| Calendar | Monthly view, lunar dates and solar terms, recurring events, local reminders |
+| To-dos | Standalone tasks with due dates, priorities, completion, reminders and optional thought links |
+| Timeline | Thoughts placed on a date, merged with to-dos and calendar events |
 | Review | Insights, heatmap, wander, yearly review |
 | Writing | Templates, drafts, paste/drop attachments, audio recording |
 | Data | Local backups, JSON/Markdown/CSV export, import, orphan cleanup |
 | Sync | Full-snapshot sync through a shared folder, LWW merge |
 | Security | Optional app lock, per-thought private lock |
-| Feature flags | 30 per-space switches, plus arbitrary key-value entries |
+| Feature flags | 32 per-space switches, plus arbitrary key-value entries |
 
 ## Data architecture
 
@@ -49,6 +51,7 @@ DataStore
     ├── thoughts, tags, tag_categories, thought_tags
     ├── entry_templates, attachments, attachment_blobs
     ├── comments, reactions, drafts
+    ├── todos
     ├── event_types, event_statuses, calendar_events, calendar_settings
     ├── feature_flags
     └── sync_tombstones, sync_states
@@ -65,10 +68,12 @@ content.
 
 Each space owns its full dataset:
 
-- thoughts and their day, timestamps, flags and Markdown content;
+- thoughts and their day, timestamps, flags, Markdown content and optional
+  timeline date;
 - normal tags and grouped/advanced tags;
 - templates, attachments and attachment blobs;
 - comments and reactions;
+- to-dos with due date, priority and optional linked thought;
 - calendar event types, statuses and events;
 - drafts;
 - feature flags;

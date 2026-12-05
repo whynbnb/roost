@@ -22,13 +22,15 @@ Roost 是一个本地优先的思绪与笔记应用。本文说明产品能力�
 | 空间 | 新建、重命名、配色、删除；跨库视图 |
 | 思绪 | Markdown、标签与高级标签组、附件、评论、反应、置顶、收藏、归档、回收站 |
 | 搜索 | 当前库与全局搜索、关键词高亮 |
-| 日历 | 月视图、农历节气、重复事件、本地提醒、待办 |
+| 日历 | 月视图、农历节气、重复事件、本地提醒 |
+| 待办 | 独立任务：截止日、优先级、完成状态、提醒，可关联思绪 |
+| 时间线 | 按日期查看加入时间线的思绪，并汇入待办与日历事件 |
 | 回顾 | 洞察、热力图、漫步、年度回顾 |
 | 写作 | 模板、草稿、粘贴/拖拽附件、录音 |
 | 数据 | 本地备份、JSON/Markdown/CSV 导出、导入、孤立附件清理 |
 | 同步 | 共享目录完整快照同步、LWW 合并 |
 | 安全 | 可选应用锁、单条思绪私密锁 |
-| 功能开关 | 30 个按库开关，另支持任意 key-value |
+| 功能开关 | 32 个按库开关，另支持任意 key-value |
 
 ## 数据架构
 
@@ -45,6 +47,7 @@ DataStore
     ├── thoughts、tags、tag_categories、thought_tags
     ├── entry_templates、attachments、attachment_blobs
     ├── comments、reactions、drafts
+    ├── todos
     ├── event_types、event_statuses、calendar_events、calendar_settings
     ├── feature_flags
     └── sync_tombstones、sync_states
@@ -59,10 +62,11 @@ DataStore
 
 每个空间独享自己的：
 
-- 思绪及记录日、时间戳、状态、Markdown 正文；
+- 思绪及记录日、时间戳、状态、Markdown 正文与可选的时间线日期；
 - 普通标签与高级标签组；
 - 模板、附件与附件二进制；
 - 评论与表情反应；
+- 待办：截止日、优先级与可选的关联思绪；
 - 日历事件类型、状态与事件；
 - 草稿；
 - 功能开关；

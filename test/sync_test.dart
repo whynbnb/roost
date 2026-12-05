@@ -258,4 +258,80 @@ void main() {
     await sync(a, 'A');
     expect(a.feature('thought.search', spaceId: aSpace), isTrue);
   });
+
+  test('SpaceSync 合并待办与思绪时间线日期', () async {
+    final db = ThoughtsDb.connect(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await SpaceSync.import(
+      db,
+      {
+        'kind': 'roost-space-snapshot',
+        'records': {
+          'thoughts': [
+            {
+              'uid': 'th-1',
+              'content': '时间线思绪',
+              'day': '2026-12-01',
+              'createdAt': 1000,
+              'updatedAt': 1000,
+              'timelineDay': '2026-12-02',
+            },
+          ],
+          'todos': [
+            {
+              'uid': 'td-1',
+              'title': '远端待办',
+              'note': '备注',
+              'dueDate': '2026-12-03',
+              'doneAt': null,
+              'priority': 2,
+              'remind': true,
+              'thoughtUid': 'th-1',
+              'createdAt': 1000,
+              'updatedAt': 1000,
+            },
+          ],
+        },
+        'tombstones': const [],
+      },
+      readBlob: (_) async => null,
+    );
+
+    final thoughts = await db.watchTimelineThoughts().first;
+    expect(thoughts.single.timelineDay, '2026-12-02');
+    var tasks = await db.watchTasks().first;
+    expect(tasks.single.title, '远端待办');
+    expect(tasks.single.priority, 2);
+    expect(tasks.single.remind, isTrue);
+    expect(tasks.single.thoughtUid, 'th-1');
+
+    // 更新的版本覆盖旧版本
+    await SpaceSync.import(
+      db,
+      {
+        'kind': 'roost-space-snapshot',
+        'records': {
+          'todos': [
+            {
+              'uid': 'td-1',
+              'title': '更新后的待办',
+              'note': '',
+              'dueDate': null,
+              'doneAt': 3000,
+              'priority': 0,
+              'thoughtUid': 'th-1',
+              'createdAt': 1000,
+              'updatedAt': 2000,
+            },
+          ],
+        },
+        'tombstones': const [],
+      },
+      readBlob: (_) async => null,
+    );
+    tasks = await db.watchTasks().first;
+    expect(tasks.single.title, '更新后的待办');
+    expect(tasks.single.doneAt, 3000);
+  });
 }

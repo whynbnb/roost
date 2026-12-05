@@ -59,15 +59,15 @@ default.
 
 ## Granularity
 
-The catalog currently contains 30 keys in seven groups:
+The catalog currently contains 32 keys in seven groups:
 
-- **Navigation**: tags, calendar, insights, wander (thoughts and settings are
-  always present)
+- **Navigation**: timeline, to-dos, tags, calendar, insights, wander (thoughts
+  and settings are always present)
 - **Thoughts**: search, favorites, pin, batch selection, attachments, comments,
   reactions, templates, Markdown, drafts, private lock, archive, trash,
-  move between spaces
+  move between spaces, add to timeline
 - **Organize**: advanced tag groups, smart views, cross-space views
-- **Calendar**: reminders, lunar dates, recurring events, todos
+- **Calendar**: reminders, lunar dates, recurring events
 - **Insights**: yearly review
 - **Data**: import/export, automatic backups, multi-device sync
 - **Security**: app lock
@@ -102,9 +102,13 @@ and the value will be saved and synced with the space.
   advanced tags.
 - Editor: templates, Markdown toolbar/preview, drafts, private lock,
   attachments, advanced tags, comments.
-- Long-press sheet and title actions: archive, star, lock, delete, move.
-- Calendar: todos entry, lunar dates, recurring events, reminders; the reminder
-  service skips spaces where they are disabled.
+- Long-press sheet and title actions: add to / remove from timeline, archive,
+  star, lock, delete, move.
+- To-dos: standalone list with due dates, priorities, completion, notes, an
+  optional linked thought and optional due-date reminders.
+- Timeline: thoughts placed on a date, merged with to-dos and calendar events.
+- Calendar: lunar dates, recurring events, reminders; the reminder service
+  skips spaces where they are disabled.
 - Tags page: advanced tag group section.
 - Insights: yearly review entry.
 - Data: sync, backups, import/export, per-space import/export.

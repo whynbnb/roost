@@ -744,6 +744,8 @@ Future<void> showEntryEditor(
   final canStar = features.feature('thought.favorites', spaceId: spaceId);
   final canMove = features.feature('thought.move', spaceId: spaceId);
   final canTrash = features.feature('thought.trash', spaceId: spaceId);
+  final canTimeline =
+      features.feature('thought.timeline', spaceId: spaceId);
   final current = existing?.entry;
   final controller =
       TextEditingController(text: current?.content ?? initialText ?? '');
@@ -1518,6 +1520,12 @@ Future<void> showEntryEditor(
               } else if (value == 'move' && existing != null) {
                 final moved = await moveEntry(context, existing);
                 if (moved && context.mounted) Navigator.pop(context, true);
+              } else if (value == 'timeline' && existing != null) {
+                await setEntryTimeline(
+                  context,
+                  existing,
+                  onTimeline: existing.entry.timelineDay != null,
+                );
               }
             },
             itemBuilder: (context) => [
@@ -1550,6 +1558,19 @@ Future<void> showEntryEditor(
                   ],
                 ),
               ),
+              if (existing != null && canTimeline)
+                PopupMenuItem(
+                  value: 'timeline',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.timeline, size: 20),
+                      const SizedBox(width: 12),
+                      Text(existing.entry.timelineDay == null
+                          ? l.timelineAdd
+                          : l.timelineRemove),
+                    ],
+                  ),
+                ),
               if (existing != null &&
                   canMove &&
                   DataStore.instance.spaces.length > 1)
@@ -2221,7 +2242,14 @@ Future<void> showEntryActions(BuildContext context, EntryRef ref) async {
       DataStore.instance.feature('thought.lock', spaceId: spaceId);
   final canTrash =
       DataStore.instance.feature('thought.trash', spaceId: spaceId);
-  if (!isTrashed && !canArchive && !canStar && !canLock && !canTrash) {
+  final canTimeline =
+      DataStore.instance.feature('thought.timeline', spaceId: spaceId);
+  if (!isTrashed &&
+      !canArchive &&
+      !canStar &&
+      !canLock &&
+      !canTrash &&
+      !canTimeline) {
     return;
   }
   await showModalBottomSheet<void>(
@@ -2249,6 +2277,30 @@ Future<void> showEntryActions(BuildContext context, EntryRef ref) async {
               },
             ),
           ] else ...[
+            if (canTimeline)
+              ListTile(
+                leading: const Icon(Icons.timeline),
+                title: Text(entry.timelineDay == null
+                    ? l.timelineAdd
+                    : l.timelineRemove),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  setEntryTimeline(
+                    context,
+                    ref,
+                    onTimeline: entry.timelineDay != null,
+                  );
+                },
+              ),
+            if (canTimeline && entry.timelineDay != null)
+              ListTile(
+                leading: const Icon(Icons.edit_calendar_outlined),
+                title: Text(l.timelineChangeDay),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  setEntryTimeline(context, ref, onTimeline: true);
+                },
+              ),
             if (canArchive)
               ListTile(
                 leading: Icon(isArchived
@@ -2295,6 +2347,53 @@ Future<void> showEntryActions(BuildContext context, EntryRef ref) async {
               ),
           ],
         ],
+      ),
+    ),
+  );
+}
+
+/// 把思绪加入/移出时间线；[onTimeline] 为当前状态，切换时弹日期选择。
+Future<void> setEntryTimeline(
+  BuildContext context,
+  EntryRef ref, {
+  required bool onTimeline,
+}) async {
+  final l = AppLocalizations.of(context)!;
+  final messenger = ScaffoldMessenger.of(context);
+  final oldDay = ref.entry.timelineDay;
+  if (onTimeline) {
+    await ref.db.setThoughtTimelineDay(ref.entry.id, null);
+    if (!context.mounted) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l.timelineRemoved),
+        action: SnackBarAction(
+          label: l.undo,
+          onPressed: () => ref.db.setThoughtTimelineDay(ref.entry.id, oldDay),
+        ),
+      ),
+    );
+    return;
+  }
+  final now = DateTime.now();
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: now,
+    firstDate: DateTime(now.year - 20),
+    lastDate: DateTime(now.year + 20),
+    helpText: l.timelinePickDay,
+  );
+  if (picked == null || !context.mounted) return;
+  await ref.db.setThoughtTimelineDay(ref.entry.id, formatDay(picked));
+  if (!context.mounted) return;
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(l.timelineAdded),
+      action: SnackBarAction(
+        label: l.undo,
+        onPressed: () => ref.db.setThoughtTimelineDay(ref.entry.id, oldDay),
       ),
     ),
   );

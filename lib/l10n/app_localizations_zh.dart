@@ -1858,4 +1858,174 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutBuiltWith => '使用 Flutter 与 SQLite 构建';
+
+  @override
+  String get navTimeline => '时间线';
+
+  @override
+  String get fModuleTodos => '待办清单';
+
+  @override
+  String get fModuleTodosDesc => '独立待办：截止日、优先级与完成状态';
+
+  @override
+  String get fModuleTimeline => '时间线';
+
+  @override
+  String get fModuleTimelineDesc => '按日期汇总加入时间线的思绪、待办与日历事件';
+
+  @override
+  String get fThoughtTimeline => '加入时间线';
+
+  @override
+  String get fThoughtTimelineDesc => '把思绪手动放入时间线并按日期查看';
+
+  @override
+  String get todoFilterOpen => '未完成';
+
+  @override
+  String get todoFilterDone => '已完成';
+
+  @override
+  String get todoFilterAll => '全部';
+
+  @override
+  String get todoNew => '新建待办';
+
+  @override
+  String get todoEdit => '编辑待办';
+
+  @override
+  String get todoTitleLabel => '标题';
+
+  @override
+  String get todoTitleHint => '要做什么？';
+
+  @override
+  String get todoNoteLabel => '备注';
+
+  @override
+  String get todoNoteHint => '补充说明（可选）';
+
+  @override
+  String get todoDue => '截止';
+
+  @override
+  String get todoNoDue => '无截止日';
+
+  @override
+  String get todoDueToday => '今天到期';
+
+  @override
+  String todoOverdueDays(int days) {
+    return '逾期 $days 天';
+  }
+
+  @override
+  String get todoPriorityLabel => '优先级';
+
+  @override
+  String get todoPriorityNormal => '普通';
+
+  @override
+  String get todoPriorityImportant => '重要';
+
+  @override
+  String get todoPriorityUrgent => '紧急';
+
+  @override
+  String get todoLinkedThought => '关联思绪';
+
+  @override
+  String get todoNoLink => '不关联';
+
+  @override
+  String get todoChooseThought => '选择思绪';
+
+  @override
+  String get todoUnlink => '取消关联';
+
+  @override
+  String get todoDelete => '删除';
+
+  @override
+  String get todoDeleted => '待办已删除';
+
+  @override
+  String get todoEmptyTitle => '暂无待办';
+
+  @override
+  String get todoEmptyBody => '点右下角按钮新建一条待办。';
+
+  @override
+  String get todoDoneTitle => '已完成';
+
+  @override
+  String get todoLinkMissing => '关联的思绪已删除';
+
+  @override
+  String get todoTitleRequired => '标题不能为空';
+
+  @override
+  String get todoSearchThought => '搜索思绪';
+
+  @override
+  String get todoNoThoughts => '没有找到思绪';
+
+  @override
+  String get timelineTitle => '时间线';
+
+  @override
+  String get timelineEmptyTitle => '时间线还是空的';
+
+  @override
+  String get timelineEmptyBody => '长按一条思绪，选择「加入时间线」。';
+
+  @override
+  String get timelineFilterAll => '全部';
+
+  @override
+  String get timelineFilterThoughts => '思绪';
+
+  @override
+  String get timelineFilterTodos => '待办';
+
+  @override
+  String get timelineFilterEvents => '日历';
+
+  @override
+  String get timelineToday => '今天';
+
+  @override
+  String get timelineYesterday => '昨天';
+
+  @override
+  String get timelineAdd => '加入时间线';
+
+  @override
+  String get timelineChangeDay => '更改时间线日期';
+
+  @override
+  String get timelineRemove => '移出时间线';
+
+  @override
+  String get timelinePickDay => '时间线日期';
+
+  @override
+  String get timelineAdded => '已加入时间线';
+
+  @override
+  String get timelineRemoved => '已移出时间线';
+
+  @override
+  String get timelineNoItems => '没有符合筛选的内容';
+
+  @override
+  String get edit => '编辑';
+
+  @override
+  String get todoRemind => '提醒';
+
+  @override
+  String get todoRemindHint => '截止日当天 09:00 提醒';
 }

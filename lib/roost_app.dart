@@ -18,6 +18,8 @@ import 'pages/insights_page.dart';
 import 'pages/search_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/tags_page.dart';
+import 'pages/timeline_page.dart';
+import 'pages/todo_page.dart';
 import 'pages/wander_page.dart';
 import 'settings/app_settings.dart';
 import 'ui/entry_widgets.dart';
@@ -224,6 +226,22 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
         label: l.navHome,
         page: const HomePage(),
       ),
+      if (features.feature('module.timeline'))
+        _NavItem(
+          key: 'timeline',
+          icon: Icons.timeline_outlined,
+          selectedIcon: Icons.timeline,
+          label: l.navTimeline,
+          page: const TimelinePage(),
+        ),
+      if (features.feature('module.todos'))
+        _NavItem(
+          key: 'todos',
+          icon: Icons.checklist_outlined,
+          selectedIcon: Icons.checklist,
+          label: l.navTodos,
+          page: const TodoPage(),
+        ),
       if (features.feature('module.tags'))
         _NavItem(
           key: 'tags',
@@ -333,12 +351,13 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
     if (index < 0) index = 0;
     final current = items[index];
 
-    // 手机底栏：首页 + 按功能开关筛出的标签/日历/漫游/洞察（最多 4 个）
+    // 手机底栏：首页 + 按功能开关筛出的时间线/待办/标签/日历（最多 5 项）。
+    // 漫步与洞察仍保留在桌面导航栏；洞察在窄屏日历右上角也有入口。
     final mobileKeys = <String>[
       'home',
-      for (final key in ['tags', 'calendar', 'wander', 'insights'])
+      for (final key in ['timeline', 'todos', 'tags', 'calendar'])
         if (items.any((e) => e.key == key)) key,
-    ].take(4).toList();
+    ].take(5).toList();
     final mobileItems = [
       for (final key in mobileKeys) items.firstWhere((e) => e.key == key),
     ];
@@ -360,42 +379,10 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
               child: Row(
                 children: [
                   if (wide)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: NavigationRail(
-                        selectedIndex: index,
-                        onDestinationSelected: (i) => _go(items[i].key),
-                        labelType: NavigationRailLabelType.all,
-                        leading: Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: Column(
-                            children: [
-                              Text(
-                                '思栖',
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                              Text(
-                                'Roost',
-                                style: Theme.of(context).textTheme.labelSmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                        destinations: [
-                          for (final item in items)
-                            NavigationRailDestination(
-                              icon: Icon(item.icon),
-                              selectedIcon: Icon(item.selectedIcon),
-                              label: Text(item.label),
-                            ),
-                        ],
-                        // 左下角：当前保险库快速切换（底部留出呼吸边距）
-                        trailing: const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: SpaceSwitchButton.rail(),
-                        ),
-                        trailingAtBottom: true,
-                      ),
+                    _RoostRail(
+                      items: items,
+                      index: index,
+                      onSelected: (i) => _go(items[i].key),
                     ),
                   Expanded(child: bodyPage),
                 ],
@@ -607,6 +594,122 @@ class _CorruptedDataView extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 可滚动的桌面导航栏。
+///
+/// Flutter 自带的 `NavigationRail` 在窗口高度较小时会直接把条目挤出屏幕
+/// （条目多、又不能滚动）。这里用同样的视觉语言重做一版：
+/// 选中项带圆角指示器，中间区域可滚动，空间切换固定在底部。
+class _RoostRail extends StatelessWidget {
+  const _RoostRail({
+    required this.items,
+    required this.index,
+    required this.onSelected,
+  });
+
+  final List<_NavItem> items;
+  final int index;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: SizedBox(
+        width: 84,
+        child: Column(
+          children: [
+            Text('思栖', style: Theme.of(context).textTheme.titleMedium),
+            Text('Roost', style: Theme.of(context).textTheme.labelSmall),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Scrollbar(
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  itemCount: items.length,
+                  itemBuilder: (context, i) {
+                    final item = items[i];
+                    final selected = i == index;
+                    return _RoostRailTile(
+                      icon: selected ? item.selectedIcon : item.icon,
+                      label: item.label,
+                      selected: selected,
+                      onTap: () => onSelected(i),
+                    );
+                  },
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 4),
+              child: SpaceSwitchButton.rail(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoostRailTile extends StatelessWidget {
+  const _RoostRailTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOut,
+                width: 56,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: selected ? scheme.secondaryContainer : null,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(
+                  icon,
+                  size: 21,
+                  color: selected
+                      ? scheme.onSecondaryContainer
+                      : scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
       ),

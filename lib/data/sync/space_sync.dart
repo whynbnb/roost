@@ -34,6 +34,7 @@ class SpaceSync {
     final types = await db.select(db.eventTypes).get();
     final statuses = await db.select(db.eventStatuses).get();
     final events = await db.select(db.calendarEvents).get();
+    final tasks = await db.select(db.todos).get();
     final features = await db.select(db.featureFlags).get();
     final tombstones = await db.select(db.syncTombstones).get();
 
@@ -148,6 +149,7 @@ class SpaceSync {
               'locked': t.locked,
               'starred': t.starred,
               'pinnedAt': t.pinnedAt,
+              'timelineDay': t.timelineDay,
               'tagUids': thoughtTags[t.id] ?? const <String>[],
               'categoryUids': thoughtCategories[t.id] ?? const <String>[],
             },
@@ -226,6 +228,21 @@ class SpaceSync {
                 'remindMinutes': e.remindMinutes,
                 'updatedAt': e.updatedAt,
               },
+        ],
+        'todos': [
+          for (final t in tasks)
+            {
+              'uid': t.uid,
+              'title': t.title,
+              'note': t.note,
+              'dueDate': t.dueDate,
+              'doneAt': t.doneAt,
+              'priority': t.priority,
+              'remind': t.remind,
+              'thoughtUid': t.thoughtUid,
+              'createdAt': t.createdAt,
+              'updatedAt': t.updatedAt,
+            },
         ],
       },
       'tombstones': [
@@ -478,6 +495,7 @@ class SpaceSync {
                     locked: Value((m['locked'] as bool?) ?? false),
                     starred: Value((m['starred'] as bool?) ?? false),
                     pinnedAt: Value((m['pinnedAt'] as num?)?.toInt()),
+                    timelineDay: Value(m['timelineDay'] as String?),
                   ),
                 );
             result.thoughts++;
@@ -500,6 +518,7 @@ class SpaceSync {
                 locked: Value((m['locked'] as bool?) ?? local.locked),
                 starred: Value((m['starred'] as bool?) ?? local.starred),
                 pinnedAt: Value((m['pinnedAt'] as num?)?.toInt()),
+                timelineDay: Value(m['timelineDay'] as String?),
               ),
             );
             result.thoughts++;
@@ -856,7 +875,59 @@ class SpaceSync {
           }
         }
 
-        // 11. 功能开关（每库独立，按 updatedAt LWW）
+        // 11. 待办（按 uid LWW；关联思绪保留 uid）
+        for (final raw in (records['todos'] as List?) ?? const []) {
+          final m = (raw as Map).cast<String, dynamic>();
+          final uid = m['uid'] as String?;
+          final title = ((m['title'] ?? '') as String).trim();
+          if (uid == null || uid.isEmpty || title.isEmpty) continue;
+          if (await _blockedByTombstone(
+              db, uid, (m['updatedAt'] as num?)?.toInt() ?? 0)) {
+            continue;
+          }
+          final local = await (db.select(db.todos)
+                ..where((t) => t.uid.equals(uid)))
+              .getSingleOrNull();
+          if (local == null) {
+            await db.into(db.todos).insert(
+                  TodosCompanion.insert(
+                    uid: Value(uid),
+                    title: title,
+                    note: Value((m['note'] as String?) ?? ''),
+                    dueDate: Value(m['dueDate'] as String?),
+                    doneAt: Value((m['doneAt'] as num?)?.toInt()),
+                    priority: Value((m['priority'] as num?)?.toInt() ?? 0),
+                    remind: Value((m['remind'] as bool?) ?? false),
+                    thoughtUid: Value(m['thoughtUid'] as String?),
+                    createdAt: Value((m['createdAt'] as num?)?.toInt() ??
+                        DateTime.now().millisecondsSinceEpoch),
+                    updatedAt: Value((m['updatedAt'] as num?)?.toInt() ?? 0),
+                  ),
+                );
+            result.todos++;
+          } else if (_wins(local.updatedAt, m['updatedAt'],
+              _todoJson(local), m)) {
+            await (db.update(db.todos)
+                  ..where((t) => t.id.equals(local.id)))
+                .write(
+              TodosCompanion(
+                title: Value(title),
+                note: Value((m['note'] as String?) ?? local.note),
+                dueDate: Value(m['dueDate'] as String?),
+                doneAt: Value((m['doneAt'] as num?)?.toInt()),
+                priority:
+                    Value((m['priority'] as num?)?.toInt() ?? local.priority),
+                remind: Value((m['remind'] as bool?) ?? local.remind),
+                thoughtUid: Value(m['thoughtUid'] as String?),
+                updatedAt: Value(
+                    (m['updatedAt'] as num?)?.toInt() ?? local.updatedAt),
+              ),
+            );
+            result.todos++;
+          }
+        }
+
+        // 12. 功能开关（每库独立，按 updatedAt LWW）
         final incomingFeatures = <String, (String, int)>{};
         for (final raw in (records['features'] as List?) ?? const []) {
           final m = (raw as Map).cast<String, dynamic>();
@@ -870,7 +941,7 @@ class SpaceSync {
           result.features += await db.mergeFeatureFlags(incomingFeatures);
         }
 
-        // 12. 墓碑：写入本地并删除对应实体
+        // 13. 墓碑：写入本地并删除对应实体
         for (final raw in (snapshot['tombstones'] as List?) ?? const []) {
           final m = (raw as Map).cast<String, dynamic>();
           final uid = m['uid'] as String?;
@@ -997,6 +1068,13 @@ class SpaceSync {
               ..where((t) => t.id.equals(row.id)))
             .go();
         return true;
+      case 'todo':
+        final row = await (db.select(db.todos)
+              ..where((t) => t.uid.equals(uid)))
+            .getSingleOrNull();
+        if (row == null || row.updatedAt > deletedAt) return false;
+        await (db.delete(db.todos)..where((t) => t.id.equals(row.id))).go();
+        return true;
       case 'event':
         final row = await (db.select(db.calendarEvents)
               ..where((t) => t.uid.equals(uid)))
@@ -1068,6 +1146,18 @@ class SpaceSync {
         'locked': t.locked,
         'starred': t.starred,
         'pinnedAt': t.pinnedAt,
+        'timelineDay': t.timelineDay,
+        'updatedAt': t.updatedAt,
+      };
+
+  static Map<String, dynamic> _todoJson(TodoTask t) => {
+        'title': t.title,
+        'note': t.note,
+        'dueDate': t.dueDate,
+        'doneAt': t.doneAt,
+        'priority': t.priority,
+        'remind': t.remind,
+        'thoughtUid': t.thoughtUid,
         'updatedAt': t.updatedAt,
       };
 
@@ -1128,6 +1218,7 @@ class SyncMergeResult {
   int eventTypes = 0;
   int eventStatuses = 0;
   int events = 0;
+  int todos = 0;
   int features = 0;
   int deleted = 0;
   int missingBlobs = 0;
@@ -1143,6 +1234,7 @@ class SyncMergeResult {
       eventTypes +
       eventStatuses +
       events +
+      todos +
       features +
       deleted;
 }

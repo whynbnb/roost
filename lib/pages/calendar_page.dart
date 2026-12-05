@@ -69,8 +69,8 @@ class _CalendarPageState extends State<CalendarPage> {
                 ),
               ),
             ),
-          // 待办聚合：跨类型汇总未完成的事件
-          if (DataStore.instance.feature('calendar.todos'))
+          // 独立待办清单
+          if (DataStore.instance.feature('module.todos'))
             IconButton(
               icon: const Icon(Icons.checklist),
               tooltip: l.todosTitle,

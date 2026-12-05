@@ -1907,4 +1907,178 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutBuiltWith => 'Built with Flutter and SQLite';
+
+  @override
+  String get navTimeline => 'Timeline';
+
+  @override
+  String get fModuleTodos => 'To-do list';
+
+  @override
+  String get fModuleTodosDesc =>
+      'Standalone tasks with due dates, priorities and completion';
+
+  @override
+  String get fModuleTimeline => 'Timeline';
+
+  @override
+  String get fModuleTimelineDesc =>
+      'Thoughts added to the timeline, plus to-dos and calendar events by date';
+
+  @override
+  String get fThoughtTimeline => 'Add to timeline';
+
+  @override
+  String get fThoughtTimelineDesc =>
+      'Place thoughts on the timeline and view them by date';
+
+  @override
+  String get todoFilterOpen => 'Open';
+
+  @override
+  String get todoFilterDone => 'Done';
+
+  @override
+  String get todoFilterAll => 'All';
+
+  @override
+  String get todoNew => 'New to-do';
+
+  @override
+  String get todoEdit => 'Edit to-do';
+
+  @override
+  String get todoTitleLabel => 'Title';
+
+  @override
+  String get todoTitleHint => 'What needs doing?';
+
+  @override
+  String get todoNoteLabel => 'Notes';
+
+  @override
+  String get todoNoteHint => 'Optional details';
+
+  @override
+  String get todoDue => 'Due';
+
+  @override
+  String get todoNoDue => 'No due date';
+
+  @override
+  String get todoDueToday => 'Due today';
+
+  @override
+  String todoOverdueDays(int days) {
+    return '$days days overdue';
+  }
+
+  @override
+  String get todoPriorityLabel => 'Priority';
+
+  @override
+  String get todoPriorityNormal => 'Normal';
+
+  @override
+  String get todoPriorityImportant => 'Important';
+
+  @override
+  String get todoPriorityUrgent => 'Urgent';
+
+  @override
+  String get todoLinkedThought => 'Linked thought';
+
+  @override
+  String get todoNoLink => 'None';
+
+  @override
+  String get todoChooseThought => 'Choose a thought';
+
+  @override
+  String get todoUnlink => 'Remove link';
+
+  @override
+  String get todoDelete => 'Delete';
+
+  @override
+  String get todoDeleted => 'To-do deleted';
+
+  @override
+  String get todoEmptyTitle => 'Nothing to do';
+
+  @override
+  String get todoEmptyBody => 'Tap the button to add a to-do.';
+
+  @override
+  String get todoDoneTitle => 'Completed';
+
+  @override
+  String get todoLinkMissing => 'Linked thought was deleted';
+
+  @override
+  String get todoTitleRequired => 'Title cannot be empty';
+
+  @override
+  String get todoSearchThought => 'Search thoughts';
+
+  @override
+  String get todoNoThoughts => 'No thoughts found';
+
+  @override
+  String get timelineTitle => 'Timeline';
+
+  @override
+  String get timelineEmptyTitle => 'Your timeline is empty';
+
+  @override
+  String get timelineEmptyBody =>
+      'Long-press a thought and choose \"Add to timeline\".';
+
+  @override
+  String get timelineFilterAll => 'All';
+
+  @override
+  String get timelineFilterThoughts => 'Thoughts';
+
+  @override
+  String get timelineFilterTodos => 'To-dos';
+
+  @override
+  String get timelineFilterEvents => 'Calendar';
+
+  @override
+  String get timelineToday => 'Today';
+
+  @override
+  String get timelineYesterday => 'Yesterday';
+
+  @override
+  String get timelineAdd => 'Add to timeline';
+
+  @override
+  String get timelineChangeDay => 'Change timeline date';
+
+  @override
+  String get timelineRemove => 'Remove from timeline';
+
+  @override
+  String get timelinePickDay => 'Timeline date';
+
+  @override
+  String get timelineAdded => 'Added to timeline';
+
+  @override
+  String get timelineRemoved => 'Removed from timeline';
+
+  @override
+  String get timelineNoItems => 'Nothing matches this filter';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get todoRemind => 'Reminder';
+
+  @override
+  String get todoRemindHint => 'Notify at 09:00 on the due date';
 }

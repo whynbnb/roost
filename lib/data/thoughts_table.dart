@@ -50,6 +50,8 @@ class Thoughts extends Table {
   BoolColumn get starred => boolean().withDefault(const Constant(false))();
   // 置顶时间（UTC 毫秒）；非空即置顶，列表排序优先
   IntColumn get pinnedAt => integer().nullable()();
+  // 加入时间线后的展示日期（yyyy-MM-dd）；null = 不在时间线上
+  TextColumn get timelineDay => text().nullable()();
   // 同步标识（跨设备稳定 id）
   TextColumn get uid => text().clientDefault(newUid)();
 }
@@ -217,6 +219,31 @@ class Reactions extends Table {
       integer().references(Thoughts, #id, onDelete: KeyAction.cascade)();
   IntColumn get kind => intEnum<ReactionKind>()();
   IntColumn get createdAt => integer()();
+  // 同步标识与更新时间
+  TextColumn get uid => text().clientDefault(newUid)();
+  IntColumn get updatedAt => integer()
+      .clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
+}
+
+/// 独立待办：标题、备注、截止日、完成时间、优先级，可关联一条思绪。
+/// 与日历事件完全独立：日历事件仍是日程，待办是任务清单。
+@DataClassName('TodoTask')
+class Todos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  // 截止日（yyyy-MM-dd）；null = 无截止日
+  TextColumn get dueDate => text().nullable()();
+  // 完成时间（UTC 毫秒）；null = 未完成
+  IntColumn get doneAt => integer().nullable()();
+  // 0 普通 / 1 重要 / 2 紧急
+  IntColumn get priority => integer().withDefault(const Constant(0))();
+  // 截止日当天 09:00 推送本地提醒（需要截止日）
+  BoolColumn get remind => boolean().withDefault(const Constant(false))();
+  // 关联思绪的跨设备 uid；思绪删除后保留原值（显示为已失效）
+  TextColumn get thoughtUid => text().nullable()();
+  IntColumn get createdAt =>
+      integer().clientDefault(() => DateTime.now().millisecondsSinceEpoch)();
   // 同步标识与更新时间
   TextColumn get uid => text().clientDefault(newUid)();
   IntColumn get updatedAt => integer()

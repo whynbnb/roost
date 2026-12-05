@@ -125,6 +125,17 @@ class $ThoughtsTable extends Thoughts
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _timelineDayMeta = const VerificationMeta(
+    'timelineDay',
+  );
+  @override
+  late final GeneratedColumn<String> timelineDay = GeneratedColumn<String>(
+    'timeline_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _uidMeta = const VerificationMeta('uid');
   @override
   late final GeneratedColumn<String> uid = GeneratedColumn<String>(
@@ -147,6 +158,7 @@ class $ThoughtsTable extends Thoughts
     locked,
     starred,
     pinnedAt,
+    timelineDay,
     uid,
   ];
   @override
@@ -226,6 +238,15 @@ class $ThoughtsTable extends Thoughts
         pinnedAt.isAcceptableOrUnknown(data['pinned_at']!, _pinnedAtMeta),
       );
     }
+    if (data.containsKey('timeline_day')) {
+      context.handle(
+        _timelineDayMeta,
+        timelineDay.isAcceptableOrUnknown(
+          data['timeline_day']!,
+          _timelineDayMeta,
+        ),
+      );
+    }
     if (data.containsKey('uid')) {
       context.handle(
         _uidMeta,
@@ -281,6 +302,10 @@ class $ThoughtsTable extends Thoughts
         DriftSqlType.int,
         data['${effectivePrefix}pinned_at'],
       ),
+      timelineDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}timeline_day'],
+      ),
       uid: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}uid'],
@@ -305,6 +330,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
   final bool locked;
   final bool starred;
   final int? pinnedAt;
+  final String? timelineDay;
   final String uid;
   const ThoughtEntry({
     required this.id,
@@ -317,6 +343,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     required this.locked,
     required this.starred,
     this.pinnedAt,
+    this.timelineDay,
     required this.uid,
   });
   @override
@@ -337,6 +364,9 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     map['starred'] = Variable<bool>(starred);
     if (!nullToAbsent || pinnedAt != null) {
       map['pinned_at'] = Variable<int>(pinnedAt);
+    }
+    if (!nullToAbsent || timelineDay != null) {
+      map['timeline_day'] = Variable<String>(timelineDay);
     }
     map['uid'] = Variable<String>(uid);
     return map;
@@ -360,6 +390,9 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       pinnedAt: pinnedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(pinnedAt),
+      timelineDay: timelineDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(timelineDay),
       uid: Value(uid),
     );
   }
@@ -380,6 +413,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       locked: serializer.fromJson<bool>(json['locked']),
       starred: serializer.fromJson<bool>(json['starred']),
       pinnedAt: serializer.fromJson<int?>(json['pinnedAt']),
+      timelineDay: serializer.fromJson<String?>(json['timelineDay']),
       uid: serializer.fromJson<String>(json['uid']),
     );
   }
@@ -397,6 +431,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       'locked': serializer.toJson<bool>(locked),
       'starred': serializer.toJson<bool>(starred),
       'pinnedAt': serializer.toJson<int?>(pinnedAt),
+      'timelineDay': serializer.toJson<String?>(timelineDay),
       'uid': serializer.toJson<String>(uid),
     };
   }
@@ -412,6 +447,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     bool? locked,
     bool? starred,
     Value<int?> pinnedAt = const Value.absent(),
+    Value<String?> timelineDay = const Value.absent(),
     String? uid,
   }) => ThoughtEntry(
     id: id ?? this.id,
@@ -424,6 +460,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     locked: locked ?? this.locked,
     starred: starred ?? this.starred,
     pinnedAt: pinnedAt.present ? pinnedAt.value : this.pinnedAt,
+    timelineDay: timelineDay.present ? timelineDay.value : this.timelineDay,
     uid: uid ?? this.uid,
   );
   ThoughtEntry copyWithCompanion(ThoughtsCompanion data) {
@@ -440,6 +477,9 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
       locked: data.locked.present ? data.locked.value : this.locked,
       starred: data.starred.present ? data.starred.value : this.starred,
       pinnedAt: data.pinnedAt.present ? data.pinnedAt.value : this.pinnedAt,
+      timelineDay: data.timelineDay.present
+          ? data.timelineDay.value
+          : this.timelineDay,
       uid: data.uid.present ? data.uid.value : this.uid,
     );
   }
@@ -457,6 +497,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
           ..write('locked: $locked, ')
           ..write('starred: $starred, ')
           ..write('pinnedAt: $pinnedAt, ')
+          ..write('timelineDay: $timelineDay, ')
           ..write('uid: $uid')
           ..write(')'))
         .toString();
@@ -474,6 +515,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
     locked,
     starred,
     pinnedAt,
+    timelineDay,
     uid,
   );
   @override
@@ -490,6 +532,7 @@ class ThoughtEntry extends DataClass implements Insertable<ThoughtEntry> {
           other.locked == this.locked &&
           other.starred == this.starred &&
           other.pinnedAt == this.pinnedAt &&
+          other.timelineDay == this.timelineDay &&
           other.uid == this.uid);
 }
 
@@ -504,6 +547,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
   final Value<bool> locked;
   final Value<bool> starred;
   final Value<int?> pinnedAt;
+  final Value<String?> timelineDay;
   final Value<String> uid;
   const ThoughtsCompanion({
     this.id = const Value.absent(),
@@ -516,6 +560,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     this.locked = const Value.absent(),
     this.starred = const Value.absent(),
     this.pinnedAt = const Value.absent(),
+    this.timelineDay = const Value.absent(),
     this.uid = const Value.absent(),
   });
   ThoughtsCompanion.insert({
@@ -529,6 +574,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     this.locked = const Value.absent(),
     this.starred = const Value.absent(),
     this.pinnedAt = const Value.absent(),
+    this.timelineDay = const Value.absent(),
     this.uid = const Value.absent(),
   }) : content = Value(content),
        day = Value(day),
@@ -545,6 +591,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     Expression<bool>? locked,
     Expression<bool>? starred,
     Expression<int>? pinnedAt,
+    Expression<String>? timelineDay,
     Expression<String>? uid,
   }) {
     return RawValuesInsertable({
@@ -558,6 +605,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
       if (locked != null) 'locked': locked,
       if (starred != null) 'starred': starred,
       if (pinnedAt != null) 'pinned_at': pinnedAt,
+      if (timelineDay != null) 'timeline_day': timelineDay,
       if (uid != null) 'uid': uid,
     });
   }
@@ -573,6 +621,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     Value<bool>? locked,
     Value<bool>? starred,
     Value<int?>? pinnedAt,
+    Value<String?>? timelineDay,
     Value<String>? uid,
   }) {
     return ThoughtsCompanion(
@@ -586,6 +635,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
       locked: locked ?? this.locked,
       starred: starred ?? this.starred,
       pinnedAt: pinnedAt ?? this.pinnedAt,
+      timelineDay: timelineDay ?? this.timelineDay,
       uid: uid ?? this.uid,
     );
   }
@@ -623,6 +673,9 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
     if (pinnedAt.present) {
       map['pinned_at'] = Variable<int>(pinnedAt.value);
     }
+    if (timelineDay.present) {
+      map['timeline_day'] = Variable<String>(timelineDay.value);
+    }
     if (uid.present) {
       map['uid'] = Variable<String>(uid.value);
     }
@@ -642,6 +695,7 @@ class ThoughtsCompanion extends UpdateCompanion<ThoughtEntry> {
           ..write('locked: $locked, ')
           ..write('starred: $starred, ')
           ..write('pinnedAt: $pinnedAt, ')
+          ..write('timelineDay: $timelineDay, ')
           ..write('uid: $uid')
           ..write(')'))
         .toString();
@@ -4299,6 +4353,637 @@ class ReactionsCompanion extends UpdateCompanion<Reaction> {
   }
 }
 
+class $TodosTable extends Todos with TableInfo<$TodosTable, TodoTask> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TodosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<String> dueDate = GeneratedColumn<String>(
+    'due_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _doneAtMeta = const VerificationMeta('doneAt');
+  @override
+  late final GeneratedColumn<int> doneAt = GeneratedColumn<int>(
+    'done_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<int> priority = GeneratedColumn<int>(
+    'priority',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _remindMeta = const VerificationMeta('remind');
+  @override
+  late final GeneratedColumn<bool> remind = GeneratedColumn<bool>(
+    'remind',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("remind" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _thoughtUidMeta = const VerificationMeta(
+    'thoughtUid',
+  );
+  @override
+  late final GeneratedColumn<String> thoughtUid = GeneratedColumn<String>(
+    'thought_uid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newUid,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().millisecondsSinceEpoch,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    note,
+    dueDate,
+    doneAt,
+    priority,
+    remind,
+    thoughtUid,
+    createdAt,
+    uid,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'todos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TodoTask> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    }
+    if (data.containsKey('done_at')) {
+      context.handle(
+        _doneAtMeta,
+        doneAt.isAcceptableOrUnknown(data['done_at']!, _doneAtMeta),
+      );
+    }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
+      );
+    }
+    if (data.containsKey('remind')) {
+      context.handle(
+        _remindMeta,
+        remind.isAcceptableOrUnknown(data['remind']!, _remindMeta),
+      );
+    }
+    if (data.containsKey('thought_uid')) {
+      context.handle(
+        _thoughtUidMeta,
+        thoughtUid.isAcceptableOrUnknown(data['thought_uid']!, _thoughtUidMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TodoTask map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TodoTask(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_date'],
+      ),
+      doneAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}done_at'],
+      ),
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}priority'],
+      )!,
+      remind: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}remind'],
+      )!,
+      thoughtUid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thought_uid'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TodosTable createAlias(String alias) {
+    return $TodosTable(attachedDatabase, alias);
+  }
+}
+
+class TodoTask extends DataClass implements Insertable<TodoTask> {
+  final int id;
+  final String title;
+  final String note;
+  final String? dueDate;
+  final int? doneAt;
+  final int priority;
+  final bool remind;
+  final String? thoughtUid;
+  final int createdAt;
+  final String uid;
+  final int updatedAt;
+  const TodoTask({
+    required this.id,
+    required this.title,
+    required this.note,
+    this.dueDate,
+    this.doneAt,
+    required this.priority,
+    required this.remind,
+    this.thoughtUid,
+    required this.createdAt,
+    required this.uid,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['note'] = Variable<String>(note);
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<String>(dueDate);
+    }
+    if (!nullToAbsent || doneAt != null) {
+      map['done_at'] = Variable<int>(doneAt);
+    }
+    map['priority'] = Variable<int>(priority);
+    map['remind'] = Variable<bool>(remind);
+    if (!nullToAbsent || thoughtUid != null) {
+      map['thought_uid'] = Variable<String>(thoughtUid);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    map['uid'] = Variable<String>(uid);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  TodosCompanion toCompanion(bool nullToAbsent) {
+    return TodosCompanion(
+      id: Value(id),
+      title: Value(title),
+      note: Value(note),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
+      doneAt: doneAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(doneAt),
+      priority: Value(priority),
+      remind: Value(remind),
+      thoughtUid: thoughtUid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thoughtUid),
+      createdAt: Value(createdAt),
+      uid: Value(uid),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory TodoTask.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TodoTask(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      note: serializer.fromJson<String>(json['note']),
+      dueDate: serializer.fromJson<String?>(json['dueDate']),
+      doneAt: serializer.fromJson<int?>(json['doneAt']),
+      priority: serializer.fromJson<int>(json['priority']),
+      remind: serializer.fromJson<bool>(json['remind']),
+      thoughtUid: serializer.fromJson<String?>(json['thoughtUid']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      uid: serializer.fromJson<String>(json['uid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'note': serializer.toJson<String>(note),
+      'dueDate': serializer.toJson<String?>(dueDate),
+      'doneAt': serializer.toJson<int?>(doneAt),
+      'priority': serializer.toJson<int>(priority),
+      'remind': serializer.toJson<bool>(remind),
+      'thoughtUid': serializer.toJson<String?>(thoughtUid),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'uid': serializer.toJson<String>(uid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  TodoTask copyWith({
+    int? id,
+    String? title,
+    String? note,
+    Value<String?> dueDate = const Value.absent(),
+    Value<int?> doneAt = const Value.absent(),
+    int? priority,
+    bool? remind,
+    Value<String?> thoughtUid = const Value.absent(),
+    int? createdAt,
+    String? uid,
+    int? updatedAt,
+  }) => TodoTask(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    note: note ?? this.note,
+    dueDate: dueDate.present ? dueDate.value : this.dueDate,
+    doneAt: doneAt.present ? doneAt.value : this.doneAt,
+    priority: priority ?? this.priority,
+    remind: remind ?? this.remind,
+    thoughtUid: thoughtUid.present ? thoughtUid.value : this.thoughtUid,
+    createdAt: createdAt ?? this.createdAt,
+    uid: uid ?? this.uid,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  TodoTask copyWithCompanion(TodosCompanion data) {
+    return TodoTask(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      note: data.note.present ? data.note.value : this.note,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      doneAt: data.doneAt.present ? data.doneAt.value : this.doneAt,
+      priority: data.priority.present ? data.priority.value : this.priority,
+      remind: data.remind.present ? data.remind.value : this.remind,
+      thoughtUid: data.thoughtUid.present
+          ? data.thoughtUid.value
+          : this.thoughtUid,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TodoTask(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('note: $note, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('doneAt: $doneAt, ')
+          ..write('priority: $priority, ')
+          ..write('remind: $remind, ')
+          ..write('thoughtUid: $thoughtUid, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    note,
+    dueDate,
+    doneAt,
+    priority,
+    remind,
+    thoughtUid,
+    createdAt,
+    uid,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TodoTask &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.note == this.note &&
+          other.dueDate == this.dueDate &&
+          other.doneAt == this.doneAt &&
+          other.priority == this.priority &&
+          other.remind == this.remind &&
+          other.thoughtUid == this.thoughtUid &&
+          other.createdAt == this.createdAt &&
+          other.uid == this.uid &&
+          other.updatedAt == this.updatedAt);
+}
+
+class TodosCompanion extends UpdateCompanion<TodoTask> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<String> note;
+  final Value<String?> dueDate;
+  final Value<int?> doneAt;
+  final Value<int> priority;
+  final Value<bool> remind;
+  final Value<String?> thoughtUid;
+  final Value<int> createdAt;
+  final Value<String> uid;
+  final Value<int> updatedAt;
+  const TodosCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.note = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.doneAt = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.remind = const Value.absent(),
+    this.thoughtUid = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  TodosCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    this.note = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.doneAt = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.remind = const Value.absent(),
+    this.thoughtUid = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : title = Value(title);
+  static Insertable<TodoTask> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<String>? note,
+    Expression<String>? dueDate,
+    Expression<int>? doneAt,
+    Expression<int>? priority,
+    Expression<bool>? remind,
+    Expression<String>? thoughtUid,
+    Expression<int>? createdAt,
+    Expression<String>? uid,
+    Expression<int>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (note != null) 'note': note,
+      if (dueDate != null) 'due_date': dueDate,
+      if (doneAt != null) 'done_at': doneAt,
+      if (priority != null) 'priority': priority,
+      if (remind != null) 'remind': remind,
+      if (thoughtUid != null) 'thought_uid': thoughtUid,
+      if (createdAt != null) 'created_at': createdAt,
+      if (uid != null) 'uid': uid,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  TodosCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<String>? note,
+    Value<String?>? dueDate,
+    Value<int?>? doneAt,
+    Value<int>? priority,
+    Value<bool>? remind,
+    Value<String?>? thoughtUid,
+    Value<int>? createdAt,
+    Value<String>? uid,
+    Value<int>? updatedAt,
+  }) {
+    return TodosCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      note: note ?? this.note,
+      dueDate: dueDate ?? this.dueDate,
+      doneAt: doneAt ?? this.doneAt,
+      priority: priority ?? this.priority,
+      remind: remind ?? this.remind,
+      thoughtUid: thoughtUid ?? this.thoughtUid,
+      createdAt: createdAt ?? this.createdAt,
+      uid: uid ?? this.uid,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<String>(dueDate.value);
+    }
+    if (doneAt.present) {
+      map['done_at'] = Variable<int>(doneAt.value);
+    }
+    if (priority.present) {
+      map['priority'] = Variable<int>(priority.value);
+    }
+    if (remind.present) {
+      map['remind'] = Variable<bool>(remind.value);
+    }
+    if (thoughtUid.present) {
+      map['thought_uid'] = Variable<String>(thoughtUid.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TodosCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('note: $note, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('doneAt: $doneAt, ')
+          ..write('priority: $priority, ')
+          ..write('remind: $remind, ')
+          ..write('thoughtUid: $thoughtUid, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('uid: $uid, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $EventTypesTable extends EventTypes
     with TableInfo<$EventTypesTable, EventType> {
   @override
@@ -7352,6 +8037,7 @@ abstract class _$ThoughtsDb extends GeneratedDatabase {
   );
   late final $CommentsTable comments = $CommentsTable(this);
   late final $ReactionsTable reactions = $ReactionsTable(this);
+  late final $TodosTable todos = $TodosTable(this);
   late final $EventTypesTable eventTypes = $EventTypesTable(this);
   late final $EventStatusesTable eventStatuses = $EventStatusesTable(this);
   late final $CalendarEventsTable calendarEvents = $CalendarEventsTable(this);
@@ -7377,6 +8063,7 @@ abstract class _$ThoughtsDb extends GeneratedDatabase {
     attachmentBlobs,
     comments,
     reactions,
+    todos,
     eventTypes,
     eventStatuses,
     calendarEvents,
@@ -7487,6 +8174,7 @@ typedef $$ThoughtsTableCreateCompanionBuilder =
       Value<bool> locked,
       Value<bool> starred,
       Value<int?> pinnedAt,
+      Value<String?> timelineDay,
       Value<String> uid,
     });
 typedef $$ThoughtsTableUpdateCompanionBuilder =
@@ -7501,6 +8189,7 @@ typedef $$ThoughtsTableUpdateCompanionBuilder =
       Value<bool> locked,
       Value<bool> starred,
       Value<int?> pinnedAt,
+      Value<String?> timelineDay,
       Value<String> uid,
     });
 
@@ -7658,6 +8347,11 @@ class $$ThoughtsTableFilterComposer
 
   ColumnFilters<int> get pinnedAt => $composableBuilder(
     column: $table.pinnedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timelineDay => $composableBuilder(
+    column: $table.timelineDay,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7851,6 +8545,11 @@ class $$ThoughtsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get timelineDay => $composableBuilder(
+    column: $table.timelineDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get uid => $composableBuilder(
     column: $table.uid,
     builder: (column) => ColumnOrderings(column),
@@ -7897,6 +8596,11 @@ class $$ThoughtsTableAnnotationComposer
 
   GeneratedColumn<int> get pinnedAt =>
       $composableBuilder(column: $table.pinnedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get timelineDay => $composableBuilder(
+    column: $table.timelineDay,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get uid =>
       $composableBuilder(column: $table.uid, builder: (column) => column);
@@ -8072,6 +8776,7 @@ class $$ThoughtsTableTableManager
                 Value<bool> locked = const Value.absent(),
                 Value<bool> starred = const Value.absent(),
                 Value<int?> pinnedAt = const Value.absent(),
+                Value<String?> timelineDay = const Value.absent(),
                 Value<String> uid = const Value.absent(),
               }) => ThoughtsCompanion(
                 id: id,
@@ -8084,6 +8789,7 @@ class $$ThoughtsTableTableManager
                 locked: locked,
                 starred: starred,
                 pinnedAt: pinnedAt,
+                timelineDay: timelineDay,
                 uid: uid,
               ),
           createCompanionCallback:
@@ -8098,6 +8804,7 @@ class $$ThoughtsTableTableManager
                 Value<bool> locked = const Value.absent(),
                 Value<bool> starred = const Value.absent(),
                 Value<int?> pinnedAt = const Value.absent(),
+                Value<String?> timelineDay = const Value.absent(),
                 Value<String> uid = const Value.absent(),
               }) => ThoughtsCompanion.insert(
                 id: id,
@@ -8110,6 +8817,7 @@ class $$ThoughtsTableTableManager
                 locked: locked,
                 starred: starred,
                 pinnedAt: pinnedAt,
+                timelineDay: timelineDay,
                 uid: uid,
               ),
           withReferenceMapper: (p0) => p0
@@ -11624,6 +12332,308 @@ typedef $$ReactionsTableProcessedTableManager =
       Reaction,
       PrefetchHooks Function({bool thoughtId})
     >;
+typedef $$TodosTableCreateCompanionBuilder =
+    TodosCompanion Function({
+      Value<int> id,
+      required String title,
+      Value<String> note,
+      Value<String?> dueDate,
+      Value<int?> doneAt,
+      Value<int> priority,
+      Value<bool> remind,
+      Value<String?> thoughtUid,
+      Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
+    });
+typedef $$TodosTableUpdateCompanionBuilder =
+    TodosCompanion Function({
+      Value<int> id,
+      Value<String> title,
+      Value<String> note,
+      Value<String?> dueDate,
+      Value<int?> doneAt,
+      Value<int> priority,
+      Value<bool> remind,
+      Value<String?> thoughtUid,
+      Value<int> createdAt,
+      Value<String> uid,
+      Value<int> updatedAt,
+    });
+
+class $$TodosTableFilterComposer extends Composer<_$ThoughtsDb, $TodosTable> {
+  $$TodosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get doneAt => $composableBuilder(
+    column: $table.doneAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get remind => $composableBuilder(
+    column: $table.remind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thoughtUid => $composableBuilder(
+    column: $table.thoughtUid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TodosTableOrderingComposer extends Composer<_$ThoughtsDb, $TodosTable> {
+  $$TodosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get doneAt => $composableBuilder(
+    column: $table.doneAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get remind => $composableBuilder(
+    column: $table.remind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thoughtUid => $composableBuilder(
+    column: $table.thoughtUid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TodosTableAnnotationComposer
+    extends Composer<_$ThoughtsDb, $TodosTable> {
+  $$TodosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<int> get doneAt =>
+      $composableBuilder(column: $table.doneAt, builder: (column) => column);
+
+  GeneratedColumn<int> get priority =>
+      $composableBuilder(column: $table.priority, builder: (column) => column);
+
+  GeneratedColumn<bool> get remind =>
+      $composableBuilder(column: $table.remind, builder: (column) => column);
+
+  GeneratedColumn<String> get thoughtUid => $composableBuilder(
+    column: $table.thoughtUid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$TodosTableTableManager
+    extends
+        RootTableManager<
+          _$ThoughtsDb,
+          $TodosTable,
+          TodoTask,
+          $$TodosTableFilterComposer,
+          $$TodosTableOrderingComposer,
+          $$TodosTableAnnotationComposer,
+          $$TodosTableCreateCompanionBuilder,
+          $$TodosTableUpdateCompanionBuilder,
+          (TodoTask, BaseReferences<_$ThoughtsDb, $TodosTable, TodoTask>),
+          TodoTask,
+          PrefetchHooks Function()
+        > {
+  $$TodosTableTableManager(_$ThoughtsDb db, $TodosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TodosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TodosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TodosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<String?> dueDate = const Value.absent(),
+                Value<int?> doneAt = const Value.absent(),
+                Value<int> priority = const Value.absent(),
+                Value<bool> remind = const Value.absent(),
+                Value<String?> thoughtUid = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+              }) => TodosCompanion(
+                id: id,
+                title: title,
+                note: note,
+                dueDate: dueDate,
+                doneAt: doneAt,
+                priority: priority,
+                remind: remind,
+                thoughtUid: thoughtUid,
+                createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                Value<String> note = const Value.absent(),
+                Value<String?> dueDate = const Value.absent(),
+                Value<int?> doneAt = const Value.absent(),
+                Value<int> priority = const Value.absent(),
+                Value<bool> remind = const Value.absent(),
+                Value<String?> thoughtUid = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+              }) => TodosCompanion.insert(
+                id: id,
+                title: title,
+                note: note,
+                dueDate: dueDate,
+                doneAt: doneAt,
+                priority: priority,
+                remind: remind,
+                thoughtUid: thoughtUid,
+                createdAt: createdAt,
+                uid: uid,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TodosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ThoughtsDb,
+      $TodosTable,
+      TodoTask,
+      $$TodosTableFilterComposer,
+      $$TodosTableOrderingComposer,
+      $$TodosTableAnnotationComposer,
+      $$TodosTableCreateCompanionBuilder,
+      $$TodosTableUpdateCompanionBuilder,
+      (TodoTask, BaseReferences<_$ThoughtsDb, $TodosTable, TodoTask>),
+      TodoTask,
+      PrefetchHooks Function()
+    >;
 typedef $$EventTypesTableCreateCompanionBuilder =
     EventTypesCompanion Function({
       Value<int> id,
@@ -13931,6 +14941,8 @@ class $ThoughtsDbManager {
       $$CommentsTableTableManager(_db, _db.comments);
   $$ReactionsTableTableManager get reactions =>
       $$ReactionsTableTableManager(_db, _db.reactions);
+  $$TodosTableTableManager get todos =>
+      $$TodosTableTableManager(_db, _db.todos);
   $$EventTypesTableTableManager get eventTypes =>
       $$EventTypesTableTableManager(_db, _db.eventTypes);
   $$EventStatusesTableTableManager get eventStatuses =>

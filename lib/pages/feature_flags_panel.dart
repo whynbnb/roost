@@ -301,6 +301,8 @@ IconData _groupIcon(FeatureGroup group) => switch (group) {
 
 (String, String) _featureText(AppLocalizations l, String key) =>
     switch (key) {
+      'module.timeline' => (l.fModuleTimeline, l.fModuleTimelineDesc),
+      'module.todos' => (l.fModuleTodos, l.fModuleTodosDesc),
       'module.tags' => (l.fModuleTags, l.fModuleTagsDesc),
       'module.calendar' => (l.fModuleCalendar, l.fModuleCalendarDesc),
       'module.insights' => (l.fModuleInsights, l.fModuleInsightsDesc),
@@ -320,6 +322,8 @@ IconData _groupIcon(FeatureGroup group) => switch (group) {
       'thought.archive' => (l.fThoughtArchive, l.fThoughtArchiveDesc),
       'thought.trash' => (l.fThoughtTrash, l.fThoughtTrashDesc),
       'thought.move' => (l.fThoughtMove, l.fThoughtMoveDesc),
+      'thought.timeline' =>
+        (l.fThoughtTimeline, l.fThoughtTimelineDesc),
       'tags.advanced' => (l.fTagsAdvanced, l.fTagsAdvancedDesc),
       'views.smart' => (l.fViewsSmart, l.fViewsSmartDesc),
       'views.cross_space' => (l.fViewsCrossSpace, l.fViewsCrossSpaceDesc),
@@ -328,7 +332,6 @@ IconData _groupIcon(FeatureGroup group) => switch (group) {
       'calendar.lunar' => (l.fCalendarLunar, l.fCalendarLunarDesc),
       'calendar.recurring' =>
         (l.fCalendarRecurring, l.fCalendarRecurringDesc),
-      'calendar.todos' => (l.fCalendarTodos, l.fCalendarTodosDesc),
       'review.yearly' => (l.fReviewYearly, l.fReviewYearlyDesc),
       'data.export' => (l.fDataExport, l.fDataExportDesc),
       'data.backup' => (l.fDataBackup, l.fDataBackupDesc),

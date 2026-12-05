@@ -37,6 +37,8 @@ class FeatureDef {
 
 const List<FeatureDef> featureCatalog = [
   // ---------- 导航模块 ----------
+  FeatureDef('module.timeline', FeatureGroup.navigation),
+  FeatureDef('module.todos', FeatureGroup.navigation),
   FeatureDef('module.tags', FeatureGroup.navigation),
   FeatureDef('module.calendar', FeatureGroup.navigation),
   FeatureDef('module.insights', FeatureGroup.navigation),
@@ -57,6 +59,7 @@ const List<FeatureDef> featureCatalog = [
   FeatureDef('thought.archive', FeatureGroup.thoughts),
   FeatureDef('thought.trash', FeatureGroup.thoughts),
   FeatureDef('thought.move', FeatureGroup.thoughts),
+  FeatureDef('thought.timeline', FeatureGroup.thoughts),
 
   // ---------- 组织 ----------
   FeatureDef('tags.advanced', FeatureGroup.organize),
@@ -67,7 +70,6 @@ const List<FeatureDef> featureCatalog = [
   FeatureDef('calendar.reminders', FeatureGroup.calendar),
   FeatureDef('calendar.lunar', FeatureGroup.calendar),
   FeatureDef('calendar.recurring', FeatureGroup.calendar),
-  FeatureDef('calendar.todos', FeatureGroup.calendar),
 
   // ---------- 洞察 ----------
   FeatureDef('review.yearly', FeatureGroup.insights),

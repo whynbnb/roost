@@ -137,6 +137,34 @@ class ReminderService {
                 : null,
           );
         }
+        // 待办提醒：截止日当天 09:00（仅未完成且开启提醒）
+        if (DataStore.instance.feature('module.todos', spaceId: meta.id)) {
+          final db = DataStore.instance.handleFor(meta.id).db;
+          final tasks = await db.watchTasks().first;
+          for (final t in tasks) {
+            if (!t.remind || t.doneAt != null || t.dueDate == null) continue;
+            final date = DateTime.parse(t.dueDate!);
+            final at = DateTime(date.year, date.month, date.day, 9);
+            if (!at.isAfter(now)) continue;
+            await _plugin.zonedSchedule(
+              id: (Object.hash(meta.id, t.id, 'todo') & 0x3fffffff),
+              title: 'Roost',
+              body: t.title,
+              scheduledDate: tz.TZDateTime.from(at, tz.local),
+              notificationDetails: const NotificationDetails(
+                macOS: DarwinNotificationDetails(),
+                iOS: DarwinNotificationDetails(),
+                android: AndroidNotificationDetails(
+                  'roost_todos',
+                  'Roost to-dos',
+                  importance: Importance.high,
+                  priority: Priority.high,
+                ),
+              ),
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            );
+          }
+        }
       } catch (_) {}
     }
   }

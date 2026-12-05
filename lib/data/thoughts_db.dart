@@ -26,6 +26,7 @@ part 'thoughts_db.g.dart';
   AttachmentBlobs,
   Comments,
   Reactions,
+  Todos,
   EventTypes,
   EventStatuses,
   CalendarEvents,
@@ -68,6 +69,9 @@ class ThoughtsDb extends _$ThoughtsDb {
       'CREATE INDEX IF NOT EXISTS idx_thoughts_live ON thoughts (archived_at, deleted_at)',
       'CREATE INDEX IF NOT EXISTS idx_thoughts_starred ON thoughts (starred) WHERE starred = 1',
       'CREATE INDEX IF NOT EXISTS idx_thoughts_pinned ON thoughts (pinned_at) WHERE pinned_at IS NOT NULL',
+      'CREATE INDEX IF NOT EXISTS idx_thoughts_timeline ON thoughts (timeline_day) WHERE timeline_day IS NOT NULL',
+      'CREATE INDEX IF NOT EXISTS idx_todos_due ON todos (due_date)',
+      'CREATE INDEX IF NOT EXISTS idx_todos_done ON todos (done_at)',
       'CREATE INDEX IF NOT EXISTS idx_thought_tags_tag ON thought_tags (tag_id)',
       'CREATE INDEX IF NOT EXISTS idx_thought_categories_category ON thought_categories (category_id)',
       'CREATE INDEX IF NOT EXISTS idx_attachments_thought ON attachments (thought_id)',
@@ -91,6 +95,7 @@ class ThoughtsDb extends _$ThoughtsDb {
   /// 参与同步的表与实体名（触发器与快照共用）
   static const List<(String, String)> _syncTableEntity = [
     ('thoughts', 'thought'),
+    ('todos', 'todo'),
     ('entry_templates', 'template'),
     ('tag_categories', 'tagCategory'),
     ('tags', 'tag'),
@@ -435,6 +440,7 @@ END
     final typeRows = await select(eventTypes).get();
     final statusRows = await select(eventStatuses).get();
     final eventRows = await select(calendarEvents).get();
+    final taskRows = await select(todos).get();
     final featureRows = await select(featureFlags).get();
     final tombstoneRows = await select(syncTombstones).get();
     final typeIdByIndex = <int, int>{
@@ -470,6 +476,7 @@ END
             'locked': t.locked,
             'starred': t.starred,
             'pinnedAt': t.pinnedAt,
+            'timelineDay': t.timelineDay,
           },
       ],
       'templates': [
@@ -611,6 +618,21 @@ END
               'status': e.statusId,
             },
       ],
+      'todos': [
+        for (final t in taskRows)
+          {
+            'uid': t.uid,
+            'title': t.title,
+            'note': t.note,
+            'dueDate': t.dueDate,
+            'doneAt': t.doneAt,
+            'priority': t.priority,
+            'remind': t.remind,
+            'thoughtUid': t.thoughtUid,
+            'createdAt': t.createdAt,
+            'updatedAt': t.updatedAt,
+          },
+      ],
       'featureFlags': [
         for (final f in featureRows)
           {'key': f.key, 'value': f.value, 'updatedAt': f.updatedAt},
@@ -636,6 +658,7 @@ END
     final reactionsIn = (data['reactions'] as List?) ?? const [];
     final typesIn = (data['eventTypes'] as List?) ?? const [];
     final eventsIn = (data['calendarEvents'] as List?) ?? const [];
+    final todosIn = (data['todos'] as List?) ?? const [];
     var imported = 0;
     await transaction(() async {
       final thoughtIdByIndex = <int, int>{};
@@ -671,6 +694,7 @@ END
             locked: Value((m['locked'] as bool?) ?? false),
             starred: Value((m['starred'] as bool?) ?? false),
             pinnedAt: Value((m['pinnedAt'] as num?)?.toInt()),
+            timelineDay: Value(m['timelineDay'] as String?),
           ),
         );
         thoughtIdByIndex[i] = id;
@@ -908,6 +932,56 @@ END
             statusId:
                 Value(rawStatus == null ? null : statusIdMap[rawStatus]),
             updatedAt: Value((m['updatedAt'] as num?)?.toInt() ?? 0),
+          ),
+        );
+      }
+      for (final raw in todosIn) {
+        final m = raw as Map;
+        final title = ((m['title'] ?? '') as String).trim();
+        if (title.isEmpty) continue;
+        final uid = m['uid'] as String?;
+        final updatedAt = (m['updatedAt'] as num?)?.toInt() ?? 0;
+        final dueDate = m['dueDate'] as String?;
+        final doneAt = (m['doneAt'] as num?)?.toInt();
+        final priority = (m['priority'] as num?)?.toInt() ?? 0;
+        final remind = (m['remind'] as bool?) ?? false;
+        final thoughtUid = m['thoughtUid'] as String?;
+        final note = (m['note'] as String?) ?? '';
+        final createdAt = (m['createdAt'] as num?)?.toInt() ??
+            DateTime.now().millisecondsSinceEpoch;
+        if (uid != null && uid.isNotEmpty) {
+          final dup = await (select(todos)..where((t) => t.uid.equals(uid)))
+              .getSingleOrNull();
+          if (dup != null) {
+            if (dup.updatedAt < updatedAt) {
+              await (update(todos)..where((t) => t.id.equals(dup.id))).write(
+                TodosCompanion(
+                  title: Value(title),
+                  note: Value(note),
+                  dueDate: Value(dueDate),
+                  doneAt: Value(doneAt),
+                  priority: Value(priority),
+                  remind: Value(remind),
+                  thoughtUid: Value(thoughtUid),
+                  updatedAt: Value(updatedAt),
+                ),
+              );
+            }
+            continue;
+          }
+        }
+        await into(todos).insert(
+          TodosCompanion.insert(
+            uid: _uidValue(uid),
+            title: title,
+            note: Value(note),
+            dueDate: Value(dueDate),
+            doneAt: Value(doneAt),
+            priority: Value(priority),
+            remind: Value(remind),
+            thoughtUid: Value(thoughtUid),
+            createdAt: Value(createdAt),
+            updatedAt: Value(updatedAt),
           ),
         );
       }
@@ -1430,6 +1504,121 @@ END
     return (delete(thoughts)..where((t) => t.id.equals(id))).go();
   }
 
+  // ---------- 待办 ----------
+
+  /// 全部待办：未完成在前，再按截止日、优先级排序
+  Stream<List<TodoTask>> watchTasks() {
+    return (select(todos)
+          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+        .watch()
+        .map((rows) => rows.toList()..sort(compareTasks));
+  }
+
+  /// 与 [watchTasks] 相同的排序规则，供聚合视图使用
+  static int compareTasks(TodoTask a, TodoTask b) {
+    final aDone = a.doneAt != null;
+    final bDone = b.doneAt != null;
+    if (aDone != bDone) return aDone ? 1 : -1;
+    if (a.dueDate != null || b.dueDate != null) {
+      if (a.dueDate == null) return 1;
+      if (b.dueDate == null) return -1;
+      final byDue = a.dueDate!.compareTo(b.dueDate!);
+      if (byDue != 0) return byDue;
+    }
+    if (a.priority != b.priority) return b.priority.compareTo(a.priority);
+    return b.createdAt.compareTo(a.createdAt);
+  }
+
+  Future<int> createTask({
+    required String title,
+    String note = '',
+    String? dueDate,
+    int priority = 0,
+    bool remind = false,
+    String? thoughtUid,
+  }) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return into(todos).insert(
+      TodosCompanion.insert(
+        title: title,
+        note: Value(note),
+        dueDate: Value(dueDate),
+        priority: Value(priority),
+        remind: Value(remind),
+        thoughtUid: Value(thoughtUid),
+        createdAt: Value(now),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> updateTask(
+    int id, {
+    required String title,
+    required String note,
+    required String? dueDate,
+    required int priority,
+    required bool remind,
+    required String? thoughtUid,
+  }) {
+    return (update(todos)..where((t) => t.id.equals(id))).write(
+      TodosCompanion(
+        title: Value(title),
+        note: Value(note),
+        dueDate: Value(dueDate),
+        priority: Value(priority),
+        remind: Value(remind),
+        thoughtUid: Value(thoughtUid),
+        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
+  }
+
+  Future<void> setTaskDone(int id, bool done) {
+    return (update(todos)..where((t) => t.id.equals(id))).write(
+      TodosCompanion(
+        doneAt: Value(
+            done ? DateTime.now().millisecondsSinceEpoch : null),
+        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
+  }
+
+  Future<void> deleteTask(int id) {
+    return (delete(todos)..where((t) => t.id.equals(id))).go();
+  }
+
+  Future<TodoTask?> taskByUid(String uid) {
+    return (select(todos)..where((t) => t.uid.equals(uid)))
+        .getSingleOrNull();
+  }
+
+  // ---------- 时间线 ----------
+
+  /// 手动加入时间线的思绪（按时间线日期倒序）
+  Stream<List<ThoughtEntry>> watchTimelineThoughts() {
+    return (select(thoughts)
+          ..where((t) =>
+              t.timelineDay.isNotNull() &
+              t.archivedAt.isNull() &
+              t.deletedAt.isNull())
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.timelineDay),
+            (t) => OrderingTerm.desc(t.createdAt),
+          ]))
+        .watch();
+  }
+
+  /// 设置/清除思绪的时间线日期（yyyy-MM-dd）；传 null 即移出时间线
+  Future<void> setThoughtTimelineDay(int id, String? day) {
+    return (update(thoughts)..where((t) => t.id.equals(id))).write(
+      ThoughtsCompanion(
+        timelineDay: Value(day),
+        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
+  }
+
   // ---------- 草稿 ----------
 
   static String _draftKey(int? thoughtId) =>
@@ -1559,6 +1748,11 @@ END
             (t) => OrderingTerm.desc(t.createdAt),
           ]))
         .watch();
+  }
+
+  /// 未删除的全部思绪（含归档），用于待办关联展示
+  Stream<List<ThoughtEntry>> watchThoughtIndex() {
+    return (select(thoughts)..where((t) => t.deletedAt.isNull())).watch();
   }
 
   Stream<List<ThoughtEntry>> watchAllEntries() {
