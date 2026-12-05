@@ -71,7 +71,29 @@ func drawFullBleed(_ ctx: CGContext, _ size: CGFloat) {
     ctx.restoreGState()
 }
 
-func drawRoundedIcon(_ ctx: CGContext, _ size: CGFloat, radiusRatio: CGFloat, shadow: Bool) {
+/// 把图形缩进画布中央，四周留出安全区；用羽化遮罩衔接，避免出现硬边。
+func drawInsetArtwork(_ ctx: CGContext, _ size: CGFloat, scale: CGFloat) {
+    let content = size * scale
+    let feather = max(1.0, size * 0.012)
+    let dx = (size - content) / 2
+    ctx.saveGState()
+    ctx.clip(
+        to: CGRect(x: 0, y: 0, width: size, height: size),
+        mask: featheredMask(size, content: content, feather: feather)
+    )
+    ctx.translateBy(x: dx, y: dx)
+    ctx.scaleBy(x: content / size, y: content / size)
+    drawFullBleed(ctx, size)
+    ctx.restoreGState()
+}
+
+func drawRoundedIcon(
+    _ ctx: CGContext,
+    _ size: CGFloat,
+    radiusRatio: CGFloat,
+    shadow: Bool,
+    scale: CGFloat = 0.86
+) {
     let radius = size * radiusRatio
     let path = CGPath(
         roundedRect: CGRect(x: 0, y: 0, width: size, height: size),
@@ -94,17 +116,29 @@ func drawRoundedIcon(_ ctx: CGContext, _ size: CGFloat, radiusRatio: CGFloat, sh
     ctx.saveGState()
     ctx.addPath(path)
     ctx.clip()
-    drawFullBleed(ctx, size)
+    drawGradient(ctx, size)
+    drawInsetArtwork(ctx, size, scale: scale)
     ctx.restoreGState()
 }
 
-func drawCircleIcon(_ ctx: CGContext, _ size: CGFloat) {
+func drawCircleIcon(
+    _ ctx: CGContext,
+    _ size: CGFloat,
+    scale: CGFloat = 0.86
+) {
     let path = CGPath(ellipseIn: CGRect(x: 0, y: 0, width: size, height: size), transform: nil)
     ctx.saveGState()
     ctx.addPath(path)
     ctx.clip()
-    drawFullBleed(ctx, size)
+    drawGradient(ctx, size)
+    drawInsetArtwork(ctx, size, scale: scale)
     ctx.restoreGState()
+}
+
+/// 方形不透明图标（iOS / 普通 Web 图标）：系统自己会裁圆角，这里只留安全区。
+func drawSquareIcon(_ ctx: CGContext, _ size: CGFloat, scale: CGFloat = 0.86) {
+    drawGradient(ctx, size)
+    drawInsetArtwork(ctx, size, scale: scale)
 }
 
 func featheredMask(_ size: CGFloat, content: CGFloat, feather: CGFloat) -> CGImage {
@@ -233,7 +267,8 @@ let ios: [(String, Int)] = [
 ]
 for (name, px) in ios {
     let ctx = makeContext(px, opaque: true)
-    drawFullBleed(ctx, CGFloat(px))
+    // 与 macOS 一致：图形四周留白，不贴边。
+    drawSquareIcon(ctx, CGFloat(px), scale: 0.86)
     save(ctx, "ios/Runner/Assets.xcassets/AppIcon.appiconset/\(name)")
 }
 
@@ -281,7 +316,7 @@ let adaptive: [(String, Int)] = [
 for (density, px) in adaptive {
     let ctx = makeContext(px, opaque: true)
     // Keep the artwork inside the 66/108dp adaptive safe zone.
-    drawContentInset(ctx, CGFloat(px), scale: 0.85)
+    drawContentInset(ctx, CGFloat(px), scale: 0.72)
     save(ctx, "android/app/src/main/res/mipmap-\(density)/ic_launcher_foreground.png")
 }
 
@@ -296,9 +331,9 @@ let web: [(String, Int, Bool)] = [
 for (path, px, maskable) in web {
     let ctx = makeContext(px, opaque: true)
     if maskable {
-        drawContentInset(ctx, CGFloat(px), scale: 0.90)
+        drawContentInset(ctx, CGFloat(px), scale: 0.80)
     } else {
-        drawFullBleed(ctx, CGFloat(px))
+        drawSquareIcon(ctx, CGFloat(px), scale: 0.86)
     }
     save(ctx, path)
 }
