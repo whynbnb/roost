@@ -14,7 +14,7 @@
   <img alt="Flutter 3" src="https://img.shields.io/badge/Flutter-3-02569B?logo=flutter&logoColor=white">
 </p>
 
-> Vibe coded with DeepSeek V4.1 Flash / OpenCode
+> Vibe coded with DeepSeek V4.1 Flash 1214 / OpenCode / HITL
 
 Roost is a local-first journaling and note-taking app built with Flutter.
 Each space is a self-contained SQLite database, and everything — thoughts,
