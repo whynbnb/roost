@@ -86,7 +86,7 @@ DataStore
 macOS 数据位置：
 
 ```text
-~/Library/Containers/com.roost.app.roost/Data/Documents/
+~/Library/Containers/me.whynbnb.roost/Data/Documents/
 ├── roost-meta.sqlite
 ├── roost-space-<id>.sqlite
 └── roost-backups/

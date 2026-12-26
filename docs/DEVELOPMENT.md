@@ -64,7 +64,7 @@ ladder:
 macOS data directory:
 
 ```text
-~/Library/Containers/com.roost.app.roost/Data/Documents/
+~/Library/Containers/me.whynbnb.roost/Data/Documents/
 ├── roost-meta.sqlite
 ├── roost-space-<id>.sqlite
 └── roost-backups/
@@ -74,7 +74,7 @@ Reset locally:
 
 ```sh
 pkill -f "MacOS/roost"
-D=~/Library/Containers/com.roost.app.roost/Data/Documents
+D=~/Library/Containers/me.whynbnb.roost/Data/Documents
 rm -f "$D"/roost-meta.sqlite* "$D"/roost-space-*.sqlite*
 rm -rf "$D"/roost-backups
 ```

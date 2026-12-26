@@ -8,7 +8,7 @@
 PRODUCT_NAME = roost
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.roost.app.roost
+PRODUCT_BUNDLE_IDENTIFIER = me.whynbnb.roost
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.roost.app. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 me.whynbnb. All rights reserved.

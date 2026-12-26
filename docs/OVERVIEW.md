@@ -97,7 +97,7 @@ Current schema version: **1** for both databases.
 On macOS the data lives in:
 
 ```text
-~/Library/Containers/com.roost.app.roost/Data/Documents/
+~/Library/Containers/me.whynbnb.roost/Data/Documents/
 ├── roost-meta.sqlite
 ├── roost-space-<id>.sqlite
 └── roost-backups/

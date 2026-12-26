@@ -1,4 +1,4 @@
-package com.roost.app.roost
+package me.whynbnb.roost
 
 import io.flutter.embedding.android.FlutterActivity
 
